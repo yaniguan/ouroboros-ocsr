@@ -316,6 +316,9 @@ def render_row(row: dict, split: str, size: int, seed: int,
             return "label_too_long"
     meta = {"smiles": r.label, "key14": row["key14"], "stereo": int(row["stereo"])}
     meta["style"] = style.to_dict()
+    # exact drawn coordinates + wedges: 2D stereo targets must match this picture, and a fresh
+    # layout of the label SMILES can come out flipped or rotated
+    meta["molblock"] = r.molblock
     # degradation (blur / noise / JPEG) is deferred to load time, deterministically seeded
     meta["post"] = {"deferred": True, "seed": post_seed}
     return key, encode_png(r.image), meta

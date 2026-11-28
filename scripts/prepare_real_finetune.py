@@ -10,7 +10,8 @@ Writes ``<out-dir>/vocab.json`` and ``<out-dir>/finetune.yaml`` and prints a JSO
 * vocabulary = the checkpoint's vocabulary (IDs unchanged) + label/alias tokens + every token of
   the synthetic train/val labels and the REAL TRAIN labels, appended in a deterministic order
   (frequency, then token). Real val/test labels never shape the vocabulary.
-* ``model`` is replaced by the checkpoint's exact architecture; ``image_size`` by its own.
+* ``model`` is replaced by the checkpoint's exact architecture; ``image_size`` by its own. If the
+  config enables ``model.stereo_head`` and the checkpoint has none, the new head is kept.
 * labels longer than the decoder limit are an error here (``prepare_pmc.py`` and the
   synthetic builder's ``--max-tokens`` already drop them, with counts).
 * ``validation.samples`` is clipped to the number of available real val rows.
@@ -85,7 +86,11 @@ def main(argv=None) -> None:
     tok.save(vocab_path)
 
     cfg = load_config(a.config)
+    wanted_stereo = (cfg.get("model") or {}).get("stereo_head")
     cfg["model"] = copy.deepcopy(state["config"]["model"])
+    if wanted_stereo and wanted_stereo.get("enabled") and "stereo_head" not in cfg["model"]:
+        # a fine-tune config may switch on a fresh stereo head (Trainer allows this growth)
+        cfg["model"]["stereo_head"] = copy.deepcopy(wanted_stereo)
     cfg["data"].update(
         vocab=str(vocab_path),
         synthetic_root=str(a.synthetic_root),

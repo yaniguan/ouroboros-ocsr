@@ -2,6 +2,7 @@
 
 ## 2026-11 — Holdout evaluation, lab modules, 3D workbench & codebase audit
 
+- Stereo head training (#142): the Trainer logs token loss and stereo loss separately, plus a held-out stereo loss on fixed synthetic val rows (`train.stereo_probe_samples`); synthetic shards now store the drawn MolBlock so 2D stereo targets match the picture (9.6% of stereo rows differed before); a CPU smoke test shows the held-out stereo loss falling from 0.715 to 0.494 with targets and staying near 0.67 without (`benchmarks/stereo-smoke/`); `colab/finetune_stereo.ipynb` fine-tunes a v2 checkpoint with the head on (GPU run pending).
 - Froze the 300-image `frozen-test-v2` holdout (`ACS` 100, `UOB` 100, `USPTO` 100) and scored it once with `PMC val`-locked decoding (`AC-ensemble-beam5-ttapad`): `46.7%` exact match overall (`85.0%` `UOB`, `30.0%` `ACS`, `25.0%` `USPTO`; `benchmarks/frozen-test-v2/`).
 - Added the 200-image `DECIMER Hand-drawn` evaluation subset (`4.5%` exact match for fine-tune v2 A + C beam 5; `benchmarks/handdrawn-decimer/`).
 - Locked selective confidence-gate limits (`min_margin=0.05`, `max_disagreement=0.0`) on `PMC val` (`92.19%` precision at `19.9%` coverage) and scored `frozen-test-v2` once (`97.78%` exact precision across `88/90` accepted figures, `30.0%` coverage; `benchmarks/selective-gate/`).
