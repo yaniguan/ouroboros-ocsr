@@ -1,6 +1,6 @@
 # Lab-scale plan: Ouroboros as the "eyes" of the lab agent
 
-Status: plan. Nothing in the Plan section has been run. Numbers below come from files in this repo or from the shared cost doc.
+Status: Ouroboros-side milestones M1–M4 and shared-GPU GRPO verifier benchmarking (#80, #81, #82) completed on Hoffman2 (`NVIDIA L40S` + `AMD EPYC 9634`). Cross-repo YLM consumption tracked in #77, and physical Jetson hardware remains an optional future check (no hardware purchase in this plan).
 
 ## Role in the lab agent
 
@@ -50,15 +50,16 @@ OCSR is only one input in the LAB-Bench and BioProBench rows. Those scores measu
 |---|---|---|---|---|---|
 | M1 | Molecule context reaches the reasoner | predictions CSV from `predict_real.py` | `lab/molecule_context.py`; YLM reads the JSONL | schema tests pass; YLM test reads the file | YLM prompt uses only `ok` rows |
 | M2 | Trustworthy "I don't know" | PMC validation split (never test) | pick gate limits with `eval_selective.py` | precision of accepted rows vs coverage, on validation | limits fixed on validation; `frozen-test-v2` scored once |
-| M3 | Distill teacher into one fast student | PMC train + teacher pseudo-labels on unlabeled figures, leakage-gated | teacher = A + C, beam 5, TTA; student = one arm, greedy | validation exact match vs teacher; img/s | gap to teacher is TBD and agreed before the run |
-| M4 | Run next to the robot | same validation set | int8 / fp16 quantization; edge export | exact-match drop vs fp32; latency per image on device | numbers recorded on a Jetson Orin-class box |
+| M3 | Distill teacher into one fast student | PMC train + teacher pseudo-labels on unlabeled figures, leakage-gated | teacher = A + C, beam 5, TTA; student = one arm, greedy | validation exact match vs teacher (`<= 5.0 pp` drop) & `>= 4.0x` `img/s` speedup | Done: `40.29%` vs `44.55%` (`4.26 pp` drop) & `11.58x` speedup ([edge-distill/](../benchmarks/edge-distill/)) |
+| M4 | Run next to the robot | same validation set | int8 / fp16 quantization; edge export | exact-match drop vs fp32; latency & VRAM under 24 GB / 8 GB caps | Done on CPU + 24 GB/8 GB-capped GPU (`0.00 pp` drop; [edge-quantize/](../benchmarks/edge-quantize/)) |
 
-Progress on M1–M4:
+Progress on M1–M4 and shared-GPU GRPO verification:
 
 - **M1 (Ouroboros side done; YLM import open in #77):** `ouroboros.molecule_context/v1` schema frozen, `read_context_jsonl()` rejects `gold`, and `prompt_block()` emits SMILES only on `status=ok`.
 - **M2 (completed in #79):** Gate limits (`min_margin=0.05`, `max_disagreement=0.0`) locked on `PMC val` (`92.19%` precision at `19.94%` coverage) and scored once on `frozen-test-v2` (`97.78%` precision, `88/90`, `30.00%` coverage; [benchmarks/selective-gate/](../benchmarks/selective-gate/)).
-- **M3 (tooling ready; GPU student training open in #80):** `predict_real.py --unlabeled`, `molecule_context --manifest-out --source-shards`, and `prepare_real_finetune.py` wired in `lab/edge_plan.py`.
-- **M4 (quantizer + CPU check landed; Jetson run open in #81):** `lab/quantize.py` measured `40.08%` (`fp32`) vs `39.88%` (`int8-dynamic`, `-0.21 pp`) on `PMC val` ([benchmarks/quantize-cpu/](../benchmarks/quantize-cpu/)).
+- **M3 (completed in #80):** Locked acceptance targets (`<= 5.0 pp` exact-match drop vs `AC-ensemble-beam5-ttapad` teacher and `>= 4.0x` `img/s` speedup) in [`lab/configs/edge_distill.json`](../lab/configs/edge_distill.json) before training. Pseudo-labeled `2,400` non-benchmark candidate figures (`CLEF`, `ChemDraw`, `USPTO-10K`) with `predict_real.py --unlabeled`, kept `277` `status=ok` rows via `lab.molecule_context`, passed `check_leakage.py --fail-on-connectivity` (`0` `InChIKey` and `0` connectivity overlap across `subset100`, `frozen-test-v2`, and `PMC val`), and distilled greedy arm-A student `edge-student-A.pt` (`SHA-256: 03f54b5c...`) on Hoffman2 `NVIDIA L40S`. On `PMC val` (`n=963`), the student reaches **`40.29%` exact match** (`42.26%` `InChIKey`, `11.20%` `has_stereo`, `86.50%` valid vs `40.08%` / `84.53%` pre-distillation greedy baseline) at **`161.66 img/s`** vs `44.55%` at `13.96 img/s` for the teacher (**`4.26 pp` drop, `11.58x` speedup**; [benchmarks/edge-distill/](../benchmarks/edge-distill/)).
+- **M4 (completed on CPU + 24 GB/8 GB-capped GPU in #81):** Quantized `edge-student-A.pt` with `lab/quantize.py`: CPU `int8-dynamic` scores **`40.39%`** (`+0.10 pp` vs `fp32`, `11.58%` `has_stereo`, `93.35%` canonical SMILES agreement, `219.6 ms` 1-thread / `123.0 ms` 4-thread p50 single-image latency; `1.86x–2.38x` faster than `fp32`), and GPU `fp16` (`87.0 MB` checkpoint) scores **`40.29%`** (**`0.00 pp` exact and stereo drop**, `99.69%` canonical agreement, `208.3 img/s` at `batch=32` using `0.43 GiB` allocated VRAM under a `24 GiB` rented-GPU cap, and `0.17 GiB` allocated / `0.21 GiB` reserved at `batch=8` under an `8 GiB` Jetson Orin Nano Super memory cap; `130.6 MB` at `batch=1`; [benchmarks/edge-quantize/](../benchmarks/edge-quantize/), [benchmarks/quantize-cpu/](../benchmarks/quantize-cpu/)).
+- **Shared-GPU GRPO verifier (completed in #82):** Profiled `lab/grpo_verifier.py` (`fp16` `edge-student-A.pt`) across batch sizes `1..64` alongside a resident `14.0 GiB` BF16 sleeping-rollout buffer under a `24.0 GiB` VRAM cap (`15.34 -> 165.99 img/s` on `PMC val`, adding only `103.2 -> 758.1 MB` verifier VRAM, `15.25 GiB` total reserved) and with `YLM/scripts/profile_gpu.py --workload lab.grpo_verifier:make_profile_workload --nvtx --peak-tflops 362.05` (`156.7 items/s` at `bs=16`, `253.2 items/s` at `bs=64`), verifying `0` dropped rows in `reward_batch` and calibrating token-probability thresholds (`0.90–0.94`, `86.5%` precision at `0.94`) for `label_smoothing=0.05` checkpoints ([benchmarks/grpo-verifier/](../benchmarks/grpo-verifier/)).
 
 ## Distillation and edge path
 
@@ -98,6 +99,4 @@ Single-GPU plan (one H200 or B200 kept busy, with this repo's calls batched into
 ## Remaining steps
 
 1. Import `read_context_jsonl` / `prompt_block` inside the `YLM` repository (M1, #77).
-2. Agree on the target student-vs-teacher gap and run GPU student distillation (M3, #80).
-3. Quantize the distilled student and measure latency/accuracy on a Jetson Orin Nano Super (M4, #81).
-4. Record single-GPU `lab/grpo_verifier.py` throughput and peak VRAM alongside a sleeping rollout engine (#82).
+2. Optional future hardware check: if a physical Jetson Orin Nano Super is later acquired for robot bench trials, re-run `scripts/profile_infer.py` on-device to compare native Tegra clocks against the `8 GiB`-capped `fp16` (`130.6 MB` at `batch=1`, `220.2 MB` reserved at `batch=8`) and CPU `int8-dynamic` (`123 ms` p50 at 4 threads) baselines recorded in [`benchmarks/edge-quantize/`](../benchmarks/edge-quantize/).

@@ -1,0 +1,307 @@
+{
+ "input": "runs/ocsr-edge-v0/val_teacher_AC_beam5_ttapad.csv",
+ "columns": {
+  "id": "id",
+  "gold": "gold",
+  "pred": "pred",
+  "subset": "subset",
+  "kind": null
+ },
+ "where": [],
+ "unlabeled": {
+  "n": 0,
+  "ids": []
+ },
+ "protocol": "both",
+ "molscribe_groups": [
+  {
+   "subset": "ALL",
+   "kind": null,
+   "n": 963,
+   "exact": 0.45067497403946,
+   "exact_ci95": [
+    0.4195223260643821,
+    0.48078920041536866
+   ],
+   "exact_flat": 0.49117341640706125,
+   "valid": 0.9916926272066459,
+   "tanimoto": 0.7437635311887868
+  },
+  {
+   "subset": "PMC",
+   "kind": null,
+   "n": 963,
+   "exact": 0.45067497403946,
+   "exact_ci95": [
+    0.4195223260643821,
+    0.48078920041536866
+   ],
+   "exact_flat": 0.49117341640706125,
+   "valid": 0.9916926272066459,
+   "tanimoto": 0.7437635311887868
+  },
+  {
+   "subset": "has_stereo",
+   "kind": null,
+   "n": 259,
+   "exact": 0.14671814671814673,
+   "exact_ci95": [
+    0.10424710424710425,
+    0.19305019305019305
+   ],
+   "exact_flat": 0.2857142857142857,
+   "valid": 0.9884169884169884,
+   "tanimoto": 0.6556727892246115
+  },
+  {
+   "subset": "no_stereo",
+   "kind": null,
+   "n": 704,
+   "exact": 0.5625,
+   "exact_ci95": [
+    0.5269886363636364,
+    0.5966264204545454
+   ],
+   "exact_flat": 0.5667613636363636,
+   "valid": 0.9928977272727273,
+   "tanimoto": 0.7761719149511745
+  }
+ ],
+ "n_rows": 963,
+ "n_scored": 963,
+ "gold_invalid": {
+  "n": 0,
+  "ids": []
+ },
+ "tautomer_only": {
+  "n": 22,
+  "ids": [
+   "PMC12576888_d5ra07095c-f4_5_validation-00000-of-00001_67",
+   "PMC12576888_d5ra07095c-f4_2_validation-00000-of-00001_64",
+   "PMC12576888_d5ra07095c-ga_2_validation-00000-of-00001_89",
+   "PMC12576888_d5ra07095c-f4_0_validation-00000-of-00001_63",
+   "PMC12576888_d5ra07095c-f5_6_validation-00000-of-00001_76",
+   "PMC12576888_d5ra07095c-f5_0_validation-00000-of-00001_71",
+   "PMC13448966_d6ra04966d-u4_10_validation-00000-of-00001_1110",
+   "PMC13026987_ijms-27-02725-g003_3_validation-00000-of-00001_318",
+   "PMC12576888_d5ra07095c-f7_0_validation-00000-of-00001_85",
+   "PMC13026987_ijms-27-02725-g005_4_validation-00000-of-00001_321",
+   "PMC13026987_ijms-27-02725-g004_2_validation-00000-of-00001_319",
+   "PMC12576888_d5ra07095c-f5_2_validation-00000-of-00001_72",
+   "PMC12576888_d5ra07095c-f6_0_validation-00000-of-00001_79",
+   "PMC13213577_d6ra01165a-f2_0_validation-00000-of-00001_888",
+   "PMC12576888_d5ra07095c-f5_7_validation-00000-of-00001_77",
+   "PMC12576888_d5ra07095c-f4_6_validation-00000-of-00001_68",
+   "PMC13448966_d6ra04966d-u3_1_validation-00000-of-00001_1107",
+   "PMC13100712_d5ra09370h-f1_0_validation-00000-of-00001_482",
+   "PMC13448966_d6ra04966d-s2_0_validation-00000-of-00001_1091",
+   "PMC12576888_d5ra07095c-f4_4_validation-00000-of-00001_66",
+   "PMC13448966_d6ra04966d-u2_15_validation-00000-of-00001_1098",
+   "PMC12576888_d5ra07095c-u1_1_validation-00000-of-00001_92"
+  ]
+ },
+ "groups": [
+  {
+   "subset": "ALL",
+   "kind": null,
+   "n": 963,
+   "exact": 0.4454828660436137,
+   "exact_flat": 0.48805815160955346,
+   "inchikey": 0.4683281412253375,
+   "tanimoto": 0.7436345347168399,
+   "tanimoto_1": 0.4974039460020768,
+   "valid": 0.9916926272066459,
+   "invalid_rate": 0.00830737279335414,
+   "n_stereo_elements": 750,
+   "stereo_elem_acc_strict": 0.13066666666666665,
+   "stereo_elem_acc_given_flat": 0.6758620689655173,
+   "n_with_stereo": 259,
+   "exact_on_stereo_subset": 0.13513513513513514,
+   "exact_ci95": [
+    0.4143302180685358,
+    0.4766355140186916
+   ],
+   "inchikey_ci95": [
+    0.43613707165109034,
+    0.4994807892004154
+   ],
+   "n_tautomer_only": 22,
+   "tautomer_only_ids": [
+    "PMC12576888_d5ra07095c-f4_5_validation-00000-of-00001_67",
+    "PMC12576888_d5ra07095c-f4_2_validation-00000-of-00001_64",
+    "PMC12576888_d5ra07095c-ga_2_validation-00000-of-00001_89",
+    "PMC12576888_d5ra07095c-f4_0_validation-00000-of-00001_63",
+    "PMC12576888_d5ra07095c-f5_6_validation-00000-of-00001_76",
+    "PMC12576888_d5ra07095c-f5_0_validation-00000-of-00001_71",
+    "PMC13448966_d6ra04966d-u4_10_validation-00000-of-00001_1110",
+    "PMC13026987_ijms-27-02725-g003_3_validation-00000-of-00001_318",
+    "PMC12576888_d5ra07095c-f7_0_validation-00000-of-00001_85",
+    "PMC13026987_ijms-27-02725-g005_4_validation-00000-of-00001_321",
+    "PMC13026987_ijms-27-02725-g004_2_validation-00000-of-00001_319",
+    "PMC12576888_d5ra07095c-f5_2_validation-00000-of-00001_72",
+    "PMC12576888_d5ra07095c-f6_0_validation-00000-of-00001_79",
+    "PMC13213577_d6ra01165a-f2_0_validation-00000-of-00001_888",
+    "PMC12576888_d5ra07095c-f5_7_validation-00000-of-00001_77",
+    "PMC12576888_d5ra07095c-f4_6_validation-00000-of-00001_68",
+    "PMC13448966_d6ra04966d-u3_1_validation-00000-of-00001_1107",
+    "PMC13100712_d5ra09370h-f1_0_validation-00000-of-00001_482",
+    "PMC13448966_d6ra04966d-s2_0_validation-00000-of-00001_1091",
+    "PMC12576888_d5ra07095c-f4_4_validation-00000-of-00001_66",
+    "PMC13448966_d6ra04966d-u2_15_validation-00000-of-00001_1098",
+    "PMC12576888_d5ra07095c-u1_1_validation-00000-of-00001_92"
+   ],
+   "n_rows": 963,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "PMC",
+   "kind": null,
+   "n": 963,
+   "exact": 0.4454828660436137,
+   "exact_flat": 0.48805815160955346,
+   "inchikey": 0.4683281412253375,
+   "tanimoto": 0.7436345347168399,
+   "tanimoto_1": 0.4974039460020768,
+   "valid": 0.9916926272066459,
+   "invalid_rate": 0.00830737279335414,
+   "n_stereo_elements": 750,
+   "stereo_elem_acc_strict": 0.13066666666666665,
+   "stereo_elem_acc_given_flat": 0.6758620689655173,
+   "n_with_stereo": 259,
+   "exact_on_stereo_subset": 0.13513513513513514,
+   "exact_ci95": [
+    0.4143302180685358,
+    0.4766355140186916
+   ],
+   "inchikey_ci95": [
+    0.43613707165109034,
+    0.4994807892004154
+   ],
+   "n_tautomer_only": 22,
+   "tautomer_only_ids": [
+    "PMC12576888_d5ra07095c-f4_5_validation-00000-of-00001_67",
+    "PMC12576888_d5ra07095c-f4_2_validation-00000-of-00001_64",
+    "PMC12576888_d5ra07095c-ga_2_validation-00000-of-00001_89",
+    "PMC12576888_d5ra07095c-f4_0_validation-00000-of-00001_63",
+    "PMC12576888_d5ra07095c-f5_6_validation-00000-of-00001_76",
+    "PMC12576888_d5ra07095c-f5_0_validation-00000-of-00001_71",
+    "PMC13448966_d6ra04966d-u4_10_validation-00000-of-00001_1110",
+    "PMC13026987_ijms-27-02725-g003_3_validation-00000-of-00001_318",
+    "PMC12576888_d5ra07095c-f7_0_validation-00000-of-00001_85",
+    "PMC13026987_ijms-27-02725-g005_4_validation-00000-of-00001_321",
+    "PMC13026987_ijms-27-02725-g004_2_validation-00000-of-00001_319",
+    "PMC12576888_d5ra07095c-f5_2_validation-00000-of-00001_72",
+    "PMC12576888_d5ra07095c-f6_0_validation-00000-of-00001_79",
+    "PMC13213577_d6ra01165a-f2_0_validation-00000-of-00001_888",
+    "PMC12576888_d5ra07095c-f5_7_validation-00000-of-00001_77",
+    "PMC12576888_d5ra07095c-f4_6_validation-00000-of-00001_68",
+    "PMC13448966_d6ra04966d-u3_1_validation-00000-of-00001_1107",
+    "PMC13100712_d5ra09370h-f1_0_validation-00000-of-00001_482",
+    "PMC13448966_d6ra04966d-s2_0_validation-00000-of-00001_1091",
+    "PMC12576888_d5ra07095c-f4_4_validation-00000-of-00001_66",
+    "PMC13448966_d6ra04966d-u2_15_validation-00000-of-00001_1098",
+    "PMC12576888_d5ra07095c-u1_1_validation-00000-of-00001_92"
+   ],
+   "n_rows": 963,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "has_stereo",
+   "kind": null,
+   "n": 259,
+   "exact": 0.13513513513513514,
+   "exact_flat": 0.2857142857142857,
+   "inchikey": 0.14285714285714285,
+   "tanimoto": 0.6556727892246116,
+   "tanimoto_1": 0.2972972972972973,
+   "valid": 0.9884169884169884,
+   "invalid_rate": 0.01158301158301156,
+   "n_stereo_elements": 750,
+   "stereo_elem_acc_strict": 0.13066666666666665,
+   "stereo_elem_acc_given_flat": 0.6758620689655173,
+   "n_with_stereo": 259,
+   "exact_on_stereo_subset": 0.13513513513513514,
+   "exact_ci95": [
+    0.09266409266409266,
+    0.1777027027027026
+   ],
+   "inchikey_ci95": [
+    0.10038610038610038,
+    0.1891891891891892
+   ],
+   "n_tautomer_only": 2,
+   "tautomer_only_ids": [
+    "PMC13213577_d6ra01165a-f2_0_validation-00000-of-00001_888",
+    "PMC13448966_d6ra04966d-u2_15_validation-00000-of-00001_1098"
+   ],
+   "n_rows": 259,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "no_stereo",
+   "kind": null,
+   "n": 704,
+   "exact": 0.5596590909090909,
+   "exact_flat": 0.5625,
+   "inchikey": 0.5880681818181818,
+   "tanimoto": 0.7759954609703729,
+   "tanimoto_1": 0.5710227272727273,
+   "valid": 0.9928977272727273,
+   "invalid_rate": 0.007102272727272707,
+   "n_stereo_elements": 0,
+   "stereo_elem_acc_strict": NaN,
+   "stereo_elem_acc_given_flat": NaN,
+   "n_with_stereo": 0,
+   "exact_on_stereo_subset": NaN,
+   "exact_ci95": [
+    0.524112215909091,
+    0.5937855113636363
+   ],
+   "inchikey_ci95": [
+    0.5511363636363636,
+    0.6221946022727273
+   ],
+   "n_tautomer_only": 20,
+   "tautomer_only_ids": [
+    "PMC12576888_d5ra07095c-f4_5_validation-00000-of-00001_67",
+    "PMC12576888_d5ra07095c-f4_2_validation-00000-of-00001_64",
+    "PMC12576888_d5ra07095c-ga_2_validation-00000-of-00001_89",
+    "PMC12576888_d5ra07095c-f4_0_validation-00000-of-00001_63",
+    "PMC12576888_d5ra07095c-f5_6_validation-00000-of-00001_76",
+    "PMC12576888_d5ra07095c-f5_0_validation-00000-of-00001_71",
+    "PMC13448966_d6ra04966d-u4_10_validation-00000-of-00001_1110",
+    "PMC13026987_ijms-27-02725-g003_3_validation-00000-of-00001_318",
+    "PMC12576888_d5ra07095c-f7_0_validation-00000-of-00001_85",
+    "PMC13026987_ijms-27-02725-g005_4_validation-00000-of-00001_321",
+    "PMC13026987_ijms-27-02725-g004_2_validation-00000-of-00001_319",
+    "PMC12576888_d5ra07095c-f5_2_validation-00000-of-00001_72",
+    "PMC12576888_d5ra07095c-f6_0_validation-00000-of-00001_79",
+    "PMC12576888_d5ra07095c-f5_7_validation-00000-of-00001_77",
+    "PMC12576888_d5ra07095c-f4_6_validation-00000-of-00001_68",
+    "PMC13448966_d6ra04966d-u3_1_validation-00000-of-00001_1107",
+    "PMC13100712_d5ra09370h-f1_0_validation-00000-of-00001_482",
+    "PMC13448966_d6ra04966d-s2_0_validation-00000-of-00001_1091",
+    "PMC12576888_d5ra07095c-f4_4_validation-00000-of-00001_66",
+    "PMC12576888_d5ra07095c-u1_1_validation-00000-of-00001_92"
+   ],
+   "n_rows": 704,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  }
+ ],
+ "metrics": {
+  "exact": "canonical SMILES equal after standardization, full stereochemistry",
+  "exact_flat": "canonical SMILES equal with all stereo removed (stereo-agnostic)",
+  "inchikey": "standard InChIKeys equal (stereo layers kept; tautomers may match)",
+  "valid": "prediction parses and standardizes in RDKit (blank = invalid)",
+  "tanimoto": "mean Morgan r=2 2048-bit Tanimoto, chirality ignored, 0 for invalid",
+  "tanimoto_1": "fraction with Tanimoto 1.0 (an enantiomer or stereo error still counts)"
+ },
+ "n_boot": 1000,
+ "pooled_across_kinds": false,
+ "parity_verified": false,
+ "footnote": "Scoring parity with arXiv:2608.09100 is unverified."
+}

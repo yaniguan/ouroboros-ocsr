@@ -248,11 +248,35 @@ def write_pseudo_manifest(
     source_shards: str | None = None,
     source: str = "pseudo",
     split: str = "train",
+    exclude_keys: str | Path | None = None,
+    max_tokens: int | None = None,
 ) -> int:
     """Write ``status=ok`` rows as an ``ingest_real.py`` CSV manifest; return count written."""
+    from ouroboros.decode.tokenizer import tokenize
+    from ouroboros.eval.standardize import leakage_key
+
     dst = Path(out_path)
     dst.parent.mkdir(parents=True, exist_ok=True)
-    kept = [c for c in contexts if c.status == "ok" and c.smiles]
+    excl14: set[str] = set()
+    if exclude_keys is not None:
+        excl14 = {k[:14] for k in Path(exclude_keys).read_text(encoding="utf-8").split() if k}
+
+    kept: list[MoleculeContext] = []
+    for c in contexts:
+        if c.status != "ok" or not c.smiles:
+            continue
+        if excl14:
+            lk = leakage_key(standardize(c.smiles))
+            if lk is None or lk[:14] in excl14:
+                continue
+        if max_tokens is not None:
+            try:
+                if len(tokenize(c.smiles)) + 1 > max_tokens:
+                    continue
+            except ValueError:
+                continue
+        kept.append(c)
+
     extracted = (
         _extract_shard_pngs(source_shards, {c.id for c in kept}, dst.parent)
         if source_shards and kept
@@ -314,6 +338,17 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="optional shards_dir[:split] to extract status=ok PNGs next to --manifest-out",
     )
+    p.add_argument(
+        "--exclude-keys",
+        default=None,
+        help="optional eval_keys.txt to drop connectivity overlaps in --manifest-out",
+    )
+    p.add_argument(
+        "--max-tokens",
+        type=int,
+        default=None,
+        help="optional decoder max_len filter for --manifest-out",
+    )
     a = p.parse_args(argv)
     contexts = read_predictions(a.predictions, with_molfile=a.molfile)
     text = "".join(c.to_json() + "\n" for c in contexts)
@@ -328,6 +363,8 @@ def main(argv: list[str] | None = None) -> int:
             a.manifest_out,
             image_template=a.image_template,
             source_shards=a.source_shards,
+            exclude_keys=a.exclude_keys,
+            max_tokens=a.max_tokens,
         )
     counts = {s: sum(c.status == s for c in contexts) for s in STATUSES}
     print(json.dumps({"rows": len(contexts), **counts}), file=sys.stderr)

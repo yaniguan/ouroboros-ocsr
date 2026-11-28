@@ -1,0 +1,38 @@
+{
+  "name": "student_cpu_int8",
+  "device": "cpu",
+  "checkpoints": [
+    "edge-student-A-int8.pt"
+  ],
+  "variants": {
+    "beam1": {
+      "samples": 128,
+      "batches": 8,
+      "per_batch": {
+        "encoder": {
+          "mean_ms": 573.9612232428044,
+          "median_ms": 573.703920468688,
+          "p90_ms": 575.474426522851
+        },
+        "decode": {
+          "mean_ms": 446.5178236714564,
+          "median_ms": 460.82257537636906,
+          "p90_ms": 537.6060813199729
+        },
+        "total": {
+          "mean_ms": 1020.4790469142608,
+          "median_ms": 1035.5692674638703,
+          "p90_ms": 1111.5312861977145
+        }
+      },
+      "ms_per_image": {
+        "encoder": 35.872576452675276,
+        "decode": 27.907363979466027,
+        "total": 63.7799404321413
+      },
+      "images_per_s": 15.67891084915563,
+      "peak_memory": null
+    }
+  },
+  "decode_includes": "candidate generation, ensemble rescoring and ranking; excludes encoder"
+}

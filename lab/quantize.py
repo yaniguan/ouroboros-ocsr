@@ -124,8 +124,16 @@ def compare_on_shards(
         )
         n = len(ds)
 
-    fp32_agg = aggregate([score_pair(p, g) for p, g in zip(fp32_preds, golds, strict=True)])
-    q_agg = aggregate([score_pair(p, g) for p, g in zip(q_preds, golds, strict=True)])
+    fp32_scores = [score_pair(p, g) for p, g in zip(fp32_preds, golds, strict=True)]
+    q_scores = [score_pair(p, g) for p, g in zip(q_preds, golds, strict=True)]
+    fp32_agg = aggregate(fp32_scores)
+    q_agg = aggregate(q_scores)
+    fp32_st = [s for s in fp32_scores if s.stereo_total > 0]
+    q_st = [s for s in q_scores if s.stereo_total > 0]
+    fp32_nost = [s for s in fp32_scores if s.stereo_total == 0]
+    q_nost = [s for s in q_scores if s.stereo_total == 0]
+    fp32_st_exact = aggregate(fp32_st)["exact"] if fp32_st else None
+    q_st_exact = aggregate(q_st)["exact"] if q_st else None
     same_raw = sum(a == b for a, b in zip(fp32_preds, q_preds, strict=True)) / n
     same_std = (
         sum(
@@ -143,8 +151,13 @@ def compare_on_shards(
         "fp32": {
             "exact": fp32_agg["exact"],
             "exact_flat": fp32_agg["exact_flat"],
+            "inchikey": fp32_agg["inchikey"],
             "valid": fp32_agg["valid"],
             "tanimoto": fp32_agg["tanimoto"],
+            "has_stereo_n": len(fp32_st),
+            "has_stereo_exact": fp32_st_exact,
+            "no_stereo_n": len(fp32_nost),
+            "no_stereo_exact": aggregate(fp32_nost)["exact"] if fp32_nost else None,
             "seconds": round(fp32_s, 3),
             "ms_per_image": round(1000.0 * fp32_s / n, 2),
             "img_per_s": round(n / max(fp32_s, 1e-9), 2),
@@ -152,13 +165,23 @@ def compare_on_shards(
         "quantized": {
             "exact": q_agg["exact"],
             "exact_flat": q_agg["exact_flat"],
+            "inchikey": q_agg["inchikey"],
             "valid": q_agg["valid"],
             "tanimoto": q_agg["tanimoto"],
+            "has_stereo_n": len(q_st),
+            "has_stereo_exact": q_st_exact,
+            "no_stereo_n": len(q_nost),
+            "no_stereo_exact": aggregate(q_nost)["exact"] if q_nost else None,
             "seconds": round(q_s, 3),
             "ms_per_image": round(1000.0 * q_s / n, 2),
             "img_per_s": round(n / max(q_s, 1e-9), 2),
         },
         "exact_drop": round(fp32_agg["exact"] - q_agg["exact"], 6),
+        "has_stereo_exact_drop": (
+            round(fp32_st_exact - q_st_exact, 6)
+            if fp32_st_exact is not None and q_st_exact is not None
+            else None
+        ),
         "raw_smiles_agreement": round(same_raw, 6),
         "canonical_smiles_agreement": round(same_std, 6),
         "speedup": round(fp32_s / max(q_s, 1e-9), 3),

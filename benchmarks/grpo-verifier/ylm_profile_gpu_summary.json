@@ -1,0 +1,64 @@
+{
+  "batch_16": {
+    "meta": {
+      "type": "meta",
+      "workload": "lab.grpo_verifier:make_profile_workload",
+      "device": "cuda",
+      "is_cuda": true,
+      "dtype": "fp16",
+      "device_name": "NVIDIA L40S",
+      "gpu_key": null,
+      "precision": "bf16",
+      "peak_tflops": 362.05,
+      "steps": 20,
+      "warmup": 3,
+      "torch": "2.11.0+cu128",
+      "peak_source": "--peak-tflops"
+    },
+    "summary": {
+      "type": "summary",
+      "measured_steps": 20,
+      "mean_seconds": 0.10211136335274204,
+      "items_per_s": 156.69166951310072,
+      "achieved_tflops": null,
+      "mfu": null,
+      "peak_mem_gb": 15.303522816,
+      "peak_mem_pct_of_hbm": 32.10456925429503
+    },
+    "nvml_gpu_util_mean_pct": 16.3,
+    "nvml_gpu_util_max_pct": 19,
+    "nvml_mem_util_mean_pct": 2.1,
+    "sleeping_rollout_gb": 14.0
+  },
+  "batch_64": {
+    "meta": {
+      "type": "meta",
+      "workload": "lab.grpo_verifier:make_profile_workload",
+      "device": "cuda",
+      "is_cuda": true,
+      "dtype": "fp16",
+      "device_name": "NVIDIA L40S",
+      "gpu_key": null,
+      "precision": "bf16",
+      "peak_tflops": 362.05,
+      "steps": 20,
+      "warmup": 3,
+      "torch": "2.11.0+cu128",
+      "peak_source": "--peak-tflops"
+    },
+    "summary": {
+      "type": "summary",
+      "measured_steps": 20,
+      "mean_seconds": 0.25274089522426946,
+      "items_per_s": 253.22376081326152,
+      "achieved_tflops": null,
+      "mfu": null,
+      "peak_mem_gb": 15.827286528,
+      "peak_mem_pct_of_hbm": 33.20334948724964
+    },
+    "nvml_gpu_util_mean_pct": 13.45,
+    "nvml_gpu_util_max_pct": 35,
+    "nvml_mem_util_mean_pct": 8.45,
+    "sleeping_rollout_gb": 14.0
+  }
+}

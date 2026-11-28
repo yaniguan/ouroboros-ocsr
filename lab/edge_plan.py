@@ -56,6 +56,20 @@ def validate(cfg: dict) -> dict:
     errs = []
     t, s, pl = cfg.get("teacher", {}), cfg.get("student", {}), cfg.get("pseudo_labels", {})
     sel, q, tgt = cfg.get("selection", {}), cfg.get("quantize", {}), cfg.get("target", {})
+    acc = cfg.get("acceptance", {})
+    if not isinstance(acc, dict):
+        errs.append("acceptance: must be an object when present")
+    else:
+        drop_pp = acc.get("max_exact_drop_pp")
+        if drop_pp is not None and (
+            not _is_num(drop_pp) or not math.isfinite(drop_pp) or drop_pp < 0
+        ):
+            errs.append("acceptance.max_exact_drop_pp: must be finite and >= 0")
+        speedup = acc.get("min_speedup_vs_teacher")
+        if speedup is not None and (
+            not _is_num(speedup) or not math.isfinite(speedup) or speedup <= 0
+        ):
+            errs.append("acceptance.min_speedup_vs_teacher: must be finite and > 0")
     if not t.get("checkpoints"):
         errs.append("teacher.checkpoints: need at least one checkpoint")
     beam_val = t.get("beam", 1)
@@ -148,7 +162,7 @@ def plan(cfg: dict) -> list[dict]:
              cmd=f"python -m lab.molecule_context {run}/teacher.csv --out {run}/teacher.jsonl "
                  f"--manifest-out {pseudo}/manifest.csv "
                  f"--source-shards {pl['shards']}:{pl['split']} "
-                 f"&& python scripts/ingest_real.py --manifest {pseudo}/manifest.csv "
+                 f"&& python scripts/ingest_real.py --ink-crop --manifest {pseudo}/manifest.csv "
                  f"--out {pseudo}/shards"),
         dict(name="leakage gate vs all eval sets", status="exists",
              cmd="python scripts/check_leakage.py --eval "

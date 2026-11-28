@@ -65,6 +65,8 @@ def test_quantize_compare_and_cli(tmp_path, method):
     assert saved["n"] == 3
     assert saved["method"] == method
     assert "exact_drop" in saved
+    assert "has_stereo_n" in saved["fp32"]
+    assert "inchikey" in saved["quantized"]
     if method == "none":
         assert saved["raw_smiles_agreement"] == 1.0
         assert saved["exact_drop"] == 0.0

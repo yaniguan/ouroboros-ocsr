@@ -1,0 +1,92 @@
+{
+  "checkpoint": "edge-student-A.pt",
+  "device": "NVIDIA L40S",
+  "dtype": "fp16",
+  "calibrated_threshold": 0.9,
+  "label_smoothing_note": "edge-student-A.pt uses label_smoothing=0.05 (max token prob ~0.95); threshold=0.90 calibrated on PMC val prefix (n=128).",
+  "threshold_calibration_pmc_val128": [
+    {
+      "threshold": 0.8,
+      "accepted": 82,
+      "coverage": 0.6406,
+      "exact_precision": 0.4634
+    },
+    {
+      "threshold": 0.85,
+      "accepted": 77,
+      "coverage": 0.6016,
+      "exact_precision": 0.4935
+    },
+    {
+      "threshold": 0.9,
+      "accepted": 61,
+      "coverage": 0.4766,
+      "exact_precision": 0.5738
+    },
+    {
+      "threshold": 0.92,
+      "accepted": 51,
+      "coverage": 0.3984,
+      "exact_precision": 0.6667
+    },
+    {
+      "threshold": 0.94,
+      "accepted": 37,
+      "coverage": 0.2891,
+      "exact_precision": 0.8649
+    },
+    {
+      "threshold": 0.98,
+      "accepted": 0,
+      "coverage": 0.0,
+      "exact_precision": null
+    }
+  ],
+  "mixed_edge_case_assertions_passed": true,
+  "mixed_cases": [
+    {
+      "case": "exact_match_ok",
+      "status": "ok",
+      "flagged": false,
+      "abstained": false,
+      "matched": true,
+      "reward": 1.0,
+      "confidence": 0.959414
+    },
+    {
+      "case": "mismatch_ok",
+      "status": "ok",
+      "flagged": false,
+      "abstained": false,
+      "matched": false,
+      "reward": 0.0,
+      "confidence": 0.959414
+    },
+    {
+      "case": "blank_low_conf",
+      "status": "rejected",
+      "flagged": true,
+      "abstained": true,
+      "matched": false,
+      "reward": 0.0,
+      "confidence": 0.456876
+    },
+    {
+      "case": "corrupt_bytes",
+      "status": "invalid",
+      "flagged": true,
+      "abstained": true,
+      "matched": false,
+      "reward": 0.0,
+      "confidence": 0.0
+    }
+  ],
+  "pmc_val_32_hook_run": {
+    "input_count": 32,
+    "output_count": 32,
+    "rows_dropped": 0,
+    "n_ok": 16,
+    "n_flagged_abstained": 16,
+    "n_reward_1": 11
+  }
+}

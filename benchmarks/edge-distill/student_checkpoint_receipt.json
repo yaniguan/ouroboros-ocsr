@@ -1,0 +1,82 @@
+{
+  "arm": "A",
+  "filename": "ouroboros-A.pt",
+  "bytes": 173233297,
+  "sha256": "03f54b5c1a6ec29aa364efea71058466b00fe9b32a4c8ea3444d4e95ece15899",
+  "step": 1750,
+  "source_checkpoint_sha256": "c8749fad1aea8d089037b401ee88cb4fd9ee6c8de105ca614593c5303e3457c5",
+  "exported_alias": "edge-student-A.pt",
+  "scratch_path": "checkpoints/edge-student-A.pt",
+  "license": "CC-BY-NC-4.0",
+  "best_step": 1750,
+  "best_val_exact_bf16": 0.40498442367601245,
+  "stopped_early": false,
+  "last_step": 3000,
+  "train_wall_seconds": 334.75,
+  "train_img_per_s_median": 753.44,
+  "val_curve": [
+    [
+      0,
+      0.4039460020768432
+    ],
+    [
+      250,
+      0.40083073727933544
+    ],
+    [
+      500,
+      0.40290758047767394
+    ],
+    [
+      750,
+      0.39460020768431986
+    ],
+    [
+      1000,
+      0.3935617860851506
+    ],
+    [
+      1250,
+      0.3987538940809969
+    ],
+    [
+      1500,
+      0.3935617860851506
+    ],
+    [
+      1750,
+      0.40498442367601245
+    ],
+    [
+      2000,
+      0.40290758047767394
+    ],
+    [
+      2250,
+      0.40083073727933544
+    ],
+    [
+      2500,
+      0.40083073727933544
+    ],
+    [
+      2750,
+      0.40083073727933544
+    ],
+    [
+      3000,
+      0.4039460020768432
+    ]
+  ],
+  "start_event": {
+    "step": 0,
+    "event": "start",
+    "params": 43272640,
+    "params_encoder": 17812416,
+    "params_decoder": 25460224,
+    "n_synth": 24999,
+    "n_real": 17774,
+    "real_fraction": 0.75,
+    "n_validation": 963
+  }
+}

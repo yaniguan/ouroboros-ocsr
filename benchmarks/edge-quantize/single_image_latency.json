@@ -1,0 +1,46 @@
+{
+  "cpu_1thread_fp32": {
+    "n": 100,
+    "mean_ms": 431.18,
+    "p50_ms": 407.72,
+    "p90_ms": 578.61,
+    "img_per_s": 2.32
+  },
+  "cpu_1thread_int8": {
+    "n": 100,
+    "mean_ms": 227.5,
+    "p50_ms": 219.62,
+    "p90_ms": 280.01,
+    "img_per_s": 4.4
+  },
+  "cpu_4thread_fp32": {
+    "n": 100,
+    "mean_ms": 313.81,
+    "p50_ms": 292.93,
+    "p90_ms": 448.05,
+    "img_per_s": 3.19
+  },
+  "cpu_4thread_int8": {
+    "n": 100,
+    "mean_ms": 129.07,
+    "p50_ms": 123.0,
+    "p90_ms": 175.75,
+    "img_per_s": 7.75
+  },
+  "gpu_l40s_fp32_bs1": {
+    "n": 100,
+    "mean_ms": 60.21,
+    "p50_ms": 54.21,
+    "p90_ms": 100.83,
+    "img_per_s": 16.61,
+    "peak_cuda_mb": 249.12
+  },
+  "gpu_l40s_fp16_bs1": {
+    "n": 100,
+    "mean_ms": 59.95,
+    "p50_ms": 53.83,
+    "p90_ms": 100.37,
+    "img_per_s": 16.68,
+    "peak_cuda_mb": 130.58
+  }
+}

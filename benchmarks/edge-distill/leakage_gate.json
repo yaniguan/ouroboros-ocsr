@@ -1,0 +1,74 @@
+[
+ {
+  "eval": "subset100",
+  "train": "pseudo",
+  "n_eval": 295,
+  "n_train": 275,
+  "overlap_inchikey": 0,
+  "overlap_connectivity": 0
+ },
+ {
+  "eval": "subset100",
+  "train": "pmc_train",
+  "n_eval": 295,
+  "n_train": 13133,
+  "overlap_inchikey": 0,
+  "overlap_connectivity": 0
+ },
+ {
+  "eval": "subset100",
+  "train": "synth_train",
+  "n_eval": 295,
+  "n_train": 24980,
+  "overlap_inchikey": 0,
+  "overlap_connectivity": 0
+ },
+ {
+  "eval": "frozen_v2",
+  "train": "pseudo",
+  "n_eval": 300,
+  "n_train": 275,
+  "overlap_inchikey": 0,
+  "overlap_connectivity": 0
+ },
+ {
+  "eval": "frozen_v2",
+  "train": "pmc_train",
+  "n_eval": 300,
+  "n_train": 13133,
+  "overlap_inchikey": 0,
+  "overlap_connectivity": 0
+ },
+ {
+  "eval": "frozen_v2",
+  "train": "synth_train",
+  "n_eval": 300,
+  "n_train": 24980,
+  "overlap_inchikey": 0,
+  "overlap_connectivity": 0
+ },
+ {
+  "eval": "val",
+  "train": "pseudo",
+  "n_eval": 847,
+  "n_train": 275,
+  "overlap_inchikey": 0,
+  "overlap_connectivity": 0
+ },
+ {
+  "eval": "val",
+  "train": "pmc_train",
+  "n_eval": 847,
+  "n_train": 13133,
+  "overlap_inchikey": 0,
+  "overlap_connectivity": 0
+ },
+ {
+  "eval": "val",
+  "train": "synth_train",
+  "n_eval": 847,
+  "n_train": 24980,
+  "overlap_inchikey": 0,
+  "overlap_connectivity": 0
+ }
+]
