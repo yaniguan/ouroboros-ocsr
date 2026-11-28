@@ -1,14 +1,25 @@
 """Spatial 2D stereochemistry auxiliary head over image encoder feature maps.
 
 Predicts a 4-channel heatmap ``[B, 4, H_g, W_g]`` aligned with the encoder's spatial grid:
-  0: ``chiral_R``         — CIP (R) tetrahedral stereocenters
-  1: ``chiral_S``         — CIP (S) tetrahedral stereocenters
-  2: ``wedge_dash_bond``  — solid wedge or dashed hash bond midpoints
-  3: ``ez_double_bond``   — stereogenic (E)/(Z) double-bond midpoints
+  0: ``chiral_R``         - CIP (R) tetrahedral stereocenters
+  1: ``chiral_S``         - CIP (S) tetrahedral stereocenters
+  2: ``wedge_dash_bond``  - solid wedge or dashed hash bond midpoints
+  3: ``ez_double_bond``   - stereogenic (E)/(Z) double-bond midpoints
 
-Because symmetric 3x3 and 1x1 convolutions on per-cell ``C_N``-invariant scalar maps commute
-with 90-degree spatial grid rotations, ``SpatialStereoHead`` preserves exact ``C_4`` spatial
-equivariance when attached to ``SteerableEncoder`` or ``ExportedSteerableEncoder``.
+Exact ``C_4`` spatial equivariance contract:
+  * ``_Rot90SymmetricConv3`` projects its ``3x3`` kernel onto the ``C_4``-invariant subspace
+    ``W_sym = 0.25 * ((W + rot90(W, 2)) + (rot90(W, 1) + rot90(W, 3)))`` on every ``forward``
+    call (both at initialization and after arbitrary optimizer updates), followed by pointwise
+    ``GELU`` and a ``1x1`` convolution.
+  * When given per-cell rotation-invariant scalar channels ``f`` (where a 90-degree image
+    rotation acts purely as ``torch.rot90(f, k, dims=(-2, -1))`` without channel permutation),
+    ``SpatialStereoHead(rot90(f, k)) == rot90(SpatialStereoHead(f), k)`` holds to float32
+    precision. ``SteerableEncoder`` and ``ExportedSteerableEncoder`` satisfy this contract
+    because ``EncoderOutput.spatial`` is produced after ``C_N`` group/orbit pooling and ``1x1``
+    projection. For unpooled regular-representation fiber maps ``[B, F * N, H_g, W_g]``, pass
+    ``orbit_size=N`` so fiber orbits are mean-pooled to ``C_N``-invariant scalars first.
+    (Attaching the head to the non-equivariant ``BaselineEncoder`` does not make the overall
+    pipeline rotation-equivariant.)
 """
 
 from __future__ import annotations
@@ -31,16 +42,31 @@ class StereoHeadConfig:
     loss_weight: float = 0.5
 
 
+class _Rot90SymmetricConv3(nn.Conv2d):
+    """3x3 Conv2d with dynamic C_4 kernel symmetrization in every forward pass."""
+
+    def __init__(self, in_ch: int, out_ch: int):
+        super().__init__(in_ch, out_ch, kernel_size=3, padding=1)
+        nn.init.kaiming_normal_(self.weight, nonlinearity="relu")
+        nn.init.zeros_(self.bias)
+
+    def symmetric_weight(self) -> torch.Tensor:
+        w = self.weight
+        w02 = w + torch.rot90(w, 2, dims=(-2, -1))
+        w13 = torch.rot90(w, 1, dims=(-2, -1)) + torch.rot90(w, 3, dims=(-2, -1))
+        return 0.25 * (w02 + w13)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self._conv_forward(x, self.symmetric_weight(), self.bias)
+
+
 def _rot90_symmetric_conv3(in_ch: int, out_ch: int) -> nn.Conv2d:
-    """Standard 3x3 Conv2d initialized cleanly for dense spatial keypoint heatmaps."""
-    conv = nn.Conv2d(in_ch, out_ch, kernel_size=3, padding=1)
-    nn.init.kaiming_normal_(conv.weight, nonlinearity="relu")
-    nn.init.zeros_(conv.bias)
-    return conv
+    """Return a 3x3 Conv2d whose effective filter is strictly C_4-symmetric."""
+    return _Rot90SymmetricConv3(in_ch, out_ch)
 
 
 class SpatialStereoHead(nn.Module):
-    """Lightweight 2-layer convolutional head mapping ``[B, D, H_g, W_g] -> [B, 4, H_g, W_g]``."""
+    """Lightweight C_4-equivariant 2-layer head mapping ``[B, D, H_g, W_g] -> [B, 4, H_g, W_g]``."""
 
     def __init__(
         self,
@@ -48,13 +74,18 @@ class SpatialStereoHead(nn.Module):
         hidden: int = 128,
         out_channels: int = 4,
         pos_weight: float = 8.0,
+        orbit_size: int = 1,
     ):
         super().__init__()
+        if orbit_size < 1 or d_model % orbit_size != 0:
+            raise ValueError(f"orbit_size={orbit_size} must be >= 1 and divide d_model={d_model}")
         self.d_model = d_model
+        self.orbit_size = int(orbit_size)
         self.out_channels = out_channels
         self.pos_weight = float(pos_weight)
+        in_ch = d_model // self.orbit_size
         self.net = nn.Sequential(
-            _rot90_symmetric_conv3(d_model, hidden),
+            _rot90_symmetric_conv3(in_ch, hidden),
             nn.GELU(),
             nn.Conv2d(hidden, out_channels, kernel_size=1),
         )
@@ -66,6 +97,11 @@ class SpatialStereoHead(nn.Module):
             raise ValueError(
                 f"Expected 4D spatial map [B, D, H, W], got shape {tuple(spatial.shape)}"
             )
+        if self.orbit_size > 1:
+            b, c, h, w = spatial.shape
+            if c != self.d_model:
+                raise ValueError(f"Expected {self.d_model} channels, got {c}")
+            spatial = spatial.view(b, c // self.orbit_size, self.orbit_size, h, w).mean(dim=2)
         return self.net(spatial)
 
     def loss(self, spatial: torch.Tensor, target_heatmaps: torch.Tensor) -> torch.Tensor:

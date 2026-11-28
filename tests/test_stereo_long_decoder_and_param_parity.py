@@ -297,3 +297,234 @@ def test_rerank_beams_3d_penalizes_strained_diastereomer_and_flags_enantiomer_ti
     assert "ΔE = 0" in chiral_audit["enantiomer_blind_spot_note"]
     achiral_audit = audit_3d_physical_compliance("O=C1OCCO1", n_conf=1, do_relax=False)
     assert achiral_audit["enantiomer_blind_spot_note"] is None
+
+
+def test_spatial_stereo_head_is_exact_c4_equivariant_before_and_after_optimizer_step():
+    torch.manual_seed(0)
+    head = SpatialStereoHead(512).eval()
+    f = torch.randn(2, 512, 12, 12, dtype=torch.float32)
+    with torch.no_grad():
+        ref = head(f)
+        for k in (1, 2, 3):
+            fk = torch.rot90(f, k, dims=(-2, -1))
+            err = float((head(fk) - torch.rot90(ref, k, dims=(-2, -1))).abs().max())
+            assert err < 1e-5, f"rot90 k={k} max error={err}"
+
+    # Equivariance still holds after an asymmetric gradient update
+    head.train()
+    opt = torch.optim.AdamW(head.parameters(), lr=1e-2)
+    asym_target = torch.zeros(2, 4, 12, 12, dtype=torch.float32)
+    asym_target[:, 0, 1, 9] = 1.0
+    opt.zero_grad()
+    head.loss(f, asym_target).backward()
+    opt.step()
+    head.eval()
+    with torch.no_grad():
+        ref_after = head(f)
+        for k in (1, 2, 3):
+            fk = torch.rot90(f, k, dims=(-2, -1))
+            err = float((head(fk) - torch.rot90(ref_after, k, dims=(-2, -1))).abs().max())
+            assert err < 1e-5, f"post-update rot90 k={k} max error={err}"
+
+    # Unpooled regular-representation fiber channels also commute when orbit_size=N is given
+    from ouroboros.demo.rotation import _impose_c4_regular_kernels_, _regular_field_transform
+
+    fiber_head = SpatialStereoHead(32, hidden=16, orbit_size=4).eval()
+    fiber_f = torch.randn(1, 32, 8, 8, dtype=torch.float32)
+    with torch.no_grad():
+        fiber_ref = fiber_head(fiber_f)
+        for k in (1, 2, 3):
+            fk = _regular_field_transform(fiber_f, 90.0 * k, k, 4)
+            err = float((fiber_head(fk) - torch.rot90(fiber_ref, k, dims=(-2, -1))).abs().max())
+            assert err < 1e-5
+
+    # End-to-end ExportedSteerableEncoder (C4) -> EncoderOutput.spatial -> SpatialStereoHead
+    tok = SmilesTokenizer.build(SMILES)
+    cfg = {
+        "data": {"image_size": 64},
+        "model": {
+            "encoder": {
+                "type": "exported_steerable",
+                "N": 4,
+                "fields": [2, 2, 4, 4],
+                "blocks": [1, 1, 1, 1],
+                "mixer_layers": 1,
+                "mixer_heads": 2,
+                "mixer_ff": 32,
+            },
+            "decoder": {"d_model": 32, "n_layers": 1, "n_heads": 2, "d_ff": 64, "max_len": 32},
+            "stereo_head": {"enabled": True, "hidden": 16, "loss_weight": 0.5},
+        },
+    }
+    model = build_model(cfg, tok).eval()
+    _impose_c4_regular_kernels_(model.encoder.trunk, torch.Generator().manual_seed(3))
+    img = torch.rand(2, 1, 64, 64, dtype=torch.float32)
+    with torch.no_grad():
+        hm0 = model.stereo_head(model.encoder(img).spatial)
+        for k in (1, 2, 3):
+            img_k = torch.rot90(img, k, dims=(-2, -1))
+            hmk = model.stereo_head(model.encoder(img_k).spatial)
+            assert float((hmk - torch.rot90(hm0, k, dims=(-2, -1))).abs().max()) < 1e-5
+
+
+def test_trainer_wires_stereo_targets_rotates_heatmaps_and_updates_head(
+    tiny_dataset, tmp_path, monkeypatch
+):
+    from ouroboros.data import build
+    from ouroboros.data.loader import ShardDataset
+    from ouroboros.data.render import stereo_heatmap_from_meta
+    from ouroboros.train.trainer import Trainer
+
+    monkeypatch.setenv("OUROBOROS_NUM_WORKERS", "0")
+    root, _ = tiny_dataset
+    rows = build.read_manifest(root / "manifests" / "train.tsv")
+    vocab_path = tmp_path / "vocab.json"
+    SmilesTokenizer.build(r["smiles"] for r in rows).save(vocab_path)
+
+    # Verify ShardDataset emits style-matched stereo_targets and masks real unaligned bitmaps
+    ds_stereo = ShardDataset(root / "shards", "train", image_size=64, stereo_targets=True)
+    sample0 = ds_stereo[0]
+    assert sample0["stereo_targets"].shape == (4, 2, 2)
+    assert sample0["stereo_valid"] is True
+    real_hm, real_ok = stereo_heatmap_from_meta({"smiles": "N[C@@H](C)C(=O)O", "real": 1}, 64, 2)
+    assert real_ok is False and float(real_hm.max()) == 0.0
+
+    cfg = {
+        "seed": 3,
+        "data": {
+            "synthetic_root": str(root / "shards"),
+            "synthetic_max_samples": 32,
+            "real_roots": [],
+            "real_fraction": 0.0,
+            "image_size": 64,
+            "vocab": str(vocab_path),
+            "num_workers": 0,
+        },
+        "model": {
+            "encoder": {
+                "type": "baseline",
+                "widths": [8, 16, 16, 32],
+                "blocks": [1, 1, 1, 1],
+                "mixer_layers": 1,
+                "mixer_heads": 2,
+                "mixer_ff": 64,
+            },
+            "decoder": {"d_model": 32, "n_layers": 1, "n_heads": 2, "d_ff": 64, "max_len": 96},
+            "stereo_head": {"enabled": True, "hidden": 16, "loss_weight": 0.5},
+        },
+        "train": {
+            "device": "cpu",
+            "batch_size": 8,
+            "steps": 4,
+            "lr": 3e-3,
+            "warmup": 1,
+            "amp": "none",
+            "grad_clip": 1.0,
+            "rotation_aug": True,
+            "stereo_token_weight": 2.0,
+            "log_every": 1,
+            "ckpt_every": 4,
+        },
+    }
+    trainer = Trainer(cfg, tmp_path / "stereo_run")
+    assert trainer.model.stereo_head is not None
+    before = {
+        name: param.detach().clone() for name, param in trainer.model.stereo_head.named_parameters()
+    }
+    grad_norms: list[float] = []
+    for _, param in trainer.model.stereo_head.named_parameters():
+        param.register_hook(lambda g: grad_norms.append(float(g.detach().abs().max())))
+
+    batch = next(iter(trainer.loader()))
+    assert "stereo_targets" in batch and batch["stereo_targets"].shape == (8, 4, 2, 2)
+    trainer.train_step(batch)
+    assert len(grad_norms) == len(before)
+    assert all(gn > 0.0 for gn in grad_norms)
+    assert any(
+        not torch.equal(param.detach(), before[name])
+        for name, param in trainer.model.stereo_head.named_parameters()
+    )
+
+
+def test_trainer_init_checkpoint_allows_longer_max_len_and_new_stereo_head(
+    tiny_dataset, tmp_path, monkeypatch
+):
+    import copy
+
+    from ouroboros.data import build
+    from ouroboros.train.trainer import Trainer
+
+    monkeypatch.setenv("OUROBOROS_NUM_WORKERS", "0")
+    root, _ = tiny_dataset
+    rows = build.read_manifest(root / "manifests" / "train.tsv")
+    base_tok = SmilesTokenizer.build(r["smiles"] for r in rows)
+    base_vocab = tmp_path / "vocab_base.json"
+    base_tok.save(base_vocab)
+
+    base_cfg = {
+        "seed": 5,
+        "data": {
+            "synthetic_root": str(root / "shards"),
+            "synthetic_max_samples": 24,
+            "real_roots": [],
+            "real_fraction": 0.0,
+            "image_size": 64,
+            "vocab": str(base_vocab),
+            "num_workers": 0,
+        },
+        "model": {
+            "encoder": {
+                "type": "baseline",
+                "widths": [8, 16, 16, 32],
+                "blocks": [1, 1, 1, 1],
+                "mixer_layers": 1,
+                "mixer_heads": 2,
+                "mixer_ff": 64,
+            },
+            "decoder": {"d_model": 32, "n_layers": 1, "n_heads": 2, "d_ff": 64, "max_len": 96},
+        },
+        "train": {
+            "device": "cpu",
+            "batch_size": 8,
+            "steps": 2,
+            "lr": 1e-3,
+            "warmup": 1,
+            "amp": "none",
+            "rotation_aug": False,
+            "log_every": 1,
+            "ckpt_every": 2,
+        },
+    }
+    pre_trainer = Trainer(base_cfg, tmp_path / "pretrain")
+    pre_trainer.fit()
+    pre_ckpt = tmp_path / "pretrain" / "ckpt" / "last.pt"
+    assert pre_ckpt.is_file()
+    old_pos_prefix = pre_trainer.model.decoder.pos.weight.detach().clone()
+
+    # Grow vocab, grow max_len (96 -> 128), and enable stereo_head via Trainer(init_checkpoint=...)
+    ext_tok = SmilesTokenizer(list(base_tok.itos))
+    ext_tok.add_label_tokens()
+    ext_vocab = tmp_path / "vocab_ext.json"
+    ext_tok.save(ext_vocab)
+
+    ft_cfg = copy.deepcopy(base_cfg)
+    ft_cfg["data"]["vocab"] = str(ext_vocab)
+    ft_cfg["model"]["decoder"]["max_len"] = 128
+    ft_cfg["model"]["stereo_head"] = {"enabled": True, "hidden": 16, "loss_weight": 0.5}
+    ft_cfg["train"]["init_checkpoint"] = str(pre_ckpt)
+    ft_trainer = Trainer(ft_cfg, tmp_path / "finetune_grow")
+    assert ft_trainer.model.decoder.c.max_len == 128
+    assert ft_trainer.model.stereo_head is not None
+    assert torch.equal(ft_trainer.model.decoder.pos.weight.detach()[:96], old_pos_prefix)
+    ft_trainer.fit()
+
+    # Shrinking max_len or changing encoder/decoder backbone still raises ValueError
+    bad_shrink = copy.deepcopy(ft_cfg)
+    bad_shrink["model"]["decoder"]["max_len"] = 64
+    with pytest.raises(ValueError, match="Fine-tuning model config must match"):
+        Trainer(bad_shrink, tmp_path / "bad_shrink")
+
+    bad_arch = copy.deepcopy(ft_cfg)
+    bad_arch["model"]["decoder"]["n_layers"] = 2
+    with pytest.raises(ValueError, match="Fine-tuning model config must match"):
+        Trainer(bad_arch, tmp_path / "bad_arch")

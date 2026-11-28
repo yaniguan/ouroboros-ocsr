@@ -25,7 +25,7 @@ import torch
 from PIL import Image
 from torch.utils.data import Dataset, Sampler
 
-from ouroboros.data.render import RenderStyle, postprocess
+from ouroboros.data.render import RenderStyle, postprocess, stereo_heatmap_from_meta
 from ouroboros.decode.tokenizer import SmilesTokenizer
 from ouroboros.provenance import atomic_json, file_sha256, json_sha256
 
@@ -90,6 +90,8 @@ class ShardDataset(Dataset):
         image_size: int | None = None,
         exclude_key14: frozenset | set | None = None,
         labeled: bool = True,
+        stereo_targets: bool = False,
+        stereo_grid_size: int | None = None,
     ):
         """``exclude_key14``: InChIKey connectivity blocks to skip at load time (leakage control
         when shards were rendered before the real eval sets were known). The prefix of length
@@ -98,9 +100,13 @@ class ShardDataset(Dataset):
         ``labeled=False``: the shards may have no ``smiles`` metadata (images only). Samples then
         get ``smiles = ""``; leakage keys and target tokens need a label, so ``exclude_key14``
         and ``tokenizer`` are not allowed."""
-        if not labeled and (exclude_key14 or tokenizer is not None):
-            raise ValueError("labeled=False cannot use exclude_key14 or a tokenizer")
+        if not labeled and (exclude_key14 or tokenizer is not None or stereo_targets):
+            raise ValueError(
+                "labeled=False cannot use exclude_key14, a tokenizer, or stereo_targets"
+            )
         self.labeled = labeled
+        self.stereo_targets = bool(stereo_targets)
+        self.stereo_grid_size = stereo_grid_size
         self.entries: list[tuple[Path, dict]] = []
         self._fh: dict[Path, io.BufferedReader] = {}
         self._fh_pid: int | None = os.getpid()
@@ -195,6 +201,7 @@ class ShardDataset(Dataset):
     def __getitem__(self, i: int) -> dict:
         shard, s = self.entries[i]
         img = Image.open(io.BytesIO(self._read(shard, s["png"]))).convert("L")
+        raw_size = img.size[0]
         meta = json.loads(self._read(shard, s["json"]))
         post = meta.get("post")
         if post and post.get("deferred"):  # synthetic: apply the sample's stored degradation
@@ -208,6 +215,12 @@ class ShardDataset(Dataset):
         out = {"image": ink[None], "smiles": smiles, "key": s["key"], "index": i}
         if self.tokenizer is not None:
             out["ids"] = torch.tensor(self.tokenizer.encode(meta["smiles"]), dtype=torch.long)
+        if getattr(self, "stereo_targets", False):
+            eff_size = self.image_size if self.image_size is not None else raw_size
+            g_size = self.stereo_grid_size or max(1, eff_size // 32)
+            hm, valid_2d = stereo_heatmap_from_meta(meta, raw_size=raw_size, grid_size=g_size)
+            out["stereo_targets"] = torch.from_numpy(hm)
+            out["stereo_valid"] = valid_2d
         return out
 
 
@@ -257,6 +270,11 @@ def collate(batch: list[dict], pad_id: int = 0) -> dict:
         for k, b in enumerate(batch):
             ids[k, : len(b["ids"])] = b["ids"]
         out["ids"] = ids
+    if "stereo_targets" in batch[0]:
+        out["stereo_targets"] = torch.stack([b["stereo_targets"] for b in batch])
+        out["stereo_valid"] = torch.tensor(
+            [bool(b.get("stereo_valid", True)) for b in batch], dtype=torch.bool
+        )
     return out
 
 

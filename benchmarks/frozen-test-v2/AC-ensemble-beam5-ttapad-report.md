@@ -10,6 +10,7 @@
 | no_stereo | 243 | 57.20% | [51.03%, 63.37%] | 57.61% | 60.91% | 100.00% | 0.8100 | 58.02% |
 
 Rows: 300; scored: 300; excluded because the gold SMILES does not standardize: 0.
+Tautomer-only InChIKey matches (InChIKey equal, strict canonical SMILES different): 9 (ids: `US07317032-20080108-C00214`, `US07317032-20080108-C00211`, `maybridge-0503-638912597`, `maybridge-0022-602054893`, `maybridge-0340-211040256`, `maybridge-0132-696194183`, `maybridge-0364-1039394463`, `maybridge-0072-893374828`, `maybridge-0158-975276220`).
 CI: percentile bootstrap over items, 1000 resamples.
 
 Metrics:

@@ -69,7 +69,8 @@ jobs:
         run: |
           pytest -v -rs --junitxml=/tmp/release-tests.xml \
             tests/test_infer.py::test_release_checkpoint_reads_a_clean_drawing_quickly \
-            tests/test_zero_fortran_release.py::test_exported_pure_c_checkpoint_if_present_locally
-          python -c "import xml.etree.ElementTree as ET; s=ET.parse('/tmp/release-tests.xml').getroot().find('testsuite') or ET.parse('/tmp/release-tests.xml').getroot(); assert int(s.attrib['tests'])==2 and int(s.attrib['skipped'])==0 and int(s.attrib['failures'])==0 and int(s.attrib['errors'])==0, s.attrib"
+            tests/test_zero_fortran_release.py::test_exported_pure_c_checkpoint_if_present_locally \
+            tests/test_zero_fortran_release.py::test_fp32_rot90_greedy_identity_on_released_c_pure_checkpoint
+          python -c "import xml.etree.ElementTree as ET; s=ET.parse('/tmp/release-tests.xml').getroot().find('testsuite') or ET.parse('/tmp/release-tests.xml').getroot(); assert int(s.attrib['tests'])==3 and int(s.attrib['skipped'])==0 and int(s.attrib['failures'])==0 and int(s.attrib['errors'])==0, s.attrib"
       - name: pytest (zero-Fortran pure-wheels suite; escnn/optional tests skip cleanly)
         run: pytest -q -rs

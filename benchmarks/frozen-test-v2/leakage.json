@@ -30,5 +30,53 @@
   "n_train": 249432,
   "overlap_inchikey": 0,
   "overlap_connectivity": 0
+ },
+ {
+  "eval": "frozen_test_v2",
+  "train": "moses",
+  "n_eval": 300,
+  "n_train": 1936577,
+  "overlap_inchikey": 3,
+  "overlap_connectivity": 3,
+  "source_sha256": "bb47a94d347afd476d3828b5e26dceeabc42a2d8cf92a791d00349f22fea0d8b",
+  "n_train_rows": 1936962,
+  "overlap_flat_smiles": 2,
+  "overlap_eval_ids": [
+   "maybridge-0132-696194183",
+   "maybridge-0449-1045053637",
+   "maybridge-0287-896214162"
+  ],
+  "overlap_details": [
+   {
+    "id": "maybridge-0132-696194183",
+    "subset": "UOB",
+    "key14": "UNJWOPBEKPMSGH",
+    "inchikey_match": true,
+    "passes_pool_filter": true,
+    "split_hash": 0.757998,
+    "assigned_split": "train",
+    "stereo_free_smiles_match": false
+   },
+   {
+    "id": "maybridge-0449-1045053637",
+    "subset": "UOB",
+    "key14": "AMEIYXKGIMEQBV",
+    "inchikey_match": true,
+    "passes_pool_filter": true,
+    "split_hash": 0.933208,
+    "assigned_split": "train",
+    "stereo_free_smiles_match": true
+   },
+   {
+    "id": "maybridge-0287-896214162",
+    "subset": "UOB",
+    "key14": "HWGLRBSZHOOUNW",
+    "inchikey_match": true,
+    "passes_pool_filter": true,
+    "split_hash": 0.725757,
+    "assigned_split": "train",
+    "stereo_free_smiles_match": true
+   }
+  ]
  }
 ]

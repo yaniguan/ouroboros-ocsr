@@ -42,8 +42,14 @@ python scripts/evaluate.py --run runs/B_n200k_f0_s0
 ```
 
 Repeat with A and C configurations and distinct output directories. Native bf16 CUDA hardware
-is required. The HPC helpers retain fail-closed data, capacity and resume checks. Inference
-exports cannot resume optimizer state. Evaluate the validation-selected checkpoint.
+is required. `scripts/evaluate.py` runs generation under CUDA `bfloat16` autocast by default,
+which introduces minor rounding flips across token-permutation ties and accounts for the
+0.85-point on-grid spread (`66.55% / 67.10% / 67.40% / 66.85%` at `0°/90°/180°/270°`) in
+`benchmarks/v0.1.0-alpha/C-summary.json`; pass `--fp32` to `scripts/evaluate.py` when checking
+exact `float32` `0°/90°/180°/270°` identity on arm C (`C` / `C-pure` produce identical greedy
+predictions across all four 90-degree rotations in `fp32`). The HPC helpers retain fail-closed
+data, capacity and resume checks. Inference exports cannot resume optimizer state. Evaluate the
+validation-selected checkpoint.
 
 ## Next release
 

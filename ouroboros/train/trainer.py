@@ -31,6 +31,7 @@ from torch.utils.data import ConcatDataset, DataLoader
 
 from ouroboros.data.loader import ShardDataset, collate, rotate_batch
 from ouroboros.data.mixture import MixtureSampler
+from ouroboros.decode.decoder import DecoderConfig
 from ouroboros.decode.tokenizer import SmilesTokenizer
 from ouroboros.eval.standardize import standardize
 from ouroboros.model import (
@@ -157,6 +158,7 @@ def build_datasets(cfg: dict, tok: SmilesTokenizer):
     excl = None
     if d.get("exclude_keys"):
         excl = frozenset(k[:14] for k in Path(d["exclude_keys"]).read_text().split())
+    want_stereo = bool((cfg.get("model", {}).get("stereo_head") or {}).get("enabled", False))
     synth = ShardDataset(
         d["synthetic_root"],
         "train",
@@ -164,13 +166,64 @@ def build_datasets(cfg: dict, tok: SmilesTokenizer):
         max_samples=d.get("synthetic_max_samples"),
         image_size=d["image_size"],
         exclude_key14=excl,
+        stereo_targets=want_stereo,
     )
     reals = [
-        ShardDataset(r, "train", tokenizer=tok, image_size=d["image_size"], exclude_key14=excl)
+        ShardDataset(
+            r,
+            "train",
+            tokenizer=tok,
+            image_size=d["image_size"],
+            exclude_key14=excl,
+            stereo_targets=want_stereo,
+        )
         for r in d.get("real_roots", []) or []
     ]
     real = ConcatDataset(reals) if reals else None
     return synth, real
+
+
+def _validate_finetune_model_config(pretrained_model: dict, target_model: dict) -> None:
+    """Allow documented ``initialize_finetune`` growth (larger ``max_len``, newly enabled
+    ``stereo_head``) while rejecting incompatible encoder/decoder architecture changes."""
+    allowed_keys = {"encoder", "decoder", "stereo_head"}
+    if (set(pretrained_model) | set(target_model)) - allowed_keys:
+        raise ValueError("Fine-tuning model config must match the pretrained architecture")
+    if pretrained_model.get("encoder") != target_model.get("encoder"):
+        raise ValueError("Fine-tuning model config must match the pretrained architecture")
+    try:
+        old_dec = DecoderConfig(vocab_size=1, **(pretrained_model.get("decoder") or {}))
+        new_dec = DecoderConfig(vocab_size=1, **(target_model.get("decoder") or {}))
+    except TypeError as exc:
+        raise ValueError(
+            "Fine-tuning model config must match the pretrained architecture"
+        ) from exc
+    if (old_dec.d_model, old_dec.n_layers, old_dec.n_heads, old_dec.d_ff) != (
+        new_dec.d_model,
+        new_dec.n_layers,
+        new_dec.n_heads,
+        new_dec.d_ff,
+    ):
+        raise ValueError("Fine-tuning model config must match the pretrained architecture")
+    if new_dec.max_len < old_dec.max_len:
+        raise ValueError(
+            "Fine-tuning model config must match the pretrained architecture "
+            f"(decoder max_len {new_dec.max_len} < pretrained {old_dec.max_len})"
+        )
+    old_sh = pretrained_model.get("stereo_head") or {}
+    new_sh = target_model.get("stereo_head") or {}
+    old_on = bool(old_sh.get("enabled", False))
+    new_on = bool(new_sh.get("enabled", False))
+    if old_on and not new_on:
+        raise ValueError(
+            "Fine-tuning model config must match the pretrained architecture "
+            "(cannot disable pretrained stereo_head)"
+        )
+    if old_on and new_on:
+        if int(old_sh.get("hidden", 128)) != int(new_sh.get("hidden", 128)) or int(
+            old_sh.get("out_channels", 4)
+        ) != int(new_sh.get("out_channels", 4)):
+            raise ValueError("Fine-tuning model config must match the pretrained architecture")
 
 
 def build_optimizer(model, train_config, device: torch.device | str | None = None):
@@ -242,8 +295,7 @@ class Trainer:
         self.model: OCSRModel = build_model(cfg, self.tok).to(self.dev)
         if previous is None and t.get("init_checkpoint"):
             pretrained = load_checkpoint(Path(t["init_checkpoint"]))
-            if pretrained["config"]["model"] != cfg["model"]:
-                raise ValueError("Fine-tuning model config must match the pretrained architecture")
+            _validate_finetune_model_config(pretrained["config"]["model"], cfg["model"])
             initialize_finetune(self.model, pretrained)
             del pretrained
         if self.channels_last:
@@ -472,12 +524,19 @@ class Trainer:
         return self.augment_with_angles(images)[0]
 
     def _loss_step(
-        self, images: torch.Tensor, ids: torch.Tensor, angles: torch.Tensor | None
+        self,
+        images: torch.Tensor,
+        ids: torch.Tensor,
+        angles: torch.Tensor | None,
+        stereo_targets: torch.Tensor | None = None,
+        stereo_valid: torch.Tensor | None = None,
     ) -> torch.Tensor:
         loss = self.model.loss(
             images,
             ids,
             self.cfg["train"].get("label_smoothing", 0.0),
+            stereo_targets=stereo_targets,
+            stereo_mask=stereo_valid,
             stereo_token_weight=float(self.cfg["train"].get("stereo_token_weight", 1.0)),
         )
         if hasattr(self.model.encoder, "prior_loss"):  # arm E: canonicalization prior
@@ -491,10 +550,18 @@ class Trainer:
         if self.channels_last and images.ndim == 4:
             images = images.contiguous(memory_format=torch.channels_last)
         ids = batch["ids"].to(self.dev, non_blocking=True)
+        stereo_targets = None
+        stereo_valid = None
+        if self.model.stereo_head is not None and "stereo_targets" in batch:
+            stereo_targets = batch["stereo_targets"].to(self.dev, non_blocking=True)
+            if angles is not None:
+                stereo_targets = rotate_batch(stereo_targets, angles)
+            if "stereo_valid" in batch:
+                stereo_valid = batch["stereo_valid"].to(self.dev, non_blocking=True)
         amp = t.get("amp", "bf16") == "bf16"
         loss_fn = self._compiled_loss if self._compiled_loss is not None else self._loss_step
         with torch.autocast(self.dev.type, dtype=torch.bfloat16, enabled=amp):
-            loss = loss_fn(images, ids, angles)
+            loss = loss_fn(images, ids, angles, stereo_targets, stereo_valid)
         self.opt.zero_grad(set_to_none=True)
         loss.backward()
         if t.get("grad_clip"):

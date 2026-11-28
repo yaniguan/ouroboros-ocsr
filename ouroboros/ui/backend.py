@@ -26,7 +26,13 @@ from ouroboros.data.rgroups import ABBREVIATIONS, expand_aliases, substitute
 from ouroboros.decode.confidence import confidence, selective_report
 from ouroboros.decode.ensemble import predict_batch
 from ouroboros.decode.tokenizer import SmilesTokenizer
-from ouroboros.demo.rotation import EXAMPLES, _heatmap, relative_error
+from ouroboros.demo.rotation import (
+    _CN_ENCODERS,
+    EXAMPLES,
+    _heatmap,
+    _regular_field_transform,
+    relative_error,
+)
 from ouroboros.eval.metrics import aggregate, bootstrap_ci, score_pair
 from ouroboros.eval.standardize import standard_inchikey, standardize
 from ouroboros.geometry.conformers import embed, mirror_positions, relax
@@ -93,9 +99,9 @@ def _build_small_probe_model(arch: str, order: int = 8, size: int = 128) -> tupl
             "mixer_ff": 128,
             "dropout": 0.0,
         }
-    elif arch == "equiv_attention":
+    elif arch in ("equiv_attention", "exported_equiv_attention"):
         enc_cfg = {
-            "type": "equiv_attention",
+            "type": arch,
             "N": order,
             "fields": [4, 4, 8, 8],
             "blocks": [1, 1, 1, 1],
@@ -135,15 +141,18 @@ def _build_small_probe_model(arch: str, order: int = 8, size: int = 128) -> tupl
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(0)
         model = build_model(cfg, tok)
-        if arch == "exported_steerable" and order == 4:
-            from ouroboros.demo.rotation import _impose_c4_regular_kernels_
+        if arch in ("exported_steerable", "exported_equiv_attention"):
+            if order == 4:
+                from ouroboros.demo.rotation import _impose_c4_regular_kernels_
 
-            _impose_c4_regular_kernels_(model.encoder.trunk, torch.Generator().manual_seed(0))
-        model.train()
-        with torch.no_grad():
-            model.encoder(torch.rand(2, 1, size, size))
-            model.encoder(torch.rand(2, 1, size, size))
-        model.eval()
+                _impose_c4_regular_kernels_(model.encoder.trunk, torch.Generator().manual_seed(0))
+            model.eval()
+        else:
+            model.train()
+            with torch.no_grad():
+                model.encoder(torch.rand(2, 1, size, size))
+                model.encoder(torch.rand(2, 1, size, size))
+            model.eval()
     return model, cfg
 
 
@@ -386,15 +395,19 @@ class WorkbenchEngine:
         size = int(cfg["data"]["image_size"])
         enc = model.encoder
         enc_type = cfg["model"]["encoder"]["type"]
-        enc_order = (
-            int(cfg["model"]["encoder"].get("N", order))
-            if enc_type in ("steerable", "equiv_attention")
-            else None
+        is_cn = enc_type in _CN_ENCODERS or (
+            enc_type.startswith("exported_") and "N" in cfg["model"]["encoder"]
         )
+        enc_order = int(cfg["model"]["encoder"].get("N", order)) if is_cn else None
 
         escnn_enc = enc if hasattr(enc, "features") and hasattr(enc, "gspace") else None
         if escnn_enc is None and hasattr(enc, "trunk") and hasattr(enc.trunk, "features"):
             escnn_enc = enc.trunk
+        pure_trunk = (
+            enc.trunk
+            if escnn_enc is None and enc_order is not None and hasattr(enc, "trunk")
+            else None
+        )
 
         drawing = render(mol, RenderStyle(), size=size, seed=0)
         ink = 1.0 - torch.from_numpy(np.asarray(drawing.image, dtype=np.float32)) / 255.0
@@ -405,10 +418,18 @@ class WorkbenchEngine:
             tok_ref = enc(x).tokens
             logits_ref = model.decoder(bos, tok_ref)
             feat_ref = escnn_enc.features(x) if escnn_enc is not None else None
+            raw_feat_ref = pure_trunk(x) if pure_trunk is not None else None
+            if (
+                raw_feat_ref is not None
+                and enc_order is not None
+                and (raw_feat_ref.ndim != 4 or raw_feat_ref.shape[1] % enc_order != 0)
+            ):
+                raw_feat_ref = None
             pred_0 = model.generate(x)[0] if has_ckpt else None
 
             x_focus = rotate_images(x, torch.tensor([focus_angle], device=self.device))
-            logits_focus = model.decoder(bos, enc(x_focus).tokens)
+            tok_focus = enc(x_focus).tokens
+            logits_focus = model.decoder(bos, tok_focus)
             step = (focus_angle * enc_order / 360.0) if enc_order else None
             on_group = step is not None and abs(step - round(step)) < 1e-7
             focus_feat_err = None
@@ -417,6 +438,20 @@ class WorkbenchEngine:
                 elem = escnn_enc.gspace.fibergroup.element(round(step) % enc_order)
                 exp_t = feat_ref.transform(elem).tensor
                 act_t = escnn_enc.features(x_focus).tensor
+                focus_feat_err = relative_error(act_t, exp_t)
+                exp_m = exp_t[0].abs().mean(0)
+                act_m = act_t[0].abs().mean(0)
+                dif_m = (act_t - exp_t)[0].abs().mean(0)
+                scale = float(torch.maximum(exp_m.max(), act_m.max()))
+                focus_maps = {
+                    "expected": _heatmap(exp_m, scale),
+                    "actual": _heatmap(act_m, scale),
+                    "difference": _heatmap(dif_m, scale),
+                }
+            elif on_group and raw_feat_ref is not None and pure_trunk is not None:
+                step_idx = round(step) % enc_order
+                exp_t = _regular_field_transform(raw_feat_ref, focus_angle, step_idx, enc_order)
+                act_t = pure_trunk(x_focus)
                 focus_feat_err = relative_error(act_t, exp_t)
                 exp_m = exp_t[0].abs().mean(0)
                 act_m = act_t[0].abs().mean(0)
@@ -436,6 +471,15 @@ class WorkbenchEngine:
                 if side * side == n_tok
                 else None
             )
+            if (
+                focus_feat_err is None
+                and on_group
+                and abs(focus_angle / 90.0 - round(focus_angle / 90.0)) < 1e-7
+                and idx_grid is not None
+            ):
+                k_focus = int(round(focus_angle / 90.0)) % 4
+                perm_f = torch.rot90(idx_grid, k_focus, dims=(-2, -1)).reshape(-1)
+                focus_feat_err = relative_error(tok_focus, tok_ref[:, perm_f])
 
             sweep: list[dict[str, Any]] = []
             for ang in angles:
@@ -446,18 +490,25 @@ class WorkbenchEngine:
                 og = gs is not None and abs(gs - round(gs)) < 1e-7
                 grid90 = abs(ang / 90.0 - round(ang / 90.0)) < 1e-7
 
+                perm_err = None
+                if grid90 and idx_grid is not None:
+                    k90 = int(round(ang / 90.0)) % 4
+                    perm = torch.rot90(idx_grid, k90, dims=(-2, -1)).reshape(-1)
+                    perm_err = relative_error(tr, tok_ref[:, perm])
+
                 f_err = None
                 if og and escnn_enc is not None and feat_ref is not None:
                     el = escnn_enc.gspace.fibergroup.element(round(gs) % enc_order)
                     f_err = relative_error(
                         escnn_enc.features(xr).tensor, feat_ref.transform(el).tensor
                     )
-
-                perm_err = None
-                if grid90 and idx_grid is not None:
-                    k90 = int(round(ang / 90.0)) % 4
-                    perm = torch.rot90(idx_grid, k90, dims=(-2, -1)).reshape(-1)
-                    perm_err = relative_error(tr, tok_ref[:, perm])
+                elif og and raw_feat_ref is not None and pure_trunk is not None:
+                    exp_s = _regular_field_transform(
+                        raw_feat_ref, ang, round(gs) % enc_order, enc_order
+                    )
+                    f_err = relative_error(pure_trunk(xr), exp_s)
+                elif og and grid90 and perm_err is not None:
+                    f_err = perm_err
 
                 pred_ang = None
                 same_as_0 = None

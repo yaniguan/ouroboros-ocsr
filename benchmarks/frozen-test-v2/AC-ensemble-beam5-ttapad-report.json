@@ -8,11 +8,29 @@
   "kind": null
  },
  "where": [],
+ "unlabeled": {
+  "n": 0,
+  "ids": []
+ },
  "n_rows": 300,
  "n_scored": 300,
  "gold_invalid": {
   "n": 0,
   "ids": []
+ },
+ "tautomer_only": {
+  "n": 9,
+  "ids": [
+   "US07317032-20080108-C00214",
+   "US07317032-20080108-C00211",
+   "maybridge-0503-638912597",
+   "maybridge-0022-602054893",
+   "maybridge-0340-211040256",
+   "maybridge-0132-696194183",
+   "maybridge-0364-1039394463",
+   "maybridge-0072-893374828",
+   "maybridge-0158-975276220"
+  ]
  },
  "groups": [
   {
@@ -34,6 +52,22 @@
    "exact_ci95": [
     0.4066666666666667,
     0.5167499999999999
+   ],
+   "inchikey_ci95": [
+    0.44,
+    0.5500833333333333
+   ],
+   "n_tautomer_only": 9,
+   "tautomer_only_ids": [
+    "US07317032-20080108-C00214",
+    "US07317032-20080108-C00211",
+    "maybridge-0503-638912597",
+    "maybridge-0022-602054893",
+    "maybridge-0340-211040256",
+    "maybridge-0132-696194183",
+    "maybridge-0364-1039394463",
+    "maybridge-0072-893374828",
+    "maybridge-0158-975276220"
    ],
    "n_rows": 300,
    "n_pred_blank": 0,
@@ -59,6 +93,12 @@
     0.21,
     0.39
    ],
+   "inchikey_ci95": [
+    0.21,
+    0.39
+   ],
+   "n_tautomer_only": 0,
+   "tautomer_only_ids": [],
    "n_rows": 100,
    "n_pred_blank": 0,
    "n_gold_invalid": 0
@@ -82,6 +122,20 @@
    "exact_ci95": [
     0.78,
     0.91
+   ],
+   "inchikey_ci95": [
+    0.87,
+    0.97
+   ],
+   "n_tautomer_only": 7,
+   "tautomer_only_ids": [
+    "maybridge-0503-638912597",
+    "maybridge-0022-602054893",
+    "maybridge-0340-211040256",
+    "maybridge-0132-696194183",
+    "maybridge-0364-1039394463",
+    "maybridge-0072-893374828",
+    "maybridge-0158-975276220"
    ],
    "n_rows": 100,
    "n_pred_blank": 0,
@@ -107,6 +161,15 @@
     0.16,
     0.33
    ],
+   "inchikey_ci95": [
+    0.18,
+    0.35
+   ],
+   "n_tautomer_only": 2,
+   "tautomer_only_ids": [
+    "US07317032-20080108-C00214",
+    "US07317032-20080108-C00211"
+   ],
    "n_rows": 100,
    "n_pred_blank": 0,
    "n_gold_invalid": 0
@@ -131,6 +194,12 @@
     0.0,
     0.05263157894736842
    ],
+   "inchikey_ci95": [
+    0.0,
+    0.05263157894736842
+   ],
+   "n_tautomer_only": 0,
+   "tautomer_only_ids": [],
    "n_rows": 57,
    "n_pred_blank": 0,
    "n_gold_invalid": 0
@@ -154,6 +223,22 @@
    "exact_ci95": [
     0.5102880658436214,
     0.6337448559670782
+   ],
+   "inchikey_ci95": [
+    0.5473251028806584,
+    0.6707818930041153
+   ],
+   "n_tautomer_only": 9,
+   "tautomer_only_ids": [
+    "US07317032-20080108-C00214",
+    "US07317032-20080108-C00211",
+    "maybridge-0503-638912597",
+    "maybridge-0022-602054893",
+    "maybridge-0340-211040256",
+    "maybridge-0132-696194183",
+    "maybridge-0364-1039394463",
+    "maybridge-0072-893374828",
+    "maybridge-0158-975276220"
    ],
    "n_rows": 243,
    "n_pred_blank": 0,

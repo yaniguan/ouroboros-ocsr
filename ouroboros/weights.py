@@ -17,6 +17,7 @@ import os
 import sys
 import tempfile
 import urllib.request
+import warnings
 from pathlib import Path
 
 
@@ -82,6 +83,13 @@ def export_checkpoint(
     }
     if pure_torch:
         inference["pure_torch"] = True
+        if arm in ("C", "D") and output.name == f"ouroboros-{arm}.pt":
+            warnings.warn(
+                f"Writing pure-PyTorch export to escnn filename {output.name!r}; "
+                f"use 'ouroboros-{arm}-pure.pt' so escnn callers do not confuse formats.",
+                UserWarning,
+                stacklevel=2,
+            )
     # Config/vocabulary should be plain JSON, and every weight a tensor.
     json.dumps({k: v for k, v in inference.items() if k != "model"})
     if not all(isinstance(value, torch.Tensor) for value in inference["model"].values()):
@@ -183,18 +191,31 @@ def main(argv=None):
     )
     args = ap.parse_args(argv)
     if args.command == "export":
-        suffix = "-pure" if args.pure_torch and args.arm in ("C", "D") else ""
+        suffix = "-pure" if args.pure_torch else ""
         out_file = args.out / f"ouroboros-{args.arm}{suffix}.pt"
-        if args.pure_torch and (args.out / f"ouroboros-{args.arm}.pt") != out_file:
-            # Keep backward compatibility with callers checking ouroboros-<arm>.pt when requested
-            pass
+        receipt_file = args.out / f"{args.arm}{suffix}-receipt.json"
+        escnn_file = args.out / f"ouroboros-{args.arm}.pt"
+        if args.pure_torch and escnn_file != out_file and escnn_file.is_file():
+            try:
+                import torch
+
+                existing = torch.load(escnn_file, map_location="cpu", weights_only=True)
+                if isinstance(existing, dict) and existing.get("pure_torch"):
+                    msg = (
+                        f"[ouroboros.weights] WARNING: {escnn_file} contains a pure-PyTorch "
+                        f"export under the escnn filename; writing pure export to {out_file}."
+                    )
+                    warnings.warn(msg, UserWarning, stacklevel=2)
+                    print(msg, file=sys.stderr)
+            except Exception:
+                pass
         result = export_checkpoint(
             args.checkpoint,
-            args.out / f"ouroboros-{args.arm}.pt",
+            out_file,
             args.arm,
             pure_torch=args.pure_torch,
         )
-        (args.out / f"{args.arm}-receipt.json").write_text(
+        receipt_file.write_text(
             json.dumps(result, indent=2) + "\n", encoding="utf-8"
         )
         print(json.dumps(result, indent=2))
