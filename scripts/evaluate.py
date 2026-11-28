@@ -72,6 +72,11 @@ def main(argv=None) -> None:
     )
     ap.add_argument("--set", nargs="*", default=[])
     ap.add_argument("--no-sweep", action="store_true")
+    ap.add_argument(
+        "--fp32",
+        action="store_true",
+        help="disable CUDA bfloat16 autocast so C/C-pure on-grid 90-deg sweeps stay float32-exact",
+    )
     a = ap.parse_args(argv)
     run = Path(a.run)
     cfg = load_config(run / "config.yaml", a.set)
@@ -95,13 +100,16 @@ def main(argv=None) -> None:
             name: _pkg_version(name) for name in ("torch", "rdkit", "numpy", "pillow", "escnn")
         },
     }
+    if a.fp32:
+        identity["precision"] = "fp32"
     load_model_state(model, st["model"])
     model.to(dev).eval()
     if hasattr(model.encoder, "export"):  # steerable: pure-PyTorch inference copy
         model.encoder = model.encoder.export().to(dev)
+    use_autocast = dev.type == "cuda" and not a.fp32
 
     def generate(images):
-        with torch.no_grad(), torch.autocast(dev.type, torch.bfloat16, enabled=dev.type == "cuda"):
+        with torch.no_grad(), torch.autocast(dev.type, torch.bfloat16, enabled=use_autocast):
             return model.generate(images.to(dev))
 
     e = cfg["eval"]

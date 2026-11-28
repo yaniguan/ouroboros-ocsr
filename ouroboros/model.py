@@ -103,6 +103,7 @@ class OCSRModel(nn.Module):
         label_smoothing: float = 0.0,
         *,
         stereo_targets: torch.Tensor | None = None,
+        stereo_mask: torch.Tensor | None = None,
         stereo_loss_weight: float | None = None,
         stereo_token_weight: float = 1.0,
     ):
@@ -123,10 +124,19 @@ class OCSRModel(nn.Module):
         if self.stereo_head is not None and stereo_targets is not None:
             if enc.spatial is None:
                 raise ValueError("stereo_head requires an encoder emitting EncoderOutput.spatial")
-            aux_w = (
-                self.stereo_loss_weight if stereo_loss_weight is None else float(stereo_loss_weight)
-            )
-            ce = ce + aux_w * self.stereo_head.loss(enc.spatial, stereo_targets)
+            spatial_sup = enc.spatial
+            target_sup = stereo_targets
+            if stereo_mask is not None:
+                mask = stereo_mask.to(device=spatial_sup.device, dtype=torch.bool)
+                spatial_sup = spatial_sup[mask]
+                target_sup = target_sup[mask]
+            if target_sup.shape[0] > 0:
+                aux_w = (
+                    self.stereo_loss_weight
+                    if stereo_loss_weight is None
+                    else float(stereo_loss_weight)
+                )
+                ce = ce + aux_w * self.stereo_head.loss(spatial_sup, target_sup)
         return ce
 
     @torch.no_grad()

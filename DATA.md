@@ -89,7 +89,12 @@ evaluation:
   `EXPECTED_FROZEN_TEST_V2_MANIFEST_SHA256`
   (`e4a24c68b3d893498b0df727bdb5b77eed0b98e66f6898f21d17aecf01ee5e1a`). It has zero row, full
   InChIKey, or 14-character connectivity-block overlap with `subset100`, `yaniguan/ocsr-dataset`
-  (`train` and `val`), and `zinc250k` (see
+  (`train` and `val`), and `zinc250k`; in the `moses` source pool, 2 `UOB` molecules match on
+  stereo-free canonical SMILES (`maybridge-0449-1045053637`, split hash `0.933208`;
+  `maybridge-0287-896214162`, split hash `0.725757`) and 1 additional `UOB` molecule matches as a
+  mobile-H tautomer by `InChIKey` (`maybridge-0132-696194183`, split hash `0.757998`), all hashing to
+  the synthetic `train` split while committed files do not record whether they fell inside the 200k
+  prefix used for `v0` (see
   [`benchmarks/frozen-test-v2/leakage.json`](benchmarks/frozen-test-v2/leakage.json)). For
   fine-tune v2, decoding (`AC-ensemble-beam5-ttapad`) was locked strictly on `PMC val` (`44.6%` across
   963 validation images, [`benchmarks/frozen-test-v2/val_selection.json`](benchmarks/frozen-test-v2/val_selection.json))

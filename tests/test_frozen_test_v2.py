@@ -72,12 +72,40 @@ def test_frozen_test_v2_manifest_hash_and_counts():
     ]
     assert image_files == []
 
-    receipt = json.loads((folder / "leakage.json").read_text())
-    assert {r["train"] for r in receipt} == {"subset100", "pmc_train", "pmc_val", "zinc250k"}
-    assert all(
-        r["n_eval"] == 300 and r["overlap_inchikey"] == 0 and r["overlap_connectivity"] == 0
-        for r in receipt
+    receipt = json.loads((folder / "leakage.json").read_text(encoding="utf-8"))
+    by_train = {r["train"]: r for r in receipt}
+    assert set(by_train) == {"subset100", "pmc_train", "pmc_val", "zinc250k", "moses"}
+    for clean_name in ("subset100", "pmc_train", "pmc_val", "zinc250k"):
+        row = by_train[clean_name]
+        assert row["n_eval"] == 300
+        assert row["overlap_inchikey"] == 0 and row["overlap_connectivity"] == 0
+    moses = by_train["moses"]
+    assert moses["n_eval"] == 300
+    assert moses["n_train_rows"] == 1936962 and moses["n_train"] == 1936577
+    assert moses["overlap_flat_smiles"] == 2
+    assert moses["overlap_inchikey"] == 3 and moses["overlap_connectivity"] == 3
+    assert (
+        moses["source_sha256"]
+        == "bb47a94d347afd476d3828b5e26dceeabc42a2d8cf92a791d00349f22fea0d8b"
     )
+    assert set(moses["overlap_eval_ids"]) == {
+        "maybridge-0132-696194183",
+        "maybridge-0449-1045053637",
+        "maybridge-0287-896214162",
+    }
+    details = {d["id"]: d for d in moses["overlap_details"]}
+    assert details["maybridge-0449-1045053637"]["passes_pool_filter"] is True
+    assert details["maybridge-0449-1045053637"]["stereo_free_smiles_match"] is True
+    assert details["maybridge-0449-1045053637"]["assigned_split"] == "train"
+    assert details["maybridge-0449-1045053637"]["split_hash"] == pytest.approx(0.933208, abs=1e-5)
+    assert details["maybridge-0287-896214162"]["passes_pool_filter"] is True
+    assert details["maybridge-0287-896214162"]["stereo_free_smiles_match"] is True
+    assert details["maybridge-0287-896214162"]["assigned_split"] == "train"
+    assert details["maybridge-0287-896214162"]["split_hash"] == pytest.approx(0.725757, abs=1e-5)
+    assert details["maybridge-0132-696194183"]["passes_pool_filter"] is True
+    assert details["maybridge-0132-696194183"]["stereo_free_smiles_match"] is False
+    assert details["maybridge-0132-696194183"]["assigned_split"] == "train"
+    assert details["maybridge-0132-696194183"]["split_hash"] == pytest.approx(0.757998, abs=1e-5)
 
 
 def test_leakage_gate_on_frozen_manifest_csv(tmp_path):
@@ -266,3 +294,78 @@ def test_frozen_test_v2_single_shot_report_and_val_lock():
     md = md_reports[0].read_text(encoding="utf-8")
     for label in ("**ALL**", "ACS", "UOB", "USPTO", "has_stereo", "no_stereo"):
         assert f"| {label} |" in md
+
+    # Tautomer-only InChIKey IDs and README honesty checks (#143)
+    expected_tautomer_ids = {
+        "US07317032-20080108-C00214",
+        "US07317032-20080108-C00211",
+        "maybridge-0503-638912597",
+        "maybridge-0022-602054893",
+        "maybridge-0340-211040256",
+        "maybridge-0132-696194183",
+        "maybridge-0364-1039394463",
+        "maybridge-0072-893374828",
+        "maybridge-0158-975276220",
+    }
+    assert rep["tautomer_only"]["n"] == 9
+    assert set(rep["tautomer_only"]["ids"]) == expected_tautomer_ids
+    assert groups["UOB"]["inchikey"] == pytest.approx(0.92)
+    assert groups["USPTO"]["inchikey"] == pytest.approx(0.27)
+    assert groups["ALL"]["inchikey"] == pytest.approx(149 / 300)
+
+    frozen_readme = (folder / "README.md").read_text(encoding="utf-8")
+    root_readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    for tid in expected_tautomer_ids:
+        assert tid in md
+        assert tid in frozen_readme
+        assert tid in root_readme
+    assert "zero molecule overlap with `subset100` or training/validation data" not in root_readme
+    for moses_id in ("maybridge-0449-1045053637", "maybridge-0287-896214162"):
+        assert moses_id in root_readme
+        assert moses_id in frozen_readme
+    assert "92.0%" in root_readme and "49.7%" in root_readme and "27.0%" in root_readme
+
+
+def test_check_leakage_source_spec_records_overlap_details(tmp_path, monkeypatch):
+    from ouroboros.data import sources
+
+    leak = _load_script("check_leakage")
+    manifest = ROOT / FROZEN_TEST_V2_MANIFEST
+    src_csv = tmp_path / "mini_moses.csv"
+    src_bytes = (
+        b"SMILES\n"
+        b"COC(=O)c1sc(N2CCCCC2)c(C#N)c1N\n"
+        b"CCCCC\n"
+    )
+    src_csv.write_bytes(src_bytes)
+    fake_src = sources.Source(
+        name="mini_moses",
+        url="https://example.invalid/mini_moses.csv",
+        filename="mini_moses.csv",
+        smiles_column="SMILES",
+        size_bytes=len(src_bytes),
+        sha256=file_sha256(src_csv),
+    )
+    monkeypatch.setitem(sources.SOURCES, "mini_moses", fake_src)
+    out_json = tmp_path / "out.json"
+    rc = leak.main(
+        [
+            "--eval",
+            f"frozen_test_v2={manifest}",
+            "--train",
+            "mini=source:mini_moses",
+            "--cache-dir",
+            str(tmp_path),
+            "--workers",
+            "1",
+            "--fail-on-connectivity",
+            "--json",
+            str(out_json),
+        ]
+    )
+    assert rc == 1
+    rows = json.loads(out_json.read_text(encoding="utf-8"))
+    assert len(rows) == 1
+    assert rows[0]["overlap_connectivity"] == 1
+    assert rows[0]["overlap_eval_ids"] == ["maybridge-0449-1045053637"]
+    assert rows[0]["overlap_details"][0]["assigned_split"] == "train"

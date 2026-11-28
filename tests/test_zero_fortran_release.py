@@ -129,3 +129,155 @@ def test_ui_engine_finds_pure_c_checkpoint_when_only_pure_is_downloaded(tmp_path
     pure_file.write_bytes(b"stub")
     found = backend.WorkbenchEngine(device="cpu").available_checkpoints()
     assert found == {"A": str(tmp_path / "ouroboros-A.pt"), "C": str(pure_file)}
+
+
+def _build_tiny_c4_pure_checkpoint(path: Path) -> None:
+    from ouroboros.decode.tokenizer import SmilesTokenizer
+    from ouroboros.demo.rotation import EXAMPLES, _impose_c4_regular_kernels_, tiny_config
+    from ouroboros.hf import inference_state
+    from ouroboros.model import build_model
+
+    cfg = tiny_config(order=4, pure_torch=True)
+    tok = SmilesTokenizer.build(EXAMPLES.values())
+    torch.manual_seed(0)
+    model = build_model(cfg, tok).eval()
+    _impose_c4_regular_kernels_(model.encoder.trunk, torch.Generator().manual_seed(0))
+    torch.save(
+        {
+            "format": "ouroboros-inference-v1",
+            "arm": "C",
+            "pure_torch": True,
+            "model": inference_state(model.state_dict()),
+            "config": cfg,
+            "vocab": tok.itos,
+            "step": 7,
+        },
+        path,
+    )
+
+
+def test_weights_export_pure_torch_writes_pure_filename_and_receipt(tmp_path, monkeypatch):
+    from ouroboros.decode.tokenizer import SmilesTokenizer
+    from ouroboros.demo.rotation import EXAMPLES, _impose_c4_regular_kernels_, tiny_config
+    from ouroboros.model import build_model
+
+    monkeypatch.setitem(sys.modules, "escnn", None)
+    cfg = tiny_config(order=4, pure_torch=True)
+    tok = SmilesTokenizer.build(EXAMPLES.values())
+    model = build_model(cfg, tok).eval()
+    _impose_c4_regular_kernels_(model.encoder.trunk, torch.Generator().manual_seed(1))
+    train_ckpt = tmp_path / "train.pt"
+    torch.save(
+        {"model": model.state_dict(), "config": cfg, "vocab": tok.itos, "step": 15},
+        train_ckpt,
+    )
+    out_dir = tmp_path / "dist"
+    weights_main(
+        [
+            "export",
+            "--checkpoint",
+            str(train_ckpt),
+            "--arm",
+            "C",
+            "--out",
+            str(out_dir),
+            "--pure-torch",
+        ]
+    )
+    pure_out = out_dir / "ouroboros-C-pure.pt"
+    pure_receipt = out_dir / "C-pure-receipt.json"
+    assert pure_out.is_file()
+    assert pure_receipt.is_file()
+    assert not (out_dir / "ouroboros-C.pt").exists()
+    receipt = json.loads(pure_receipt.read_text(encoding="utf-8"))
+    assert receipt["filename"] == "ouroboros-C-pure.pt"
+    saved = torch.load(pure_out, map_location="cpu", weights_only=True)
+    assert saved["pure_torch"] is True
+
+
+def test_workbench_loads_c_pure_and_reports_equivariance_panel_metrics(tmp_path, monkeypatch):
+    import math
+
+    from ouroboros.ui import backend
+
+    monkeypatch.setitem(sys.modules, "escnn", None)
+    monkeypatch.setattr(backend, "CKPT_DIR", tmp_path)
+    _build_tiny_c4_pure_checkpoint(tmp_path / "ouroboros-C-pure.pt")
+
+    eng = backend.WorkbenchEngine(device="cpu")
+    assert eng.available_checkpoints() == {"C": str(tmp_path / "ouroboros-C-pure.pt")}
+    st = eng.status()
+    assert st["checkpoints_found"] == ["C"]
+    assert any(m["id"] == "C" for m in st["ocsr_models"])
+
+    res = eng.run_2d_equivariance(
+        {
+            "mode": "checkpoint",
+            "checkpoint_id": "C",
+            "smiles": "CC(=O)Oc1ccccc1C(=O)O",
+            "angle_deg": 90.0,
+        }
+    )
+    assert res["has_checkpoint"] is True
+    assert res["encoder_type"] == "exported_steerable"
+    assert res["group_order"] == 4
+    assert res["focus_feature_error"] is not None
+    assert math.isfinite(res["focus_feature_error"]) and res["focus_feature_error"] < 1e-4
+    assert res["feature_maps"] is not None
+    assert res["symmetry_verdict"]["exact_c4_grid_equivariant"] is True
+    assert res["symmetry_verdict"]["max_grid90_feature_err"] is not None
+    assert res["symmetry_verdict"]["max_grid90_feature_err"] < 1e-4
+    by_angle = {row["angle_deg"]: row for row in res["sweep"]}
+    assert by_angle[90.0]["on_group"] is True and by_angle[90.0]["on_grid90"] is True
+    assert by_angle[90.0]["feature_rel_error"] is not None
+    assert math.isfinite(by_angle[90.0]["feature_rel_error"])
+    assert by_angle[90.0]["feature_rel_error"] < 1e-4
+
+
+def test_fp32_rot90_greedy_identity_on_exported_steerable_fixture(tmp_path, monkeypatch):
+    import numpy as np
+    from rdkit import Chem
+
+    from ouroboros.data.render import RenderStyle, render
+
+    monkeypatch.setitem(sys.modules, "escnn", None)
+    ckpt = tmp_path / "ouroboros-C-pure.pt"
+    _build_tiny_c4_pure_checkpoint(ckpt)
+    lab = RotationLab.from_checkpoint(ckpt, device="cpu")
+    model = lab.model.float().eval()
+
+    for smi in ("CCO", "N[C@@H](C)C(=O)O", "CC(=O)Oc1ccccc1C(=O)O"):
+        img = render(Chem.MolFromSmiles(smi), RenderStyle(), size=lab.size, seed=0).image
+        ink = 1.0 - torch.from_numpy(np.asarray(img, dtype=np.float32)) / 255.0
+        x0 = ink[None, None]
+        views = torch.cat([torch.rot90(x0, k, dims=(-2, -1)) for k in range(4)], dim=0)
+        with torch.no_grad():
+            preds = model.generate(views, max_len=32)
+        assert len(set(preds)) == 1, f"Fixture greedy predictions differed across rot90: {preds}"
+
+
+def test_fp32_rot90_greedy_identity_on_released_c_pure_checkpoint(monkeypatch):
+    import numpy as np
+    from rdkit import Chem
+
+    from ouroboros.data.render import RenderStyle, render
+
+    pure_ckpt = ROOT / "checkpoints" / "ouroboros-C-pure.pt"
+    if not pure_ckpt.is_file():
+        pytest.skip("local ouroboros-C-pure.pt not downloaded")
+    monkeypatch.setitem(sys.modules, "escnn", None)
+    lab = RotationLab.from_checkpoint(pure_ckpt, device="cpu")
+    model = lab.model.float().eval()
+
+    for smi in (
+        "CC(=O)Oc1ccccc1C(=O)O",
+        "N[C@@H](C)C(=O)O",
+        "CC(C)Cc1ccc([C@@H](C)C(=O)O)cc1",
+    ):
+        img = render(Chem.MolFromSmiles(smi), RenderStyle(), size=lab.size, seed=0).image
+        ink = 1.0 - torch.from_numpy(np.asarray(img, dtype=np.float32)) / 255.0
+        x0 = ink[None, None]
+        views = torch.cat([torch.rot90(x0, k, dims=(-2, -1)) for k in range(4)], dim=0)
+        with torch.no_grad():
+            preds = model.generate(views)
+        assert len(set(preds)) == 1, f"C-pure fp32 predictions differed across rot90: {preds}"

@@ -204,10 +204,15 @@ def _group_stats(
 ) -> dict:
     scores = [s for _, s in members if s is not None]
     bad_gold = [it.id for it, s in members if s is None]
+    taut_only = [it.id for it, s in members if s is not None and s.inchikey and not s.exact]
     stats = aggregate(scores)
     if scores:
         _, lo, hi = bootstrap_ci([s.exact for s in scores], n_resamples=n_boot, seed=seed)
         stats["exact_ci95"] = [lo, hi]
+        _, ik_lo, ik_hi = bootstrap_ci([s.inchikey for s in scores], n_resamples=n_boot, seed=seed)
+        stats["inchikey_ci95"] = [ik_lo, ik_hi]
+    stats["n_tautomer_only"] = len(taut_only)
+    stats["tautomer_only_ids"] = taut_only[:MAX_LISTED_IDS]
     stats["n_rows"] = len(members)
     stats["n_pred_blank"] = sum(
         1 for it, s in members if s is not None and not (it.pred or "").strip()
@@ -241,10 +246,12 @@ def build_report(
         groups.append({"subset": HAS_STEREO, "kind": kind, **_group_stats(has_st, n_boot, seed)})
         groups.append({"subset": NO_STEREO, "kind": kind, **_group_stats(no_st, n_boot, seed)})
     bad = [it.id for it, s in members if s is None]
+    taut = [it.id for it, s in members if s is not None and s.inchikey and not s.exact]
     return {
         "n_rows": len(items),
         "n_scored": len(items) - len(bad),
         "gold_invalid": {"n": len(bad), "ids": bad[:MAX_LISTED_IDS]},
+        "tautomer_only": {"n": len(taut), "ids": taut[:MAX_LISTED_IDS]},
         "groups": groups,
         "metrics": METRICS,
         "n_boot": n_boot,
@@ -382,6 +389,14 @@ def report_markdown(report: dict, title: str = "OCSR predictions") -> str:
         f"Rows: {report['n_rows']}; scored: {report['n_scored']}; excluded because the gold "
         f"SMILES does not standardize: {gi['n']}{ids}."
     )
+    taut = report.get("tautomer_only")
+    if taut and taut["n"]:
+        more = " ..." if taut["n"] > len(taut["ids"]) else ""
+        taut_ids = ", ".join(f"`{rid}`" for rid in taut["ids"])
+        lines.append(
+            f"Tautomer-only InChIKey matches (InChIKey equal, strict canonical SMILES different): "
+            f"{taut['n']} (ids: {taut_ids}{more})."
+        )
     if show_kind:
         lines.append("Different kinds (rendered / real) are reported separately, never pooled.")
     lines.append(f"CI: percentile bootstrap over items, {report['n_boot']} resamples.")

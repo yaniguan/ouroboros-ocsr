@@ -265,6 +265,10 @@ def extract_stereo_keypoints(
     o.padding = 0.03
     o.addStereoAnnotation = False
     o.includeChiralFlagLabel = False
+    if style.font:
+        fdir = _font_dir()
+        if fdir is not None and (fdir / style.font).is_file():
+            o.fontFile = str(fdir / style.font)
     mol_draw = Chem.Mol(drawn)
     Chem.Kekulize(mol_draw, clearAromaticFlags=True)
     d.DrawMolecule(mol_draw)
@@ -329,3 +333,42 @@ def build_stereo_heatmap(
             gauss = np.exp(-((xx - ux) ** 2 + (yy - uy) ** 2) * inv_2s2).astype(np.float32)
             np.maximum(heatmap[ch_idx], gauss, out=heatmap[ch_idx])
     return heatmap
+
+
+def stereo_heatmap_from_meta(
+    meta: dict,
+    raw_size: int,
+    grid_size: int = 12,
+    sigma: float = 0.85,
+) -> tuple[np.ndarray, bool]:
+    """Build ``[4, grid_size, grid_size]`` stereo targets and a ``has_2d_supervision`` flag.
+
+    Synthetic shard entries store ``meta["style"]`` (and optionally ``meta["molblock"]``), so
+    keypoints are extracted with the exact ``RenderStyle`` and ``raw_size`` used to draw the PNG.
+    Real scanned figures (``meta.get("real")``) lack ground-truth 2D atom coordinates and return
+    ``(zeros, False)`` so unaligned bitmaps never inject false spatial supervision.
+    """
+    from ouroboros.labels import parse_labelled
+
+    empty = np.zeros((4, grid_size, grid_size), dtype=np.float32)
+    if meta.get("real"):
+        return empty, False
+    smiles = (meta.get("smiles") or "").strip()
+    if not smiles:
+        return empty, False
+    style = RenderStyle(**meta["style"]) if "style" in meta else RenderStyle()
+    if meta.get("molblock"):
+        drawn = Chem.MolFromMolBlock(meta["molblock"], sanitize=True, removeHs=False)
+        if drawn is None:
+            return empty, False
+        set_draw_labels(drawn)
+        kp = extract_stereo_keypoints(drawn, style=style, size=raw_size)
+        return build_stereo_heatmap(kp, grid_size=grid_size, sigma=sigma), True
+    if meta.get("stereo") == 0 and not any(tok in smiles for tok in ("@", "/", "\\")):
+        return empty, True
+    mol = parse_labelled(smiles)
+    if mol is None:
+        return empty, False
+    drawn = depict(mol, style, mirror=False)
+    kp = extract_stereo_keypoints(drawn, style=style, size=raw_size)
+    return build_stereo_heatmap(kp, grid_size=grid_size, sigma=sigma), True
