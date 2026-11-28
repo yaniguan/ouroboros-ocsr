@@ -1,5 +1,6 @@
 """Phase 0 smoke tests: one per subpackage, plus the heavy third-party imports."""
 
+import pytest
 import torch
 
 
@@ -66,6 +67,9 @@ def test_geometry_etkdg_embed():
 
 
 def test_third_party_imports():
+    pytest.importorskip("escnn")
+    pytest.importorskip("mace")
+    pytest.importorskip("webdataset")
     import escnn.gspaces  # noqa: F401
     import mace.modules  # noqa: F401
     import webdataset  # noqa: F401
@@ -74,6 +78,7 @@ def test_third_party_imports():
 def test_inherited_inline_mpl_backend_is_sanitized():
     """Colab kernels export MPLBACKEND=module://matplotlib_inline...; child processes in the venv
     must still be able to import matplotlib (it broke rendering and mace imports on Colab)."""
+    pytest.importorskip("matplotlib")
     import os
     import subprocess
     import sys

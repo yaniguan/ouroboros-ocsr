@@ -175,9 +175,11 @@ class SmilesDecoder(nn.Module):
         eos_id: int,
         max_len: int | None = None,
         padding_mask=None,
-    ) -> torch.Tensor:
+        *,
+        return_logprob: bool = False,
+    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Greedy decoding with static self-attention KV buffers and cached cross-attention K/V.
-        Returns ids [B, L] (no BOS)."""
+        Returns ids [B, L] (no BOS), or ``(ids, sum_logprob, n_tokens)`` if ``return_logprob``."""
         B = memory.shape[0]
         if max_len is not None and max_len < 2:
             raise ValueError(f"max_len must be >= 2, got {max_len}")
@@ -189,18 +191,31 @@ class SmilesDecoder(nn.Module):
         cur = torch.full((B, 1), bos_id, dtype=torch.long, device=memory.device)
         out = []
         done = torch.zeros(B, dtype=torch.bool, device=memory.device)
+        sum_lp = torch.zeros(B, dtype=torch.float32, device=memory.device)
+        n_tok = torch.zeros(B, dtype=torch.long, device=memory.device)
         for t in range(max_len - 1):
             x = self.tok(cur) + self.pos.weight[t][None, None]
             for layer, cache, cross_kv in zip(self.layers, caches, cross_kvs, strict=True):
                 x = layer(x, memory, mask, cache=cache, cross_kv=cross_kv)
-            nxt = self.head(self.ln(x))[:, -1].argmax(-1)
+            logits = self.head(self.ln(x))[:, -1]
+            if return_logprob:
+                logp = F.log_softmax(logits.float(), dim=-1)
+                step_lp, nxt = logp.max(dim=-1)
+                active = ~done
+                sum_lp = sum_lp + torch.where(active, step_lp, torch.zeros_like(step_lp))
+                n_tok = n_tok + active.to(torch.long)
+            else:
+                nxt = logits.argmax(-1)
             nxt = torch.where(done, torch.full_like(nxt, eos_id), nxt)
             out.append(nxt)
             done |= nxt == eos_id
             if bool(done.all()):
                 break
             cur = nxt[:, None]
-        return torch.stack(out, dim=1)
+        ids = torch.stack(out, dim=1)
+        if return_logprob:
+            return ids, sum_lp, n_tok
+        return ids
 
     @torch.no_grad()
     def beam(

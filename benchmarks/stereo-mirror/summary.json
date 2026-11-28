@@ -1,0 +1,468 @@
+{
+  "benchmark": "stereo-mirror-pairs",
+  "smiles_file": "benchmarks/stereo-mirror/chiral_200.tsv",
+  "smiles_file_sha256": "8b503ea3a41d45bb01c244ff2c304e1d77332642f09ec32a9e7ef8d3b6595dd1",
+  "n_pairs": 200,
+  "angles": [
+    0,
+    90
+  ],
+  "threads": 8,
+  "int8_decoder": true,
+  "chance_baseline_all_pairs": {
+    "n_pairs": 200,
+    "drawing_exact_given_connectivity": 0.3818,
+    "mirror_consistency": 0.3811,
+    "collapse_rate": 0.3818,
+    "both_exact_rate": 0.1676
+  },
+  "arms": {
+    "A": {
+      "checkpoint": "ouroboros-A.pt",
+      "checkpoint_sha256": "34961cab27b1f9f8b9487c0a03d4f3ddb3c601356217a81e6b35817d78bb837b",
+      "n_pairs": 200,
+      "angles": [
+        0,
+        90
+      ],
+      "chance_baseline_all_pairs": {
+        "n_pairs": 200,
+        "drawing_exact_given_connectivity": 0.3818,
+        "mirror_consistency": 0.3811,
+        "collapse_rate": 0.3818,
+        "both_exact_rate": 0.1676
+      },
+      "elapsed_seconds": 106.26,
+      "by_angle": {
+        "0": {
+          "angle": 0,
+          "n_pairs": 200,
+          "n_drawings": 400,
+          "counts": {
+            "valid_drawings": 389,
+            "exact_drawings": 126,
+            "exact_normal": 67,
+            "exact_mirror": 59,
+            "connectivity_drawings": 333,
+            "connectivity_normal": 172,
+            "connectivity_mirror": 161,
+            "pairs_both_connectivity_correct": 157,
+            "pairs_mirror_consistent": 12,
+            "pairs_both_exact": 8,
+            "pairs_inverted_enantiomers": 4,
+            "pairs_collapsed_same_label": 128,
+            "pairs_collapsed_with_stereo": 128,
+            "pairs_collapsed_dropped_stereo": 0,
+            "pairs_other_stereo_mismatch": 17
+          },
+          "rates": {
+            "valid_rate": 0.9725,
+            "exact_rate": 0.315,
+            "exact_ci95": [
+              0.2699,
+              0.3625
+            ],
+            "connectivity_rate": 0.8325,
+            "connectivity_ci95": [
+              0.7974,
+              0.8676
+            ],
+            "pair_connectivity_rate": 0.785,
+            "mirror_consistency": 0.0764,
+            "mirror_consistency_ci95": [
+              0.0382,
+              0.1146
+            ],
+            "both_exact_rate": 0.051,
+            "collapse_rate": 0.8153,
+            "collapse_ci95": [
+              0.7516,
+              0.8726
+            ],
+            "other_stereo_rate": 0.1083,
+            "unconditional_mirror_consistent_rate": 0.06,
+            "unconditional_both_exact_rate": 0.04
+          },
+          "chance_baseline_all_pairs": {
+            "n_pairs": 200,
+            "drawing_exact_given_connectivity": 0.3818,
+            "mirror_consistency": 0.3811,
+            "collapse_rate": 0.3818,
+            "both_exact_rate": 0.1676
+          },
+          "chance_baseline_right_connectivity_pairs": {
+            "n_pairs": 157,
+            "drawing_exact_given_connectivity": 0.3798,
+            "mirror_consistency": 0.3798,
+            "collapse_rate": 0.3798,
+            "both_exact_rate": 0.1649
+          },
+          "elapsed_seconds": 55.65
+        },
+        "90": {
+          "angle": 90,
+          "n_pairs": 200,
+          "n_drawings": 400,
+          "counts": {
+            "valid_drawings": 360,
+            "exact_drawings": 1,
+            "exact_normal": 1,
+            "exact_mirror": 0,
+            "connectivity_drawings": 19,
+            "connectivity_normal": 11,
+            "connectivity_mirror": 8,
+            "pairs_both_connectivity_correct": 6,
+            "pairs_mirror_consistent": 0,
+            "pairs_both_exact": 0,
+            "pairs_inverted_enantiomers": 0,
+            "pairs_collapsed_same_label": 6,
+            "pairs_collapsed_with_stereo": 6,
+            "pairs_collapsed_dropped_stereo": 0,
+            "pairs_other_stereo_mismatch": 0
+          },
+          "rates": {
+            "valid_rate": 0.9,
+            "exact_rate": 0.0025,
+            "exact_ci95": [
+              0.0,
+              0.0075
+            ],
+            "connectivity_rate": 0.0475,
+            "connectivity_ci95": [
+              0.0275,
+              0.0676
+            ],
+            "pair_connectivity_rate": 0.03,
+            "mirror_consistency": 0.0,
+            "mirror_consistency_ci95": [
+              0.0,
+              0.0
+            ],
+            "both_exact_rate": 0.0,
+            "collapse_rate": 1.0,
+            "collapse_ci95": [
+              1.0,
+              1.0
+            ],
+            "other_stereo_rate": 0.0,
+            "unconditional_mirror_consistent_rate": 0.0,
+            "unconditional_both_exact_rate": 0.0
+          },
+          "chance_baseline_all_pairs": {
+            "n_pairs": 200,
+            "drawing_exact_given_connectivity": 0.3818,
+            "mirror_consistency": 0.3811,
+            "collapse_rate": 0.3818,
+            "both_exact_rate": 0.1676
+          },
+          "chance_baseline_right_connectivity_pairs": {
+            "n_pairs": 6,
+            "drawing_exact_given_connectivity": 0.2292,
+            "mirror_consistency": 0.2292,
+            "collapse_rate": 0.2292,
+            "both_exact_rate": 0.0703
+          },
+          "elapsed_seconds": 50.61
+        }
+      }
+    },
+    "B": {
+      "checkpoint": "ouroboros-B.pt",
+      "checkpoint_sha256": "2d60bf1d07030e9f9f6d25bcf566dec2112010ed62564e9f8f28587aa4e1e939",
+      "n_pairs": 200,
+      "angles": [
+        0,
+        90
+      ],
+      "chance_baseline_all_pairs": {
+        "n_pairs": 200,
+        "drawing_exact_given_connectivity": 0.3818,
+        "mirror_consistency": 0.3811,
+        "collapse_rate": 0.3818,
+        "both_exact_rate": 0.1676
+      },
+      "elapsed_seconds": 112.9,
+      "by_angle": {
+        "0": {
+          "angle": 0,
+          "n_pairs": 200,
+          "n_drawings": 400,
+          "counts": {
+            "valid_drawings": 385,
+            "exact_drawings": 110,
+            "exact_normal": 60,
+            "exact_mirror": 50,
+            "connectivity_drawings": 297,
+            "connectivity_normal": 144,
+            "connectivity_mirror": 153,
+            "pairs_both_connectivity_correct": 137,
+            "pairs_mirror_consistent": 8,
+            "pairs_both_exact": 3,
+            "pairs_inverted_enantiomers": 5,
+            "pairs_collapsed_same_label": 114,
+            "pairs_collapsed_with_stereo": 114,
+            "pairs_collapsed_dropped_stereo": 0,
+            "pairs_other_stereo_mismatch": 15
+          },
+          "rates": {
+            "valid_rate": 0.9625,
+            "exact_rate": 0.275,
+            "exact_ci95": [
+              0.2349,
+              0.3175
+            ],
+            "connectivity_rate": 0.7425,
+            "connectivity_ci95": [
+              0.6975,
+              0.785
+            ],
+            "pair_connectivity_rate": 0.685,
+            "mirror_consistency": 0.0584,
+            "mirror_consistency_ci95": [
+              0.0292,
+              0.1022
+            ],
+            "both_exact_rate": 0.0219,
+            "collapse_rate": 0.8321,
+            "collapse_ci95": [
+              0.7737,
+              0.8905
+            ],
+            "other_stereo_rate": 0.1095,
+            "unconditional_mirror_consistent_rate": 0.04,
+            "unconditional_both_exact_rate": 0.015
+          },
+          "chance_baseline_all_pairs": {
+            "n_pairs": 200,
+            "drawing_exact_given_connectivity": 0.3818,
+            "mirror_consistency": 0.3811,
+            "collapse_rate": 0.3818,
+            "both_exact_rate": 0.1676
+          },
+          "chance_baseline_right_connectivity_pairs": {
+            "n_pairs": 137,
+            "drawing_exact_given_connectivity": 0.3774,
+            "mirror_consistency": 0.3766,
+            "collapse_rate": 0.3774,
+            "both_exact_rate": 0.1631
+          },
+          "elapsed_seconds": 56.6
+        },
+        "90": {
+          "angle": 90,
+          "n_pairs": 200,
+          "n_drawings": 400,
+          "counts": {
+            "valid_drawings": 387,
+            "exact_drawings": 117,
+            "exact_normal": 68,
+            "exact_mirror": 49,
+            "connectivity_drawings": 305,
+            "connectivity_normal": 152,
+            "connectivity_mirror": 153,
+            "pairs_both_connectivity_correct": 142,
+            "pairs_mirror_consistent": 7,
+            "pairs_both_exact": 3,
+            "pairs_inverted_enantiomers": 4,
+            "pairs_collapsed_same_label": 124,
+            "pairs_collapsed_with_stereo": 124,
+            "pairs_collapsed_dropped_stereo": 0,
+            "pairs_other_stereo_mismatch": 11
+          },
+          "rates": {
+            "valid_rate": 0.9675,
+            "exact_rate": 0.2925,
+            "exact_ci95": [
+              0.25,
+              0.3351
+            ],
+            "connectivity_rate": 0.7625,
+            "connectivity_ci95": [
+              0.72,
+              0.805
+            ],
+            "pair_connectivity_rate": 0.71,
+            "mirror_consistency": 0.0493,
+            "mirror_consistency_ci95": [
+              0.021,
+              0.0845
+            ],
+            "both_exact_rate": 0.0211,
+            "collapse_rate": 0.8732,
+            "collapse_ci95": [
+              0.8099,
+              0.9225
+            ],
+            "other_stereo_rate": 0.0775,
+            "unconditional_mirror_consistent_rate": 0.035,
+            "unconditional_both_exact_rate": 0.015
+          },
+          "chance_baseline_all_pairs": {
+            "n_pairs": 200,
+            "drawing_exact_given_connectivity": 0.3818,
+            "mirror_consistency": 0.3811,
+            "collapse_rate": 0.3818,
+            "both_exact_rate": 0.1676
+          },
+          "chance_baseline_right_connectivity_pairs": {
+            "n_pairs": 142,
+            "drawing_exact_given_connectivity": 0.3732,
+            "mirror_consistency": 0.3732,
+            "collapse_rate": 0.3732,
+            "both_exact_rate": 0.1602
+          },
+          "elapsed_seconds": 56.3
+        }
+      }
+    },
+    "C_pure": {
+      "checkpoint": "ouroboros-C-pure.pt",
+      "checkpoint_sha256": "eddc1a38dde4e53df21b162a7ff5a313ff60544d258867a47eaa501cb611bc2d",
+      "n_pairs": 200,
+      "angles": [
+        0,
+        90
+      ],
+      "chance_baseline_all_pairs": {
+        "n_pairs": 200,
+        "drawing_exact_given_connectivity": 0.3818,
+        "mirror_consistency": 0.3811,
+        "collapse_rate": 0.3818,
+        "both_exact_rate": 0.1676
+      },
+      "elapsed_seconds": 119.46,
+      "by_angle": {
+        "0": {
+          "angle": 0,
+          "n_pairs": 200,
+          "n_drawings": 400,
+          "counts": {
+            "valid_drawings": 385,
+            "exact_drawings": 118,
+            "exact_normal": 65,
+            "exact_mirror": 53,
+            "connectivity_drawings": 315,
+            "connectivity_normal": 161,
+            "connectivity_mirror": 154,
+            "pairs_both_connectivity_correct": 145,
+            "pairs_mirror_consistent": 14,
+            "pairs_both_exact": 7,
+            "pairs_inverted_enantiomers": 7,
+            "pairs_collapsed_same_label": 111,
+            "pairs_collapsed_with_stereo": 111,
+            "pairs_collapsed_dropped_stereo": 0,
+            "pairs_other_stereo_mismatch": 20
+          },
+          "rates": {
+            "valid_rate": 0.9625,
+            "exact_rate": 0.295,
+            "exact_ci95": [
+              0.255,
+              0.3401
+            ],
+            "connectivity_rate": 0.7875,
+            "connectivity_ci95": [
+              0.75,
+              0.83
+            ],
+            "pair_connectivity_rate": 0.725,
+            "mirror_consistency": 0.0966,
+            "mirror_consistency_ci95": [
+              0.0552,
+              0.1448
+            ],
+            "both_exact_rate": 0.0483,
+            "collapse_rate": 0.7655,
+            "collapse_ci95": [
+              0.6964,
+              0.8345
+            ],
+            "other_stereo_rate": 0.1379,
+            "unconditional_mirror_consistent_rate": 0.07,
+            "unconditional_both_exact_rate": 0.035
+          },
+          "chance_baseline_all_pairs": {
+            "n_pairs": 200,
+            "drawing_exact_given_connectivity": 0.3818,
+            "mirror_consistency": 0.3811,
+            "collapse_rate": 0.3818,
+            "both_exact_rate": 0.1676
+          },
+          "chance_baseline_right_connectivity_pairs": {
+            "n_pairs": 145,
+            "drawing_exact_given_connectivity": 0.3793,
+            "mirror_consistency": 0.3793,
+            "collapse_rate": 0.3793,
+            "both_exact_rate": 0.1647
+          },
+          "elapsed_seconds": 66.48
+        },
+        "90": {
+          "angle": 90,
+          "n_pairs": 200,
+          "n_drawings": 400,
+          "counts": {
+            "valid_drawings": 385,
+            "exact_drawings": 118,
+            "exact_normal": 65,
+            "exact_mirror": 53,
+            "connectivity_drawings": 315,
+            "connectivity_normal": 161,
+            "connectivity_mirror": 154,
+            "pairs_both_connectivity_correct": 145,
+            "pairs_mirror_consistent": 14,
+            "pairs_both_exact": 7,
+            "pairs_inverted_enantiomers": 7,
+            "pairs_collapsed_same_label": 111,
+            "pairs_collapsed_with_stereo": 111,
+            "pairs_collapsed_dropped_stereo": 0,
+            "pairs_other_stereo_mismatch": 20
+          },
+          "rates": {
+            "valid_rate": 0.9625,
+            "exact_rate": 0.295,
+            "exact_ci95": [
+              0.255,
+              0.3401
+            ],
+            "connectivity_rate": 0.7875,
+            "connectivity_ci95": [
+              0.75,
+              0.83
+            ],
+            "pair_connectivity_rate": 0.725,
+            "mirror_consistency": 0.0966,
+            "mirror_consistency_ci95": [
+              0.0552,
+              0.1448
+            ],
+            "both_exact_rate": 0.0483,
+            "collapse_rate": 0.7655,
+            "collapse_ci95": [
+              0.6964,
+              0.8345
+            ],
+            "other_stereo_rate": 0.1379,
+            "unconditional_mirror_consistent_rate": 0.07,
+            "unconditional_both_exact_rate": 0.035
+          },
+          "chance_baseline_all_pairs": {
+            "n_pairs": 200,
+            "drawing_exact_given_connectivity": 0.3818,
+            "mirror_consistency": 0.3811,
+            "collapse_rate": 0.3818,
+            "both_exact_rate": 0.1676
+          },
+          "chance_baseline_right_connectivity_pairs": {
+            "n_pairs": 145,
+            "drawing_exact_given_connectivity": 0.3793,
+            "mirror_consistency": 0.3793,
+            "collapse_rate": 0.3793,
+            "both_exact_rate": 0.1647
+          },
+          "elapsed_seconds": 52.98
+        }
+      }
+    }
+  }
+}

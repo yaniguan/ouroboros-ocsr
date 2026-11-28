@@ -19,8 +19,6 @@ from ouroboros.decode.confidence import confidence
 from ouroboros.decode.decoder import DecoderConfig, SmilesDecoder
 from ouroboros.decode.ensemble import predict_batch
 from ouroboros.decode.rerank import ensemble_rank
-from ouroboros.encoder.canonicalize import CanonConfig, CanonicalizedEncoder
-from ouroboros.encoder.equiv_attention import EquivAttentionEncoder, EquivAttnConfig
 from ouroboros.eval.standardize import leakage_key, standardize
 from ouroboros.geometry.conformers import stereo_matches
 from ouroboros.geometry.propagation import categorize, mirror_smiles, same_formula
@@ -64,6 +62,9 @@ def test_provenance_posix_paths_and_checksum_traversal_guard(tmp_path):
 
 
 def test_exported_equiv_attention_supports_fp16():
+    pytest.importorskip("escnn")
+    from ouroboros.encoder.equiv_attention import EquivAttentionEncoder, EquivAttnConfig
+
     cfg = EquivAttnConfig(
         N=4,
         fields=[2, 2],
@@ -84,6 +85,9 @@ def test_exported_equiv_attention_supports_fp16():
 
 
 def test_canonicalized_encoder_clears_eval_and_consumed_logits():
+    pytest.importorskip("escnn")
+    from ouroboros.encoder.canonicalize import CanonConfig, CanonicalizedEncoder
+
     cfg = CanonConfig(N=4, orient_fields=[2, 2], downsample=2, d_model=16, image_size=32)
     enc = CanonicalizedEncoder(cfg)
     x = torch.zeros(2, 1, 32, 32)

@@ -41,9 +41,11 @@ from ouroboros.labels import labelled_smiles, set_draw_labels
 _COORDGEN_LOCK = threading.Lock()
 
 
-def _font_dir() -> Path:
-    import matplotlib
-
+def _font_dir() -> Path | None:
+    try:
+        import matplotlib
+    except ModuleNotFoundError:
+        return None
     return Path(matplotlib.__file__).parent / "mpl-data" / "fonts" / "ttf"
 
 
@@ -163,7 +165,9 @@ def _draw(drawn: Chem.Mol, style: RenderStyle, inner: int) -> Image.Image:
     o.addStereoAnnotation = False  # never leak CIP labels into the image
     o.includeChiralFlagLabel = False
     if style.font:
-        o.fontFile = str(_font_dir() / style.font)
+        fdir = _font_dir()
+        if fdir is not None and (fdir / style.font).is_file():
+            o.fontFile = str(fdir / style.font)
     {
         "bw": o.useBWAtomPalette,
         "default": o.useDefaultAtomPalette,

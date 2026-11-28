@@ -1,0 +1,260 @@
+{
+ "input": "benchmarks\\external-molscribe\\preds.csv",
+ "columns": {
+  "id": "id",
+  "gold": "gold",
+  "pred": "pred",
+  "subset": "subset",
+  "kind": null
+ },
+ "where": [],
+ "unlabeled": {
+  "n": 0,
+  "ids": []
+ },
+ "protocol": "both",
+ "molscribe_groups": [
+  {
+   "subset": "ALL",
+   "kind": null,
+   "n": 298,
+   "exact": 0.8523489932885906,
+   "exact_ci95": [
+    0.8120805369127517,
+    0.889261744966443
+   ],
+   "exact_flat": 0.8624161073825504,
+   "valid": 0.9865771812080537,
+   "tanimoto": 0.9263695549012133
+  },
+  {
+   "subset": "ACS",
+   "kind": null,
+   "n": 100,
+   "exact": 0.73,
+   "exact_ci95": [
+    0.64,
+    0.8
+   ],
+   "exact_flat": 0.73,
+   "valid": 0.96,
+   "tanimoto": 0.8503158545385199
+  },
+  {
+   "subset": "UOB",
+   "kind": null,
+   "n": 100,
+   "exact": 0.88,
+   "exact_ci95": [
+    0.81,
+    0.94
+   ],
+   "exact_flat": 0.88,
+   "valid": 1.0,
+   "tanimoto": 0.9338628004091586
+  },
+  {
+   "subset": "USPTO",
+   "kind": null,
+   "n": 98,
+   "exact": 0.9489795918367347,
+   "exact_ci95": [
+    0.8979591836734694,
+    0.9897959183673469
+   ],
+   "exact_flat": 0.9795918367346939,
+   "valid": 1.0,
+   "tanimoto": 0.9963292027121814
+  },
+  {
+   "subset": "has_stereo",
+   "kind": null,
+   "n": 49,
+   "exact": 0.8163265306122449,
+   "exact_ci95": [
+    0.7142857142857143,
+    0.9183673469387755
+   ],
+   "exact_flat": 0.8571428571428571,
+   "valid": 0.9795918367346939,
+   "tanimoto": 0.9282397108980667
+  },
+  {
+   "subset": "no_stereo",
+   "kind": null,
+   "n": 249,
+   "exact": 0.8594377510040161,
+   "exact_ci95": [
+    0.8152610441767069,
+    0.9036144578313253
+   ],
+   "exact_flat": 0.8634538152610441,
+   "valid": 0.9879518072289156,
+   "tanimoto": 0.9260015322351662
+  }
+ ],
+ "n_rows": 298,
+ "n_scored": 298,
+ "gold_invalid": {
+  "n": 0,
+  "ids": []
+ },
+ "groups": [
+  {
+   "subset": "ALL",
+   "kind": null,
+   "n": 298,
+   "exact": 0.8087248322147651,
+   "exact_flat": 0.8221476510067114,
+   "inchikey": 0.8355704697986577,
+   "tanimoto": 0.931226744879096,
+   "tanimoto_1": 0.8691275167785235,
+   "valid": 0.9865771812080537,
+   "invalid_rate": 0.01342281879194629,
+   "n_stereo_elements": 96,
+   "stereo_elem_acc_strict": 0.625,
+   "stereo_elem_acc_given_flat": 0.9375,
+   "n_with_stereo": 49,
+   "exact_on_stereo_subset": 0.6530612244897959,
+   "exact_ci95": [
+    0.761744966442953,
+    0.8523489932885906
+   ],
+   "n_rows": 298,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "ACS",
+   "kind": null,
+   "n": 100,
+   "exact": 0.6,
+   "exact_flat": 0.61,
+   "inchikey": 0.57,
+   "tanimoto": 0.8647902806726097,
+   "tanimoto_1": 0.75,
+   "valid": 0.96,
+   "invalid_rate": 0.040000000000000036,
+   "n_stereo_elements": 50,
+   "stereo_elem_acc_strict": 0.4,
+   "stereo_elem_acc_given_flat": 0.9090909090909091,
+   "n_with_stereo": 26,
+   "exact_on_stereo_subset": 0.46153846153846156,
+   "exact_ci95": [
+    0.51,
+    0.69
+   ],
+   "n_rows": 100,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "UOB",
+   "kind": null,
+   "n": 100,
+   "exact": 0.88,
+   "exact_flat": 0.88,
+   "inchikey": 0.99,
+   "tanimoto": 0.9338628004091586,
+   "tanimoto_1": 0.88,
+   "valid": 1.0,
+   "invalid_rate": 0.0,
+   "n_stereo_elements": 0,
+   "stereo_elem_acc_strict": NaN,
+   "stereo_elem_acc_given_flat": NaN,
+   "n_with_stereo": 0,
+   "exact_on_stereo_subset": NaN,
+   "exact_ci95": [
+    0.81,
+    0.94
+   ],
+   "n_rows": 100,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "USPTO",
+   "kind": null,
+   "n": 98,
+   "exact": 0.9489795918367347,
+   "exact_flat": 0.9795918367346939,
+   "inchikey": 0.9489795918367347,
+   "tanimoto": 0.9963292027121814,
+   "tanimoto_1": 0.9795918367346939,
+   "valid": 1.0,
+   "invalid_rate": 0.0,
+   "n_stereo_elements": 46,
+   "stereo_elem_acc_strict": 0.8695652173913043,
+   "stereo_elem_acc_given_flat": 0.9523809523809523,
+   "n_with_stereo": 23,
+   "exact_on_stereo_subset": 0.8695652173913043,
+   "exact_ci95": [
+    0.8979591836734694,
+    0.9897959183673469
+   ],
+   "n_rows": 98,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "has_stereo",
+   "kind": null,
+   "n": 49,
+   "exact": 0.6530612244897959,
+   "exact_flat": 0.7142857142857143,
+   "inchikey": 0.6530612244897959,
+   "tanimoto": 0.9282397108980666,
+   "tanimoto_1": 0.8571428571428571,
+   "valid": 0.9795918367346939,
+   "invalid_rate": 0.020408163265306145,
+   "n_stereo_elements": 96,
+   "stereo_elem_acc_strict": 0.625,
+   "stereo_elem_acc_given_flat": 0.9375,
+   "n_with_stereo": 49,
+   "exact_on_stereo_subset": 0.6530612244897959,
+   "exact_ci95": [
+    0.5306122448979592,
+    0.7755102040816326
+   ],
+   "n_rows": 49,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "no_stereo",
+   "kind": null,
+   "n": 249,
+   "exact": 0.8393574297188755,
+   "exact_flat": 0.8433734939759037,
+   "inchikey": 0.8714859437751004,
+   "tanimoto": 0.9318145547789773,
+   "tanimoto_1": 0.8714859437751004,
+   "valid": 0.9879518072289156,
+   "invalid_rate": 0.012048192771084376,
+   "n_stereo_elements": 0,
+   "stereo_elem_acc_strict": NaN,
+   "stereo_elem_acc_given_flat": NaN,
+   "n_with_stereo": 0,
+   "exact_on_stereo_subset": NaN,
+   "exact_ci95": [
+    0.7911646586345381,
+    0.8835341365461847
+   ],
+   "n_rows": 249,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  }
+ ],
+ "metrics": {
+  "exact": "canonical SMILES equal after standardization, full stereochemistry",
+  "exact_flat": "canonical SMILES equal with all stereo removed (stereo-agnostic)",
+  "inchikey": "standard InChIKeys equal (stereo layers kept; tautomers may match)",
+  "valid": "prediction parses and standardizes in RDKit (blank = invalid)",
+  "tanimoto": "mean Morgan r=2 2048-bit Tanimoto, chirality ignored, 0 for invalid",
+  "tanimoto_1": "fraction with Tanimoto 1.0 (an enantiomer or stereo error still counts)"
+ },
+ "n_boot": 1000,
+ "pooled_across_kinds": false,
+ "parity_verified": false,
+ "footnote": "Scoring parity with arXiv:2608.09100 is unverified."
+}

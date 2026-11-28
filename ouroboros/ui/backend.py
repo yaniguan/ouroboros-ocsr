@@ -73,9 +73,6 @@ def _has_alias_atoms(smiles: str) -> bool:
 def _build_small_probe_model(arch: str, order: int = 8, size: int = 128) -> tuple[OCSRModel, dict]:
     """Build a small untrained network to test 2D rotation behavior."""
     import ouroboros.encoder.baseline  # noqa: F401
-    import ouroboros.encoder.canonicalize  # noqa: F401
-    import ouroboros.encoder.equiv_attention  # noqa: F401
-    import ouroboros.encoder.steerable  # noqa: F401
 
     base_cnn = {
         "widths": [16, 32, 64, 64],
@@ -85,9 +82,9 @@ def _build_small_probe_model(arch: str, order: int = 8, size: int = 128) -> tupl
         "mixer_ff": 128,
         "dropout": 0.0,
     }
-    if arch == "steerable":
+    if arch in ("steerable", "exported_steerable"):
         enc_cfg: dict[str, Any] = {
-            "type": "steerable",
+            "type": arch,
             "N": order,
             "fields": [4, 4, 8, 8],
             "blocks": [1, 1, 1, 1],
@@ -138,6 +135,10 @@ def _build_small_probe_model(arch: str, order: int = 8, size: int = 128) -> tupl
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(0)
         model = build_model(cfg, tok)
+        if arch == "exported_steerable" and order == 4:
+            from ouroboros.demo.rotation import _impose_c4_regular_kernels_
+
+            _impose_c4_regular_kernels_(model.encoder.trunk, torch.Generator().manual_seed(0))
         model.train()
         with torch.no_grad():
             model.encoder(torch.rand(2, 1, size, size))
@@ -247,10 +248,13 @@ class WorkbenchEngine:
                 img_size = int(cfg["data"]["image_size"])
             model_label = f"Ouroboros-{choice}"
         else:
-            m, cfg = self._load_probe("steerable", 8)
+            from ouroboros.weights import has_escnn
+
+            probe_arch, probe_order = ("steerable", 8) if has_escnn() else ("exported_steerable", 4)
+            m, cfg = self._load_probe(probe_arch, probe_order)
             models = [m]
             img_size = int(cfg["data"]["image_size"])
-            model_label = "Untrained C8 demo"
+            model_label = f"Untrained C{probe_order} demo"
 
         if payload.get("image_data_url"):
             raw_img = _url_to_pil(str(payload["image_data_url"]))

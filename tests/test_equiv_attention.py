@@ -3,7 +3,9 @@
 import pytest
 import torch
 
-from ouroboros.encoder.equiv_attention import (
+pytest.importorskip("escnn")
+
+from ouroboros.encoder.equiv_attention import (  # noqa: E402
     EquivAttentionEncoder,
     EquivAttnConfig,
     GroupRelPosBias,

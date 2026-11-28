@@ -48,6 +48,7 @@ def _script():
 
 
 def test_table_plots_and_refusal(tmp_path):
+    pytest.importorskip("matplotlib")
     dirs = _fake_runs(tmp_path / "runs")
     out = tmp_path / "out"
     _script().main(["--runs", *map(str, dirs), "--out", str(out)])

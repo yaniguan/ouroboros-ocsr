@@ -4,8 +4,7 @@ import csv
 import io
 import json
 
-import pyarrow as pa
-import pyarrow.parquet as pq
+import pytest
 from PIL import Image
 
 from ouroboros.data.hf_manifest import (
@@ -47,6 +46,8 @@ def test_detect_columns_prefers_parsable_smiles():
 
 
 def _hf_parquet(root):
+    pa = pytest.importorskip("pyarrow")
+    pq = pytest.importorskip("pyarrow.parquet")
     (root / "data").mkdir(parents=True)
     splits = {"train": ["CCO", "c1ccccc1O"], "test": ["C[C@H](N)C(=O)O", "CC(=O)[O-].[Na+]"]}
     for split, smis in splits.items():

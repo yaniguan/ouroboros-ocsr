@@ -11,16 +11,20 @@
     270,
     315
   ],
-  "threads": 6,
+  "threads": 8,
   "int8_decoder": true,
   "arms": {
     "A": {
       "checkpoint": "ouroboros-A.pt",
+      "tta": "none",
+      "n_views": 1,
       "mean_8_angles_exact": 0.1013,
       "upright_0_exact": 0.41,
       "rotated_90_180_270_mean_exact": 0.1,
       "off_grid_45_step_mean_exact": 0.025,
-      "elapsed_seconds": 102.2,
+      "elapsed_seconds": 49.3,
+      "decode_seconds": 45.92,
+      "ms_per_image": 57.4,
       "by_angle": {
         "0": {
           "angle": 0,
@@ -104,13 +108,121 @@
         }
       }
     },
+    "A_rot4": {
+      "checkpoint": "ouroboros-A.pt",
+      "tta": "rot4",
+      "n_views": 4,
+      "mean_8_angles_exact": 0.21,
+      "upright_0_exact": 0.4,
+      "rotated_90_180_270_mean_exact": 0.4,
+      "off_grid_45_step_mean_exact": 0.02,
+      "elapsed_seconds": 219.14,
+      "decode_seconds": 215.98,
+      "ms_per_image": 269.97,
+      "by_angle": {
+        "0": {
+          "angle": 0,
+          "exact": 0.4,
+          "exact_ci95": [
+            0.3,
+            0.51
+          ],
+          "valid": 0.98,
+          "tanimoto": 0.66,
+          "any_view_oracle_exact": 0.47
+        },
+        "45": {
+          "angle": 45,
+          "exact": 0.02,
+          "exact_ci95": [
+            0.0,
+            0.05
+          ],
+          "valid": 0.85,
+          "tanimoto": 0.2957,
+          "any_view_oracle_exact": 0.06
+        },
+        "90": {
+          "angle": 90,
+          "exact": 0.4,
+          "exact_ci95": [
+            0.3,
+            0.51
+          ],
+          "valid": 0.98,
+          "tanimoto": 0.66,
+          "any_view_oracle_exact": 0.47
+        },
+        "135": {
+          "angle": 135,
+          "exact": 0.02,
+          "exact_ci95": [
+            0.0,
+            0.05
+          ],
+          "valid": 0.85,
+          "tanimoto": 0.2957,
+          "any_view_oracle_exact": 0.06
+        },
+        "180": {
+          "angle": 180,
+          "exact": 0.4,
+          "exact_ci95": [
+            0.3,
+            0.51
+          ],
+          "valid": 0.98,
+          "tanimoto": 0.66,
+          "any_view_oracle_exact": 0.47
+        },
+        "225": {
+          "angle": 225,
+          "exact": 0.02,
+          "exact_ci95": [
+            0.0,
+            0.05
+          ],
+          "valid": 0.85,
+          "tanimoto": 0.2957,
+          "any_view_oracle_exact": 0.06
+        },
+        "270": {
+          "angle": 270,
+          "exact": 0.4,
+          "exact_ci95": [
+            0.3,
+            0.51
+          ],
+          "valid": 0.98,
+          "tanimoto": 0.66,
+          "any_view_oracle_exact": 0.47
+        },
+        "315": {
+          "angle": 315,
+          "exact": 0.02,
+          "exact_ci95": [
+            0.0,
+            0.05
+          ],
+          "valid": 0.85,
+          "tanimoto": 0.2957,
+          "any_view_oracle_exact": 0.06
+        }
+      },
+      "on_grid_any_view_oracle_mean_exact": 0.47,
+      "off_grid_any_view_oracle_mean_exact": 0.06
+    },
     "B": {
       "checkpoint": "ouroboros-B.pt",
+      "tta": "none",
+      "n_views": 1,
       "mean_8_angles_exact": 0.37,
       "upright_0_exact": 0.39,
       "rotated_90_180_270_mean_exact": 0.3333,
       "off_grid_45_step_mean_exact": 0.3925,
-      "elapsed_seconds": 99.01,
+      "elapsed_seconds": 67.94,
+      "decode_seconds": 62.12,
+      "ms_per_image": 77.65,
       "by_angle": {
         "0": {
           "angle": 0,
@@ -194,13 +306,121 @@
         }
       }
     },
+    "B_rot4": {
+      "checkpoint": "ouroboros-B.pt",
+      "tta": "rot4",
+      "n_views": 4,
+      "mean_8_angles_exact": 0.43,
+      "upright_0_exact": 0.43,
+      "rotated_90_180_270_mean_exact": 0.43,
+      "off_grid_45_step_mean_exact": 0.43,
+      "elapsed_seconds": 440.84,
+      "decode_seconds": 430.82,
+      "ms_per_image": 538.53,
+      "by_angle": {
+        "0": {
+          "angle": 0,
+          "exact": 0.43,
+          "exact_ci95": [
+            0.33,
+            0.5302
+          ],
+          "valid": 0.96,
+          "tanimoto": 0.6855,
+          "any_view_oracle_exact": 0.49
+        },
+        "45": {
+          "angle": 45,
+          "exact": 0.43,
+          "exact_ci95": [
+            0.3398,
+            0.53
+          ],
+          "valid": 0.96,
+          "tanimoto": 0.7002,
+          "any_view_oracle_exact": 0.52
+        },
+        "90": {
+          "angle": 90,
+          "exact": 0.43,
+          "exact_ci95": [
+            0.33,
+            0.5302
+          ],
+          "valid": 0.96,
+          "tanimoto": 0.6855,
+          "any_view_oracle_exact": 0.49
+        },
+        "135": {
+          "angle": 135,
+          "exact": 0.43,
+          "exact_ci95": [
+            0.3398,
+            0.53
+          ],
+          "valid": 0.96,
+          "tanimoto": 0.7002,
+          "any_view_oracle_exact": 0.52
+        },
+        "180": {
+          "angle": 180,
+          "exact": 0.43,
+          "exact_ci95": [
+            0.33,
+            0.5302
+          ],
+          "valid": 0.96,
+          "tanimoto": 0.6855,
+          "any_view_oracle_exact": 0.49
+        },
+        "225": {
+          "angle": 225,
+          "exact": 0.43,
+          "exact_ci95": [
+            0.3398,
+            0.53
+          ],
+          "valid": 0.96,
+          "tanimoto": 0.7002,
+          "any_view_oracle_exact": 0.52
+        },
+        "270": {
+          "angle": 270,
+          "exact": 0.43,
+          "exact_ci95": [
+            0.33,
+            0.5302
+          ],
+          "valid": 0.96,
+          "tanimoto": 0.6855,
+          "any_view_oracle_exact": 0.49
+        },
+        "315": {
+          "angle": 315,
+          "exact": 0.43,
+          "exact_ci95": [
+            0.3398,
+            0.53
+          ],
+          "valid": 0.96,
+          "tanimoto": 0.7002,
+          "any_view_oracle_exact": 0.52
+        }
+      },
+      "on_grid_any_view_oracle_mean_exact": 0.49,
+      "off_grid_any_view_oracle_mean_exact": 0.52
+    },
     "C_pure": {
       "checkpoint": "ouroboros-C-pure.pt",
+      "tta": "none",
+      "n_views": 1,
       "mean_8_angles_exact": 0.375,
       "upright_0_exact": 0.39,
       "rotated_90_180_270_mean_exact": 0.39,
       "off_grid_45_step_mean_exact": 0.36,
-      "elapsed_seconds": 127.09,
+      "elapsed_seconds": 121.8,
+      "decode_seconds": 113.78,
+      "ms_per_image": 142.22,
       "by_angle": {
         "0": {
           "angle": 0,

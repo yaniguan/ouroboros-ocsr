@@ -8,7 +8,7 @@ import json
 import random
 import subprocess
 import time
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +37,13 @@ def validate_device(device, precision):
     return dev
 
 
+def _pkg_version(name: str) -> str | None:
+    try:
+        return version(name)
+    except PackageNotFoundError:
+        return None
+
+
 def environment(device) -> dict:
     root = Path(__file__).resolve().parents[2]
     revision = subprocess.run(
@@ -49,7 +56,7 @@ def environment(device) -> dict:
         "git_commit": revision.stdout.strip() if revision.returncode == 0 else None,
         "working_tree_dirty": bool(dirty.stdout.strip()),
         "implementation": implementation_identity(root / "ouroboros"),
-        "versions": {name: version(name) for name in ("torch", "rdkit", "escnn", "numpy")},
+        "versions": {name: _pkg_version(name) for name in ("torch", "rdkit", "escnn", "numpy")},
         "device": str(device),
         "gpu": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
         "cuda": torch.version.cuda,

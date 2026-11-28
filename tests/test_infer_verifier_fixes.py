@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 import torch
 from PIL import Image
 
@@ -20,6 +21,7 @@ from scripts.export_hf_release import symmetry_group
 
 
 def _tiny_ckpt(tmp_path: Path) -> Path:
+    pytest.importorskip("escnn")
     cfg = tiny_config(4)
     tok = SmilesTokenizer.build(EXAMPLES.values())
     torch.manual_seed(0)

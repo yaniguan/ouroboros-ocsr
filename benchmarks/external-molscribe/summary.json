@@ -1,0 +1,278 @@
+{
+  "external_model": "MolScribe",
+  "package_version": "1.1.1",
+  "license": "MIT",
+  "upstream_repo": "https://github.com/thomas0809/MolScribe",
+  "hf_repo": "yujieq/MolScribe",
+  "checkpoint_filename": "swin_base_char_aux_1m.pth",
+  "checkpoint_sha256": "6f0df56fa32b5ffc21f8c7f311ef333da522f590bf5622e966c6bcb1f2d9ea1d",
+  "training_domain_note": "Trained on 1M+ USPTO patent chemical figures plus synthetic Indigo depictions (in-domain patent training advantage on USPTO).",
+  "dataset": "Keylab/OCSR-Benchmarks subset100 dev-test (seed=0, 298 standardized items)",
+  "used_raw_benchmark_pngs": true,
+  "n_images": 298,
+  "threads": 8,
+  "elapsed_seconds": 226.94,
+  "ms_per_image": 761.54,
+  "strict_ouroboros_groups": [
+    {
+      "subset": "ALL",
+      "kind": null,
+      "n": 298,
+      "exact": 0.8087248322147651,
+      "exact_flat": 0.8221476510067114,
+      "inchikey": 0.8355704697986577,
+      "tanimoto": 0.931226744879096,
+      "tanimoto_1": 0.8691275167785235,
+      "valid": 0.9865771812080537,
+      "invalid_rate": 0.01342281879194629,
+      "n_stereo_elements": 96,
+      "stereo_elem_acc_strict": 0.625,
+      "stereo_elem_acc_given_flat": 0.9375,
+      "n_with_stereo": 49,
+      "exact_on_stereo_subset": 0.6530612244897959,
+      "exact_ci95": [
+        0.761744966442953,
+        0.8523489932885906
+      ],
+      "n_rows": 298,
+      "n_pred_blank": 0,
+      "n_gold_invalid": 0
+    },
+    {
+      "subset": "ACS",
+      "kind": null,
+      "n": 100,
+      "exact": 0.6,
+      "exact_flat": 0.61,
+      "inchikey": 0.57,
+      "tanimoto": 0.8647902806726097,
+      "tanimoto_1": 0.75,
+      "valid": 0.96,
+      "invalid_rate": 0.040000000000000036,
+      "n_stereo_elements": 50,
+      "stereo_elem_acc_strict": 0.4,
+      "stereo_elem_acc_given_flat": 0.9090909090909091,
+      "n_with_stereo": 26,
+      "exact_on_stereo_subset": 0.46153846153846156,
+      "exact_ci95": [
+        0.51,
+        0.69
+      ],
+      "n_rows": 100,
+      "n_pred_blank": 0,
+      "n_gold_invalid": 0
+    },
+    {
+      "subset": "UOB",
+      "kind": null,
+      "n": 100,
+      "exact": 0.88,
+      "exact_flat": 0.88,
+      "inchikey": 0.99,
+      "tanimoto": 0.9338628004091586,
+      "tanimoto_1": 0.88,
+      "valid": 1.0,
+      "invalid_rate": 0.0,
+      "n_stereo_elements": 0,
+      "stereo_elem_acc_strict": NaN,
+      "stereo_elem_acc_given_flat": NaN,
+      "n_with_stereo": 0,
+      "exact_on_stereo_subset": NaN,
+      "exact_ci95": [
+        0.81,
+        0.94
+      ],
+      "n_rows": 100,
+      "n_pred_blank": 0,
+      "n_gold_invalid": 0
+    },
+    {
+      "subset": "USPTO",
+      "kind": null,
+      "n": 98,
+      "exact": 0.9489795918367347,
+      "exact_flat": 0.9795918367346939,
+      "inchikey": 0.9489795918367347,
+      "tanimoto": 0.9963292027121814,
+      "tanimoto_1": 0.9795918367346939,
+      "valid": 1.0,
+      "invalid_rate": 0.0,
+      "n_stereo_elements": 46,
+      "stereo_elem_acc_strict": 0.8695652173913043,
+      "stereo_elem_acc_given_flat": 0.9523809523809523,
+      "n_with_stereo": 23,
+      "exact_on_stereo_subset": 0.8695652173913043,
+      "exact_ci95": [
+        0.8979591836734694,
+        0.9897959183673469
+      ],
+      "n_rows": 98,
+      "n_pred_blank": 0,
+      "n_gold_invalid": 0
+    },
+    {
+      "subset": "has_stereo",
+      "kind": null,
+      "n": 49,
+      "exact": 0.6530612244897959,
+      "exact_flat": 0.7142857142857143,
+      "inchikey": 0.6530612244897959,
+      "tanimoto": 0.9282397108980666,
+      "tanimoto_1": 0.8571428571428571,
+      "valid": 0.9795918367346939,
+      "invalid_rate": 0.020408163265306145,
+      "n_stereo_elements": 96,
+      "stereo_elem_acc_strict": 0.625,
+      "stereo_elem_acc_given_flat": 0.9375,
+      "n_with_stereo": 49,
+      "exact_on_stereo_subset": 0.6530612244897959,
+      "exact_ci95": [
+        0.5306122448979592,
+        0.7755102040816326
+      ],
+      "n_rows": 49,
+      "n_pred_blank": 0,
+      "n_gold_invalid": 0
+    },
+    {
+      "subset": "no_stereo",
+      "kind": null,
+      "n": 249,
+      "exact": 0.8393574297188755,
+      "exact_flat": 0.8433734939759037,
+      "inchikey": 0.8714859437751004,
+      "tanimoto": 0.9318145547789773,
+      "tanimoto_1": 0.8714859437751004,
+      "valid": 0.9879518072289156,
+      "invalid_rate": 0.012048192771084376,
+      "n_stereo_elements": 0,
+      "stereo_elem_acc_strict": NaN,
+      "stereo_elem_acc_given_flat": NaN,
+      "n_with_stereo": 0,
+      "exact_on_stereo_subset": NaN,
+      "exact_ci95": [
+        0.7911646586345381,
+        0.8835341365461847
+      ],
+      "n_rows": 249,
+      "n_pred_blank": 0,
+      "n_gold_invalid": 0
+    }
+  ],
+  "molscribe_protocol_groups": [
+    {
+      "subset": "ALL",
+      "kind": null,
+      "n": 298,
+      "exact": 0.8523489932885906,
+      "exact_ci95": [
+        0.8120805369127517,
+        0.889261744966443
+      ],
+      "exact_flat": 0.8624161073825504,
+      "valid": 0.9865771812080537,
+      "tanimoto": 0.9263695549012133
+    },
+    {
+      "subset": "ACS",
+      "kind": null,
+      "n": 100,
+      "exact": 0.73,
+      "exact_ci95": [
+        0.64,
+        0.8
+      ],
+      "exact_flat": 0.73,
+      "valid": 0.96,
+      "tanimoto": 0.8503158545385199
+    },
+    {
+      "subset": "UOB",
+      "kind": null,
+      "n": 100,
+      "exact": 0.88,
+      "exact_ci95": [
+        0.81,
+        0.94
+      ],
+      "exact_flat": 0.88,
+      "valid": 1.0,
+      "tanimoto": 0.9338628004091586
+    },
+    {
+      "subset": "USPTO",
+      "kind": null,
+      "n": 98,
+      "exact": 0.9489795918367347,
+      "exact_ci95": [
+        0.8979591836734694,
+        0.9897959183673469
+      ],
+      "exact_flat": 0.9795918367346939,
+      "valid": 1.0,
+      "tanimoto": 0.9963292027121814
+    },
+    {
+      "subset": "has_stereo",
+      "kind": null,
+      "n": 49,
+      "exact": 0.8163265306122449,
+      "exact_ci95": [
+        0.7142857142857143,
+        0.9183673469387755
+      ],
+      "exact_flat": 0.8571428571428571,
+      "valid": 0.9795918367346939,
+      "tanimoto": 0.9282397108980667
+    },
+    {
+      "subset": "no_stereo",
+      "kind": null,
+      "n": 249,
+      "exact": 0.8594377510040161,
+      "exact_ci95": [
+        0.8152610441767069,
+        0.9036144578313253
+      ],
+      "exact_flat": 0.8634538152610441,
+      "valid": 0.9879518072289156,
+      "tanimoto": 0.9260015322351662
+    }
+  ],
+  "upstream_evaluator_parity": {
+    "subset100_exact_agreement_rate": 0.9732,
+    "subset100_n_discrepancies": 8,
+    "frozen_test_v2_exact_agreement_rate": 1.0,
+    "frozen_test_v2_n_discrepancies": 0
+  },
+  "ouroboros_same_298_comparison": [
+    {
+      "label": "Ouroboros `finetune-v2` (`AC-ensemble-beam5-ttapad`)",
+      "protocol": "Strict Ouroboros",
+      "all": 0.540268456375839,
+      "ci": [
+        0.48322147651006714,
+        0.5973154362416108
+      ],
+      "acs": 0.4,
+      "uob": 0.84,
+      "uspto": 0.37755102040816324,
+      "has_stereo": 0.1836734693877551,
+      "no_stereo": 0.6104417670682731
+    },
+    {
+      "label": "Ouroboros `v0.1.0-alpha` arm `A` (synthetic-only, greedy)",
+      "protocol": "Strict Ouroboros",
+      "all": 0.18120805369127516,
+      "ci": [
+        0.13758389261744966,
+        0.22818791946308725
+      ],
+      "acs": 0.0,
+      "uob": 0.41,
+      "uspto": 0.1326530612244898,
+      "has_stereo": 0.02040816326530612,
+      "no_stereo": null
+    }
+  ]
+}

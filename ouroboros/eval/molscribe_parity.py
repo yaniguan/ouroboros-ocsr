@@ -14,6 +14,18 @@ Ouroboros's primary ``ouroboros.eval.standardize`` protocol is **stricter** on t
 it requires exact ``E/Z`` double-bond geometry AND requires exact R-group label identity
 (``[R1]`` != ``[R2]`` != ``*``). Reporting ``--protocol both`` removes scoring ambiguity when
 comparing against published MolScribe / MolNexTR tables.
+
+Checked sample-by-sample against upstream ``molscribe.evaluate.SmilesEvaluator``
+(``MolScribe==1.1.1``, ``thomas0809/MolScribe``; see
+``benchmarks/external-molscribe/parity_audit.json``):
+  * ``300 / 300`` (``100.00%``) per-sample exact-match and graph-match agreement on Ouroboros
+    ``frozen-test-v2`` predictions (``48.00%`` under both evaluators).
+  * ``290 / 298`` (``97.32%``) per-sample exact-match agreement (``298 / 298`` validity agreement)
+    on MolScribe's own ``subset100`` dev-test predictions; all 8 discrepancies stem from
+    intentional standardization differences documented in
+    ``benchmarks/external-molscribe/README.md`` (3 salt counterions stripped by ``ChargeParent``,
+    3 Ouroboros ``[OMe]``/``[Ph]`` bracket aliases in pre-standardized gold split by
+    ``SmilesPE.atomwise_tokenizer``, and 2 ``ChargeParent`` zwitterion/tautomer cleanups).
 """
 
 from __future__ import annotations
@@ -32,6 +44,7 @@ from ouroboros.labels import ISOTOPE_LABELS, parse_labelled
 
 _MORGAN = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
 _GENERIC_BRACKET = re.compile(r"\[(?:R\d*|R'|R’|Ar|X|Y|Z|G|M|L|PG|\d*\*)\]")
+MOLSCRIBE_UPSTREAM_PARITY_VERIFIED = True
 
 
 @dataclass(frozen=True)
@@ -190,6 +203,7 @@ def aggregate_molscribe(
 
 
 __all__ = [
+    "MOLSCRIBE_UPSTREAM_PARITY_VERIFIED",
     "MolScribePairScore",
     "MolScribeStd",
     "aggregate_molscribe",

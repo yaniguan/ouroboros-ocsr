@@ -283,3 +283,81 @@ def test_predict_real_unlabeled(tmp_path):
 
     with pytest.raises(ValueError, match="--skip-unlabeled"):
         harness.main([str(out), "--quiet"])
+
+
+def test_tta_rot4_exact_pixel_permutations_and_max_view_selection():
+    from ouroboros.decode.ensemble import predict_batch, predict_rot4, tta_rot4
+    from ouroboros.decode.rerank import ensemble_rank, max_view_rank
+
+    # 1. Verify rot4 views are exact pixel permutations (no interpolation or value drift).
+    x = torch.arange(2 * 1 * 8 * 8, dtype=torch.float32).reshape(2, 1, 8, 8) / 128.0
+    views = tta_rot4(x)
+    assert len(views) == 4
+    assert torch.equal(views[0], x)
+    for k in range(4):
+        vk = views[k]
+        assert vk.shape == x.shape and vk.dtype == x.dtype
+        assert torch.equal(vk, torch.rot90(x, k=k, dims=(-2, -1)))
+        assert torch.equal(torch.rot90(vk, k=(4 - k) % 4, dims=(-2, -1)), x)
+        assert torch.equal(vk.flatten().sort().values, x.flatten().sort().values)
+
+    # Asymmetric single-pixel marker moves to exact 90-degree grid coordinates.
+    marker = torch.zeros(1, 1, 8, 8)
+    marker[0, 0, 1, 2] = 1.0
+    m0, m1, m2, m3 = tta_rot4(marker)
+    assert m0[0, 0, 1, 2] == 1.0 and m0.sum() == 1.0
+    assert m1[0, 0, 8 - 1 - 2, 1] == 1.0 and m1.sum() == 1.0
+    assert m2[0, 0, 8 - 1 - 1, 8 - 1 - 2] == 1.0 and m2.sum() == 1.0
+    assert m3[0, 0, 2, 8 - 1 - 1] == 1.0 and m3.sum() == 1.0
+
+    # 2. Verify selection takes MAXIMUM single-view length-normalized log-prob (never averaging).
+    # "CCO" (len=3 tokens + EOS = 4) has norm score -0.05 on view k=1, and -10.0 on sideways views.
+    # "CC"  (len=2 tokens + EOS = 3) has norm score -0.40 on all 4 views.
+    # Averaging views picks "CC" (-0.40 > -7.51), whereas rot4 max-view picks "CCO" (-0.05 > -0.40).
+    view_cands = [
+        [("CC", -1.20), ("CCO", -40.0)],
+        [("CCO", -0.20), ("CC", -1.20)],
+        [("CC", -1.20), ("OCC", -40.0)],
+        [("CC", -1.20)],
+    ]
+    rescored_avg = {"CCO": [-40.0, -0.20, -40.0, -40.0], "CC": [-1.20, -1.20, -1.20, -1.20]}
+    assert ensemble_rank(view_cands, rescored_avg)[0][0] == "CC"
+    ranked_max = max_view_rank(view_cands)
+    assert ranked_max[0] == ("CCO", pytest.approx(-0.05))
+
+    class _FakeRotModel:
+        def generate_with_logprob(self, v: torch.Tensor, length_penalty: float = 1.0):
+            out = []
+            for b in range(v.shape[0]):
+                # View k=1 puts marker at (5, 1): emit "CCO"; sideways views emit "CC"
+                if float(v[b, 0, 5, 1]) == 1.0:
+                    out.append(("CCO", -0.20, -0.05))
+                else:
+                    out.append(("CC", -1.20, -0.40))
+            return out
+
+        def generate_nbest(self, v: torch.Tensor, beam_size: int = 1):
+            out = []
+            for b in range(v.shape[0]):
+                if float(v[b, 0, 5, 1]) == 1.0:
+                    out.append([("CCO", -0.20), ("CC", -1.20)][:beam_size])
+                else:
+                    out.append([("CC", -1.20), ("CCO", -40.0)][:beam_size])
+            return out
+
+        def score_smiles(self, *_args, **_kwargs):
+            raise AssertionError("single-model rot4 must not cross-score sideways views")
+
+    fake = _FakeRotModel()
+    [(pred_r4, ranked_r4, view_preds)] = predict_rot4(fake, marker, beam=1, prefer_valid=False)
+    assert pred_r4 == "CCO"
+    assert ranked_r4[0] == ("CCO", pytest.approx(-0.05))
+    assert view_preds == ["CC", "CCO", "CC", "CC"]
+
+    diag: list[list[str]] = []
+    [(pred_b, ranked_b)] = predict_batch(
+        [fake], marker, beam=2, tta=["rot4"], prefer_valid=False, diagnostics=diag
+    )
+    assert pred_b == "CCO"
+    assert ranked_b[0] == ("CCO", pytest.approx(-0.05))
+    assert diag == [["CC", "CCO", "CC", "CC"]]

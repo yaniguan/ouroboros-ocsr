@@ -40,6 +40,7 @@ BLOCKED_SUFFIXES = (
     ".arrow",
     ".ckpt",
     ".pt",
+    ".pth",
     ".sqlite",
     ".sqlite-journal",
     ".sqlite-wal",

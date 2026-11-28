@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 import torch
@@ -55,6 +55,13 @@ def select_checkpoint(run: Path, cfg: dict, explicit: str | None = None) -> Path
     return best
 
 
+def _pkg_version(name: str) -> str | None:
+    try:
+        return version(name)
+    except PackageNotFoundError:
+        return None
+
+
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)
@@ -85,7 +92,7 @@ def main(argv=None) -> None:
             Path(__file__).resolve().parents[1] / "ouroboros"
         ),
         "versions": {
-            name: version(name) for name in ("torch", "rdkit", "numpy", "pillow", "escnn")
+            name: _pkg_version(name) for name in ("torch", "rdkit", "numpy", "pillow", "escnn")
         },
     }
     load_model_state(model, st["model"])
