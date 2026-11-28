@@ -1,6 +1,10 @@
 {
   "name": "ocsr-edge-v0",
-  "note": "Gate limits (min_margin=0.05, max_disagreement=0.0) locked on PMC val (92.19% precision at 19.9% coverage across 963 images; benchmarks/selective-gate/). Student training has not been run yet.",
+  "note": "Gate limits (min_margin=0.05, max_disagreement=0.0) locked on PMC val (92.19% precision at 19.9% coverage across 963 images; benchmarks/selective-gate/). Pre-training student acceptance criteria locked on PMC val: <= 5.0 pp drop vs AC-ensemble-beam5-ttapad teacher (44.55%, i.e. >= 39.55% student exact) and >= 4.0x img/s speedup.",
+  "acceptance": {
+    "max_exact_drop_pp": 5.0,
+    "min_speedup_vs_teacher": 4.0
+  },
   "teacher": {
     "checkpoints": ["checkpoints/finetune-v2-A.pt", "checkpoints/finetune-v2-C.pt"],
     "beam": 5,

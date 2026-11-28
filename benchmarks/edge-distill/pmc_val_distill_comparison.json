@@ -1,0 +1,104 @@
+{
+  "split": "pmc_val",
+  "n": 963,
+  "batch_size": 32,
+  "device": "NVIDIA L40S",
+  "models": {
+    "teacher_AC_beam5_ttapad": {
+      "n": 963,
+      "exact": 0.4454828660436137,
+      "exact_ci95": [
+        0.4143302180685358,
+        0.4766355140186916
+      ],
+      "exact_flat": 0.48805815160955346,
+      "inchikey": 0.4683281412253375,
+      "inchikey_ci95": [
+        0.43613707165109034,
+        0.4994807892004154
+      ],
+      "n_tautomer_only": 22,
+      "valid": 0.9916926272066459,
+      "tanimoto": 0.7436345347168399,
+      "has_stereo_n": 259,
+      "has_stereo_exact": 0.13513513513513514,
+      "has_stereo_ci95": [
+        0.09266409266409266,
+        0.1777027027027026
+      ],
+      "no_stereo_n": 704,
+      "no_stereo_exact": 0.5596590909090909,
+      "molscribe_exact": 0.45067497403946,
+      "seconds": 69.0,
+      "ms_per_image": 71.65,
+      "img_per_s": 13.96
+    },
+    "baseline_A_greedy": {
+      "n": 963,
+      "exact": 0.40083073727933544,
+      "exact_ci95": [
+        0.37175493250259606,
+        0.43094496365524404
+      ],
+      "exact_flat": 0.43094496365524404,
+      "inchikey": 0.4215991692627207,
+      "inchikey_ci95": [
+        0.39145898234683285,
+        0.45275181723779856
+      ],
+      "n_tautomer_only": 20,
+      "valid": 0.8452751817237798,
+      "tanimoto": 0.6444349929392897,
+      "has_stereo_n": 259,
+      "has_stereo_exact": 0.11196911196911197,
+      "has_stereo_ci95": [
+        0.07722007722007722,
+        0.15057915057915058
+      ],
+      "no_stereo_n": 704,
+      "no_stereo_exact": 0.5071022727272727,
+      "molscribe_exact": 0.4039460020768432,
+      "seconds": 5.887,
+      "ms_per_image": 6.11,
+      "img_per_s": 163.58
+    },
+    "student_A_greedy": {
+      "n": 963,
+      "exact": 0.40290758047767394,
+      "exact_ci95": [
+        0.37175493250259606,
+        0.43406022845275183
+      ],
+      "exact_flat": 0.43613707165109034,
+      "inchikey": 0.4226375908618899,
+      "inchikey_ci95": [
+        0.39145898234683285,
+        0.4537902388369678
+      ],
+      "n_tautomer_only": 19,
+      "valid": 0.8650051921079959,
+      "tanimoto": 0.6541617174817234,
+      "has_stereo_n": 259,
+      "has_stereo_exact": 0.11196911196911197,
+      "has_stereo_ci95": [
+        0.07712355212355212,
+        0.15057915057915058
+      ],
+      "no_stereo_n": 704,
+      "no_stereo_exact": 0.5099431818181818,
+      "molscribe_exact": 0.407061266874351,
+      "seconds": 5.957,
+      "ms_per_image": 6.19,
+      "img_per_s": 161.66
+    }
+  },
+  "acceptance_check": {
+    "locked_max_exact_drop_pp": 5.0,
+    "locked_min_speedup_vs_teacher": 4.0,
+    "measured_exact_drop_vs_teacher_pp": 4.26,
+    "measured_gain_vs_baseline_greedy_pp": 0.21,
+    "measured_speedup_vs_teacher": 11.58,
+    "exact_gap_passed": true,
+    "speedup_passed": true
+  }
+}

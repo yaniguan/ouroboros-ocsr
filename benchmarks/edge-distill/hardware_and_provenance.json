@@ -1,0 +1,25 @@
+{
+  "hostname": "g19",
+  "gpu_name": "NVIDIA L40S",
+  "gpu_vram_bytes": 47667740672,
+  "gpu_vram_gb": 44.39,
+  "gpu_sm_count": 142,
+  "gpu_bf16_supported": true,
+  "l40s_dense_fp16_bf16_tflops": 362.05,
+  "cpu_model": "AMD EPYC 9634 84-Core Processor",
+  "cpu_count_allocated": 8,
+  "python_version": "3.11.18",
+  "torch_version": "2.11.0+cu128",
+  "cuda_version": "12.8",
+  "repo_base_commit": "51456b622f674e45779c15698fa4cd4bf251b0e0",
+  "checkpoints_init": {
+    "finetune-v2-A.pt": {
+      "bytes": 173190376,
+      "sha256": "ac715c5bd54c41ac19844e60bb9e4ecf2583c2c05fb5799d28b72f8d36310606"
+    },
+    "finetune-v2-C.pt": {
+      "bytes": 130162819,
+      "sha256": "288c9e5d38a5169478d237a7e1d4f04988d45cd7ab3e336d2a25ce5f2b00aa5a"
+    }
+  }
+}

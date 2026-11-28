@@ -4,8 +4,9 @@
     verify = make_verifier(ckpt="checkpoints/ouroboros-A.pt", max_batch_size=16)
     rows = verify(["fig1.png", "fig2.png"])  # one dict per input; never drops rows
 
-Also exposes ``lab.grpo_verifier:make_verifier`` as a ``module:function`` factory with
-NVTX ranges (``ocsr_verifier/{preprocess,encode,decode,score}``) for GPU profiling.
+Also exposes ``lab.grpo_verifier:make_verifier`` (batched callable) and
+``lab.grpo_verifier:make_profile_workload`` (``YLM/scripts/profile_gpu.py`` workload factory)
+with NVTX ranges (``ocsr_verifier/{reward_hook,preprocess,encode,decode,score}``).
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import contextlib
 import copy
 import json
 import math
+import os
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
@@ -261,17 +263,69 @@ def make_verifier(
     return verifier.verify_batch
 
 
+def _render_probe_drawings(size: int, count: int) -> tuple[list[Image.Image], list[str]]:
+    """Render deterministic RDKit depictions so GPU/CPU benchmarks decode realistic SMILES."""
+    sample_smiles = [
+        "CC(=O)Oc1ccccc1C(=O)O",
+        "Cn1cnc2c1c(=O)n(C)c(=O)n2C",
+        "CC(C)Cc1ccc([C@@H](C)C(=O)O)cc1",
+        "COc1ccc2cc([C@H](C)C(=O)O)ccc2c1",
+    ]
+    try:
+        from rdkit import Chem
+        from rdkit.Chem import Draw
+
+        imgs: list[Image.Image] = []
+        smiles: list[str] = []
+        for i in range(count):
+            smi = sample_smiles[i % len(sample_smiles)]
+            mol = Chem.MolFromSmiles(smi)
+            imgs.append(Draw.MolToImage(mol, size=(size, size)).convert("L"))
+            smiles.append(smi)
+        return imgs, smiles
+    except Exception:
+        return [Image.new("L", (size, size), 245) for _ in range(count)], [
+            sample_smiles[i % len(sample_smiles)] for i in range(count)
+        ]
+
+
 def benchmark_batch_sizes(
     verifier: OCSRVerifier,
     batch_sizes: Sequence[int] = (1, 4, 8, 16, 32),
     *,
     repeats: int = 2,
+    images: Sequence[str | bytes | bytearray | Path | Image.Image] | None = None,
+    sleeping_rollout_gb: float = 0.0,
+    vram_cap_gb: float | None = None,
 ) -> list[dict]:
-    """Measure img/s and peak CUDA memory across batch sizes on synthetic blank canvases."""
-    blank = Image.new("L", (verifier.image_size, verifier.image_size), 245)
+    """Measure img/s and peak CUDA memory across batch sizes (optionally alongside sleeping LLM)."""
+    if sleeping_rollout_gb < 0:
+        raise ValueError("sleeping_rollout_gb must be >= 0")
+    is_cuda = verifier.device.type == "cuda"
+    if is_cuda and vram_cap_gb is not None:
+        if vram_cap_gb <= 0:
+            raise ValueError("vram_cap_gb must be > 0")
+        total = torch.cuda.get_device_properties(verifier.device).total_memory
+        torch.cuda.set_per_process_memory_fraction(
+            min(1.0, (vram_cap_gb * (1024**3)) / total), verifier.device.index or 0
+        )
+
+    rollout_buf = None
+    sleeping_mb = 0.0
+    if is_cuda and sleeping_rollout_gb > 0:
+        n_elem = int(round(sleeping_rollout_gb * (1024**3) / 2))
+        rollout_buf = torch.zeros(n_elem, dtype=torch.bfloat16, device=verifier.device)
+        sleeping_mb = round(rollout_buf.numel() * rollout_buf.element_size() / (1024 * 1024), 2)
+
+    max_bs = max(batch_sizes) if batch_sizes else 1
+    if images is not None and len(images) > 0:
+        pool = [images[i % len(images)] for i in range(max_bs)]
+    else:
+        pool = [Image.new("L", (verifier.image_size, verifier.image_size), 245)] * max_bs
+
     # Warm up once
-    _ = verifier.verify_batch([blank])
-    if verifier.device.type == "cuda":
+    _ = verifier.verify_batch([pool[0]])
+    if is_cuda:
         torch.cuda.synchronize(verifier.device)
 
     rows: list[dict] = []
@@ -279,34 +333,124 @@ def benchmark_batch_sizes(
     try:
         for bs in batch_sizes:
             verifier.max_batch_size = bs
-            inputs = [blank for _ in range(bs)]
-            if verifier.device.type == "cuda":
+            inputs = pool[:bs]
+            if is_cuda:
                 torch.cuda.reset_peak_memory_stats(verifier.device)
                 torch.cuda.synchronize(verifier.device)
             t0 = time.perf_counter()
             for _ in range(repeats):
                 _ = verifier.verify_batch(inputs)
-            if verifier.device.type == "cuda":
+            if is_cuda:
                 torch.cuda.synchronize(verifier.device)
             elapsed = time.perf_counter() - t0
             total_imgs = bs * repeats
             peak_mb = (
                 round(torch.cuda.max_memory_allocated(verifier.device) / (1024 * 1024), 2)
-                if verifier.device.type == "cuda"
+                if is_cuda
                 else None
             )
-            rows.append(
-                {
-                    "batch_size": bs,
-                    "device": str(verifier.device),
-                    "img_per_s": round(total_imgs / max(elapsed, 1e-9), 2),
-                    "ms_per_image": round(1000.0 * elapsed / max(total_imgs, 1), 2),
-                    "peak_cuda_mb": peak_mb,
-                }
+            reserved_mb = (
+                round(torch.cuda.max_memory_reserved(verifier.device) / (1024 * 1024), 2)
+                if is_cuda
+                else None
             )
+            row = {
+                "batch_size": bs,
+                "device": str(verifier.device),
+                "img_per_s": round(total_imgs / max(elapsed, 1e-9), 2),
+                "ms_per_image": round(1000.0 * elapsed / max(total_imgs, 1), 2),
+                "peak_cuda_mb": peak_mb,
+            }
+            if is_cuda and peak_mb is not None:
+                row["peak_reserved_cuda_mb"] = reserved_mb
+                row["sleeping_rollout_mb"] = sleeping_mb
+                row["verifier_cuda_mb"] = round(max(0.0, peak_mb - sleeping_mb), 2)
+            rows.append(row)
     finally:
         verifier.max_batch_size = prev_max
+        del rollout_buf
     return rows
+
+
+def make_profile_workload(
+    *,
+    torch=torch,
+    device: str | torch.device = "cuda",
+    dtype: str | torch.dtype | None = None,
+    ckpt: str | Path | None = None,
+    batch_size: int | None = None,
+    sleeping_rollout_gb: float | None = None,
+) -> dict:
+    """Factory ``lab.grpo_verifier:make_profile_workload`` for ``YLM/scripts/profile_gpu.py``.
+
+    Accepts ``(torch=, device=, dtype=)`` as passed by ``profile_gpu.load_workload`` and
+    optional environment overrides:
+      - ``OUROBOROS_PROFILE_CKPT``: checkpoint path (falls back to ``DEFAULT_CKPT`` if present,
+        else builds a small baseline probe model so CPU smoke/dry runs work offline).
+      - ``OUROBOROS_PROFILE_BATCH_SIZE``: verifier batch size per step (default: ``16``).
+      - ``OUROBOROS_PROFILE_SLEEPING_GB``: resident BF16 reservation in GiB (default: ``0.0``).
+    """
+    dev = torch.device(device)
+    bs = int(batch_size or os.environ.get("OUROBOROS_PROFILE_BATCH_SIZE", "16"))
+    sleep_gb = (
+        float(sleeping_rollout_gb)
+        if sleeping_rollout_gb is not None
+        else float(os.environ.get("OUROBOROS_PROFILE_SLEEPING_GB", "0.0"))
+    )
+    if dtype in (torch.float16, torch.bfloat16, "fp16", "bf16", "float16"):
+        ver_dtype = "fp16" if dev.type == "cuda" else "fp32"
+    elif dtype in (torch.float32, "fp32", "float32"):
+        ver_dtype = "fp32"
+    else:
+        ver_dtype = "auto"
+
+    rollout_buf = None
+    if dev.type == "cuda" and sleep_gb > 0:
+        n_elem = int(round(sleep_gb * (1024**3) / 2))
+        rollout_buf = torch.zeros(n_elem, dtype=torch.bfloat16, device=dev)
+
+    ckpt_env = ckpt or os.environ.get("OUROBOROS_PROFILE_CKPT")
+    ckpt_path = Path(ckpt_env) if ckpt_env else Path(DEFAULT_CKPT)
+    if ckpt_path.exists():
+        verifier = OCSRVerifier(
+            ckpt=ckpt_path,
+            device=dev,
+            dtype=ver_dtype,
+            max_batch_size=bs,
+            nvtx=True,
+        )
+    else:
+        from ouroboros.ui.backend import _build_small_probe_model
+
+        probe_model, probe_cfg = _build_small_probe_model("baseline", size=64)
+        verifier = OCSRVerifier(
+            model=probe_model,
+            image_size=probe_cfg["data"]["image_size"],
+            device=dev,
+            dtype=ver_dtype,
+            max_batch_size=bs,
+            nvtx=True,
+        )
+
+    imgs, targets = _render_probe_drawings(verifier.image_size, bs)
+    param_bytes = sum(p.numel() * p.element_size() for p in verifier.model.parameters())
+    input_bytes = bs * verifier.image_size * verifier.image_size * (
+        2 if verifier.input_dtype == torch.float16 else 4
+    )
+
+    def step() -> None:
+        _ = rollout_buf  # keep resident sleeping rollout buffer alive across profiled steps
+        with nvtx_range("ocsr_verifier/reward_hook", enabled=verifier.nvtx):
+            out = verifier.reward_batch(imgs, targets)
+        if len(out) != bs:
+            raise RuntimeError(f"verifier dropped rows: expected {bs}, got {len(out)}")
+
+    return {
+        "step": step,
+        "items_per_step": bs,
+        "flops_per_step": None,
+        "bytes_per_step": param_bytes + input_bytes,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -316,17 +460,53 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-batch-size", type=int, default=16)
     ap.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
     ap.add_argument("--benchmark-batches", type=int, nargs="*", default=None)
+    ap.add_argument("--repeats", type=int, default=3)
+    ap.add_argument("--sleeping-rollout-gb", type=float, default=0.0,
+                    help="allocate resident BF16 tensor (GiB) simulating a sleeping rollout LLM")
+    ap.add_argument("--vram-cap-gb", type=float, default=None,
+                    help="enforce per-process CUDA memory cap (GiB)")
+    ap.add_argument("--shards", default=None,
+                    help="optional shard root for real-image benchmark inputs")
+    ap.add_argument("--split", default="val")
+    ap.add_argument("--out", default=None, help="optional JSON output file")
     a = ap.parse_args(argv)
 
     verifier = OCSRVerifier(
         ckpt=a.ckpt, max_batch_size=a.max_batch_size, threshold=a.threshold
     )
     if a.benchmark_batches is not None:
-        sizes = a.benchmark_batches or [1, 4, 8, 16, 32]
-        print(json.dumps(benchmark_batch_sizes(verifier, sizes), indent=2))
+        sizes = a.benchmark_batches or [1, 4, 8, 16, 32, 64]
+        bench_imgs = None
+        if a.shards:
+            from ouroboros.data.loader import ShardDataset
+
+            max_n = max(sizes)
+            with ShardDataset(a.shards, a.split, max_samples=max_n) as ds:
+                bench_imgs = [
+                    ds._read(shard, entry["png"]) for shard, entry in ds.entries[:max_n]
+                ]
+        else:
+            bench_imgs, _ = _render_probe_drawings(verifier.image_size, max(sizes))
+        rows = benchmark_batch_sizes(
+            verifier,
+            sizes,
+            repeats=a.repeats,
+            images=bench_imgs,
+            sleeping_rollout_gb=a.sleeping_rollout_gb,
+            vram_cap_gb=a.vram_cap_gb,
+        )
+        payload = json.dumps(rows, indent=2) + "\n"
+        if a.out:
+            Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+            Path(a.out).write_text(payload, encoding="utf-8")
+        print(payload, end="")
         return 0
     out = verifier.verify_batch(a.images)
-    print(json.dumps(out, indent=2))
+    text = json.dumps(out, indent=2) + "\n"
+    if a.out:
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out).write_text(text, encoding="utf-8")
+    print(text, end="")
     return 0
 
 

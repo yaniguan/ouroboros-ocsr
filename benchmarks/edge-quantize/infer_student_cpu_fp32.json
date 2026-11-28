@@ -1,0 +1,38 @@
+{
+  "name": "student_cpu_fp32",
+  "device": "cpu",
+  "checkpoints": [
+    "edge-student-A.pt"
+  ],
+  "variants": {
+    "beam1": {
+      "samples": 128,
+      "batches": 8,
+      "per_batch": {
+        "encoder": {
+          "mean_ms": 580.0535520829726,
+          "median_ms": 580.2808270091191,
+          "p90_ms": 582.3651540791616
+        },
+        "decode": {
+          "mean_ms": 852.5696363067254,
+          "median_ms": 850.0932519091293,
+          "p90_ms": 1052.0478335907683
+        },
+        "total": {
+          "mean_ms": 1432.623188389698,
+          "median_ms": 1428.0115735018626,
+          "p90_ms": 1633.9296601479873
+        }
+      },
+      "ms_per_image": {
+        "encoder": 36.25334700518579,
+        "decode": 53.28560226917034,
+        "total": 89.53894927435613
+      },
+      "images_per_s": 11.168324043382526,
+      "peak_memory": null
+    }
+  },
+  "decode_includes": "candidate generation, ensemble rescoring and ranking; excludes encoder"
+}

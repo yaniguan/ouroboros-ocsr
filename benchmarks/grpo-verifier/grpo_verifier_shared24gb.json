@@ -1,0 +1,62 @@
+[
+  {
+    "batch_size": 1,
+    "device": "cuda",
+    "img_per_s": 15.34,
+    "ms_per_image": 65.21,
+    "peak_cuda_mb": 14439.23,
+    "peak_reserved_cuda_mb": 14510.0,
+    "sleeping_rollout_mb": 14336.0,
+    "verifier_cuda_mb": 103.23
+  },
+  {
+    "batch_size": 4,
+    "device": "cuda",
+    "img_per_s": 38.31,
+    "ms_per_image": 26.1,
+    "peak_cuda_mb": 14470.45,
+    "peak_reserved_cuda_mb": 14532.0,
+    "sleeping_rollout_mb": 14336.0,
+    "verifier_cuda_mb": 134.45
+  },
+  {
+    "batch_size": 8,
+    "device": "cuda",
+    "img_per_s": 53.32,
+    "ms_per_image": 18.75,
+    "peak_cuda_mb": 14512.08,
+    "peak_reserved_cuda_mb": 14610.0,
+    "sleeping_rollout_mb": 14336.0,
+    "verifier_cuda_mb": 176.08
+  },
+  {
+    "batch_size": 16,
+    "device": "cuda",
+    "img_per_s": 91.18,
+    "ms_per_image": 10.97,
+    "peak_cuda_mb": 14594.58,
+    "peak_reserved_cuda_mb": 14754.0,
+    "sleeping_rollout_mb": 14336.0,
+    "verifier_cuda_mb": 258.58
+  },
+  {
+    "batch_size": 32,
+    "device": "cuda",
+    "img_per_s": 137.86,
+    "ms_per_image": 7.25,
+    "peak_cuda_mb": 14761.08,
+    "peak_reserved_cuda_mb": 15042.0,
+    "sleeping_rollout_mb": 14336.0,
+    "verifier_cuda_mb": 425.08
+  },
+  {
+    "batch_size": 64,
+    "device": "cuda",
+    "img_per_s": 165.99,
+    "ms_per_image": 6.02,
+    "peak_cuda_mb": 15094.08,
+    "peak_reserved_cuda_mb": 15618.0,
+    "sleeping_rollout_mb": 14336.0,
+    "verifier_cuda_mb": 758.08
+  }
+]

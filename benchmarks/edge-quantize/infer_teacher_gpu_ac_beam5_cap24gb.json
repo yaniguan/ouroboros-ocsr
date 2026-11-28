@@ -1,0 +1,90 @@
+{
+  "name": "teacher_gpu_ac_beam5_cap24gb",
+  "device": "cuda",
+  "checkpoints": [
+    "finetune-v2-A.pt",
+    "finetune-v2-C.pt"
+  ],
+  "variants": {
+    "beam1": {
+      "samples": 256,
+      "batches": 8,
+      "per_batch": {
+        "encoder": {
+          "mean_ms": 77.58028118405491,
+          "median_ms": 77.61889300309122,
+          "p90_ms": 77.66809202730656
+        },
+        "decode": {
+          "mean_ms": 458.3061509183608,
+          "median_ms": 448.65589519031346,
+          "p90_ms": 540.7407239545137
+        },
+        "total": {
+          "mean_ms": 535.8864321024157,
+          "median_ms": 526.1353815440089,
+          "p90_ms": 618.3983429567888
+        }
+      },
+      "ms_per_image": {
+        "encoder": 2.424383787001716,
+        "decode": 14.322067216198775,
+        "total": 16.74645100320049
+      },
+      "images_per_s": 59.714144794552915,
+      "peak_memory": {
+        "allocated_bytes": 2761033728,
+        "reserved_bytes": 3124756480
+      },
+      "edge_headroom": {
+        "within_24gb_gpu_cap": true,
+        "within_8gb_orin_nano_cap": true,
+        "allocated_gb": 2.5714,
+        "reserved_gb": 2.9102
+      }
+    },
+    "beam5": {
+      "samples": 256,
+      "batches": 8,
+      "per_batch": {
+        "encoder": {
+          "mean_ms": 79.05212920741178,
+          "median_ms": 79.06490901950747,
+          "p90_ms": 79.32572474237531
+        },
+        "decode": {
+          "mean_ms": 1099.3457414442673,
+          "median_ms": 1082.4896597769111,
+          "p90_ms": 1265.4425365384668
+        },
+        "total": {
+          "mean_ms": 1178.397870651679,
+          "median_ms": 1161.7397960508242,
+          "p90_ms": 1344.2928717005998
+        }
+      },
+      "ms_per_image": {
+        "encoder": 2.470379037731618,
+        "decode": 34.354554420133354,
+        "total": 36.82493345786497
+      },
+      "images_per_s": 27.155514106880826,
+      "peak_memory": {
+        "allocated_bytes": 2761033728,
+        "reserved_bytes": 3124756480
+      },
+      "edge_headroom": {
+        "within_24gb_gpu_cap": true,
+        "within_8gb_orin_nano_cap": true,
+        "allocated_gb": 2.5714,
+        "reserved_gb": 2.9102
+      }
+    }
+  },
+  "decode_includes": "candidate generation, ensemble rescoring and ranking; excludes encoder",
+  "hardware": {
+    "device_name": "NVIDIA L40S",
+    "total_vram_gb": 44.39,
+    "vram_cap_gb": 24.0
+  }
+}

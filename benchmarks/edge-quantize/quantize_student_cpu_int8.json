@@ -1,0 +1,45 @@
+{
+  "checkpoint": "edge-student-A.pt",
+  "split": "val",
+  "n": 963,
+  "device": "cpu",
+  "method": "int8-dynamic",
+  "fp32": {
+    "exact": 0.40290758047767394,
+    "exact_flat": 0.43613707165109034,
+    "inchikey": 0.4226375908618899,
+    "valid": 0.8639667705088265,
+    "tanimoto": 0.653945475552803,
+    "has_stereo_n": 259,
+    "has_stereo_exact": 0.11196911196911197,
+    "no_stereo_n": 704,
+    "no_stereo_exact": 0.5099431818181818,
+    "seconds": 61.195,
+    "ms_per_image": 63.55,
+    "img_per_s": 15.74
+  },
+  "quantized": {
+    "exact": 0.4039460020768432,
+    "exact_flat": 0.43613707165109034,
+    "inchikey": 0.4226375908618899,
+    "valid": 0.8650051921079959,
+    "tanimoto": 0.6542788789013694,
+    "has_stereo_n": 259,
+    "has_stereo_exact": 0.11583011583011583,
+    "no_stereo_n": 704,
+    "no_stereo_exact": 0.5099431818181818,
+    "seconds": 42.707,
+    "ms_per_image": 44.35,
+    "img_per_s": 22.55
+  },
+  "exact_drop": -0.001038,
+  "has_stereo_exact_drop": -0.003861,
+  "raw_smiles_agreement": 0.899273,
+  "canonical_smiles_agreement": 0.933541,
+  "speedup": 1.433,
+  "artifact": {
+    "filename": "edge-student-A-int8.pt",
+    "bytes": 173908019,
+    "sha256": "75dc26549196efac7ffa73328149cfdae3242f492078d7acd381ffab6fa83bef"
+  }
+}

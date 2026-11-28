@@ -1,0 +1,45 @@
+{
+  "checkpoint": "edge-student-A.pt",
+  "split": "val",
+  "n": 963,
+  "device": "cuda",
+  "method": "fp16",
+  "fp32": {
+    "exact": 0.40290758047767394,
+    "exact_flat": 0.43613707165109034,
+    "inchikey": 0.4226375908618899,
+    "valid": 0.8650051921079959,
+    "tanimoto": 0.6541617174817234,
+    "has_stereo_n": 259,
+    "has_stereo_exact": 0.11196911196911197,
+    "no_stereo_n": 704,
+    "no_stereo_exact": 0.5099431818181818,
+    "seconds": 6.103,
+    "ms_per_image": 6.34,
+    "img_per_s": 157.8
+  },
+  "quantized": {
+    "exact": 0.40290758047767394,
+    "exact_flat": 0.43613707165109034,
+    "inchikey": 0.4226375908618899,
+    "valid": 0.8639667705088265,
+    "tanimoto": 0.6540270255225668,
+    "has_stereo_n": 259,
+    "has_stereo_exact": 0.11196911196911197,
+    "no_stereo_n": 704,
+    "no_stereo_exact": 0.5099431818181818,
+    "seconds": 5.918,
+    "ms_per_image": 6.15,
+    "img_per_s": 162.72
+  },
+  "exact_drop": 0.0,
+  "has_stereo_exact_drop": 0.0,
+  "raw_smiles_agreement": 0.995846,
+  "canonical_smiles_agreement": 0.996885,
+  "speedup": 1.031,
+  "artifact": {
+    "filename": "edge-student-A-fp16.pt",
+    "bytes": 87004531,
+    "sha256": "50e8ba189fe9d802a9317296ee639c9fe589105c6f3260746fd78fd673423853"
+  }
+}

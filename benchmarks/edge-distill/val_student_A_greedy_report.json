@@ -1,0 +1,295 @@
+{
+ "input": "runs/ocsr-edge-v0/val_student_A_greedy.csv",
+ "columns": {
+  "id": "id",
+  "gold": "gold",
+  "pred": "pred",
+  "subset": "subset",
+  "kind": null
+ },
+ "where": [],
+ "unlabeled": {
+  "n": 0,
+  "ids": []
+ },
+ "protocol": "both",
+ "molscribe_groups": [
+  {
+   "subset": "ALL",
+   "kind": null,
+   "n": 963,
+   "exact": 0.407061266874351,
+   "exact_ci95": [
+    0.37692107995846313,
+    0.43821391484942884
+   ],
+   "exact_flat": 0.4392523364485981,
+   "valid": 0.8650051921079959,
+   "tanimoto": 0.6541617174817235
+  },
+  {
+   "subset": "PMC",
+   "kind": null,
+   "n": 963,
+   "exact": 0.407061266874351,
+   "exact_ci95": [
+    0.37692107995846313,
+    0.43821391484942884
+   ],
+   "exact_flat": 0.4392523364485981,
+   "valid": 0.8650051921079959,
+   "tanimoto": 0.6541617174817235
+  },
+  {
+   "subset": "has_stereo",
+   "kind": null,
+   "n": 259,
+   "exact": 0.12355212355212356,
+   "exact_ci95": [
+    0.08494208494208494,
+    0.16602316602316602
+   ],
+   "exact_flat": 0.2277992277992278,
+   "valid": 0.8378378378378378,
+   "tanimoto": 0.5427443255441969
+  },
+  {
+   "subset": "no_stereo",
+   "kind": null,
+   "n": 704,
+   "exact": 0.5113636363636364,
+   "exact_ci95": [
+    0.4758522727272727,
+    0.5454545454545454
+   ],
+   "exact_flat": 0.5170454545454546,
+   "valid": 0.875,
+   "tanimoto": 0.695151922754194
+  }
+ ],
+ "n_rows": 963,
+ "n_scored": 963,
+ "gold_invalid": {
+  "n": 0,
+  "ids": []
+ },
+ "tautomer_only": {
+  "n": 19,
+  "ids": [
+   "PMC12576888_d5ra07095c-f4_5_validation-00000-of-00001_67",
+   "PMC13448966_d6ra04966d-u2_9_validation-00000-of-00001_1106",
+   "PMC12576888_d5ra07095c-f4_2_validation-00000-of-00001_64",
+   "PMC12576888_d5ra07095c-f4_0_validation-00000-of-00001_63",
+   "PMC12576888_d5ra07095c-f5_6_validation-00000-of-00001_76",
+   "PMC12576888_d5ra07095c-f5_0_validation-00000-of-00001_71",
+   "PMC13026987_ijms-27-02725-g003_3_validation-00000-of-00001_318",
+   "PMC12576888_d5ra07095c-f7_0_validation-00000-of-00001_85",
+   "PMC12576888_d5ra07095c-f5_2_validation-00000-of-00001_72",
+   "PMC12576888_d5ra07095c-f6_0_validation-00000-of-00001_79",
+   "PMC13213577_d6ra01165a-f2_0_validation-00000-of-00001_888",
+   "PMC12576888_d5ra07095c-f5_7_validation-00000-of-00001_77",
+   "PMC12576888_d5ra07095c-f4_6_validation-00000-of-00001_68",
+   "PMC13448966_d6ra04966d-u3_1_validation-00000-of-00001_1107",
+   "PMC13448966_d6ra04966d-u2_2_validation-00000-of-00001_1099",
+   "PMC13448966_d6ra04966d-s2_0_validation-00000-of-00001_1091",
+   "PMC12576888_d5ra07095c-f4_4_validation-00000-of-00001_66",
+   "PMC13448966_d6ra04966d-u2_15_validation-00000-of-00001_1098",
+   "PMC13448966_d6ra04966d-u2_11_validation-00000-of-00001_1094"
+  ]
+ },
+ "groups": [
+  {
+   "subset": "ALL",
+   "kind": null,
+   "n": 963,
+   "exact": 0.40290758047767394,
+   "exact_flat": 0.43613707165109034,
+   "inchikey": 0.4226375908618899,
+   "tanimoto": 0.6541617174817234,
+   "tanimoto_1": 0.4485981308411215,
+   "valid": 0.8650051921079959,
+   "invalid_rate": 0.13499480789200413,
+   "n_stereo_elements": 750,
+   "stereo_elem_acc_strict": 0.10533333333333333,
+   "stereo_elem_acc_given_flat": 0.6929824561403509,
+   "n_with_stereo": 259,
+   "exact_on_stereo_subset": 0.11196911196911197,
+   "exact_ci95": [
+    0.37175493250259606,
+    0.43406022845275183
+   ],
+   "inchikey_ci95": [
+    0.39145898234683285,
+    0.4537902388369678
+   ],
+   "n_tautomer_only": 19,
+   "tautomer_only_ids": [
+    "PMC12576888_d5ra07095c-f4_5_validation-00000-of-00001_67",
+    "PMC13448966_d6ra04966d-u2_9_validation-00000-of-00001_1106",
+    "PMC12576888_d5ra07095c-f4_2_validation-00000-of-00001_64",
+    "PMC12576888_d5ra07095c-f4_0_validation-00000-of-00001_63",
+    "PMC12576888_d5ra07095c-f5_6_validation-00000-of-00001_76",
+    "PMC12576888_d5ra07095c-f5_0_validation-00000-of-00001_71",
+    "PMC13026987_ijms-27-02725-g003_3_validation-00000-of-00001_318",
+    "PMC12576888_d5ra07095c-f7_0_validation-00000-of-00001_85",
+    "PMC12576888_d5ra07095c-f5_2_validation-00000-of-00001_72",
+    "PMC12576888_d5ra07095c-f6_0_validation-00000-of-00001_79",
+    "PMC13213577_d6ra01165a-f2_0_validation-00000-of-00001_888",
+    "PMC12576888_d5ra07095c-f5_7_validation-00000-of-00001_77",
+    "PMC12576888_d5ra07095c-f4_6_validation-00000-of-00001_68",
+    "PMC13448966_d6ra04966d-u3_1_validation-00000-of-00001_1107",
+    "PMC13448966_d6ra04966d-u2_2_validation-00000-of-00001_1099",
+    "PMC13448966_d6ra04966d-s2_0_validation-00000-of-00001_1091",
+    "PMC12576888_d5ra07095c-f4_4_validation-00000-of-00001_66",
+    "PMC13448966_d6ra04966d-u2_15_validation-00000-of-00001_1098",
+    "PMC13448966_d6ra04966d-u2_11_validation-00000-of-00001_1094"
+   ],
+   "n_rows": 963,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "PMC",
+   "kind": null,
+   "n": 963,
+   "exact": 0.40290758047767394,
+   "exact_flat": 0.43613707165109034,
+   "inchikey": 0.4226375908618899,
+   "tanimoto": 0.6541617174817234,
+   "tanimoto_1": 0.4485981308411215,
+   "valid": 0.8650051921079959,
+   "invalid_rate": 0.13499480789200413,
+   "n_stereo_elements": 750,
+   "stereo_elem_acc_strict": 0.10533333333333333,
+   "stereo_elem_acc_given_flat": 0.6929824561403509,
+   "n_with_stereo": 259,
+   "exact_on_stereo_subset": 0.11196911196911197,
+   "exact_ci95": [
+    0.37175493250259606,
+    0.43406022845275183
+   ],
+   "inchikey_ci95": [
+    0.39145898234683285,
+    0.4537902388369678
+   ],
+   "n_tautomer_only": 19,
+   "tautomer_only_ids": [
+    "PMC12576888_d5ra07095c-f4_5_validation-00000-of-00001_67",
+    "PMC13448966_d6ra04966d-u2_9_validation-00000-of-00001_1106",
+    "PMC12576888_d5ra07095c-f4_2_validation-00000-of-00001_64",
+    "PMC12576888_d5ra07095c-f4_0_validation-00000-of-00001_63",
+    "PMC12576888_d5ra07095c-f5_6_validation-00000-of-00001_76",
+    "PMC12576888_d5ra07095c-f5_0_validation-00000-of-00001_71",
+    "PMC13026987_ijms-27-02725-g003_3_validation-00000-of-00001_318",
+    "PMC12576888_d5ra07095c-f7_0_validation-00000-of-00001_85",
+    "PMC12576888_d5ra07095c-f5_2_validation-00000-of-00001_72",
+    "PMC12576888_d5ra07095c-f6_0_validation-00000-of-00001_79",
+    "PMC13213577_d6ra01165a-f2_0_validation-00000-of-00001_888",
+    "PMC12576888_d5ra07095c-f5_7_validation-00000-of-00001_77",
+    "PMC12576888_d5ra07095c-f4_6_validation-00000-of-00001_68",
+    "PMC13448966_d6ra04966d-u3_1_validation-00000-of-00001_1107",
+    "PMC13448966_d6ra04966d-u2_2_validation-00000-of-00001_1099",
+    "PMC13448966_d6ra04966d-s2_0_validation-00000-of-00001_1091",
+    "PMC12576888_d5ra07095c-f4_4_validation-00000-of-00001_66",
+    "PMC13448966_d6ra04966d-u2_15_validation-00000-of-00001_1098",
+    "PMC13448966_d6ra04966d-u2_11_validation-00000-of-00001_1094"
+   ],
+   "n_rows": 963,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "has_stereo",
+   "kind": null,
+   "n": 259,
+   "exact": 0.11196911196911197,
+   "exact_flat": 0.2277992277992278,
+   "inchikey": 0.11969111969111969,
+   "tanimoto": 0.5427443255441969,
+   "tanimoto_1": 0.23938223938223938,
+   "valid": 0.8378378378378378,
+   "invalid_rate": 0.16216216216216217,
+   "n_stereo_elements": 750,
+   "stereo_elem_acc_strict": 0.10533333333333333,
+   "stereo_elem_acc_given_flat": 0.6929824561403509,
+   "n_with_stereo": 259,
+   "exact_on_stereo_subset": 0.11196911196911197,
+   "exact_ci95": [
+    0.07712355212355212,
+    0.15057915057915058
+   ],
+   "inchikey_ci95": [
+    0.08108108108108109,
+    0.1583976833976833
+   ],
+   "n_tautomer_only": 2,
+   "tautomer_only_ids": [
+    "PMC13213577_d6ra01165a-f2_0_validation-00000-of-00001_888",
+    "PMC13448966_d6ra04966d-u2_15_validation-00000-of-00001_1098"
+   ],
+   "n_rows": 259,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "no_stereo",
+   "kind": null,
+   "n": 704,
+   "exact": 0.5099431818181818,
+   "exact_flat": 0.5127840909090909,
+   "inchikey": 0.5340909090909091,
+   "tanimoto": 0.695151922754194,
+   "tanimoto_1": 0.5255681818181818,
+   "valid": 0.875,
+   "invalid_rate": 0.125,
+   "n_stereo_elements": 0,
+   "stereo_elem_acc_strict": NaN,
+   "stereo_elem_acc_given_flat": NaN,
+   "n_with_stereo": 0,
+   "exact_on_stereo_subset": NaN,
+   "exact_ci95": [
+    0.4744318181818182,
+    0.5440340909090909
+   ],
+   "inchikey_ci95": [
+    0.4985440340909091,
+    0.569637784090909
+   ],
+   "n_tautomer_only": 17,
+   "tautomer_only_ids": [
+    "PMC12576888_d5ra07095c-f4_5_validation-00000-of-00001_67",
+    "PMC13448966_d6ra04966d-u2_9_validation-00000-of-00001_1106",
+    "PMC12576888_d5ra07095c-f4_2_validation-00000-of-00001_64",
+    "PMC12576888_d5ra07095c-f4_0_validation-00000-of-00001_63",
+    "PMC12576888_d5ra07095c-f5_6_validation-00000-of-00001_76",
+    "PMC12576888_d5ra07095c-f5_0_validation-00000-of-00001_71",
+    "PMC13026987_ijms-27-02725-g003_3_validation-00000-of-00001_318",
+    "PMC12576888_d5ra07095c-f7_0_validation-00000-of-00001_85",
+    "PMC12576888_d5ra07095c-f5_2_validation-00000-of-00001_72",
+    "PMC12576888_d5ra07095c-f6_0_validation-00000-of-00001_79",
+    "PMC12576888_d5ra07095c-f5_7_validation-00000-of-00001_77",
+    "PMC12576888_d5ra07095c-f4_6_validation-00000-of-00001_68",
+    "PMC13448966_d6ra04966d-u3_1_validation-00000-of-00001_1107",
+    "PMC13448966_d6ra04966d-u2_2_validation-00000-of-00001_1099",
+    "PMC13448966_d6ra04966d-s2_0_validation-00000-of-00001_1091",
+    "PMC12576888_d5ra07095c-f4_4_validation-00000-of-00001_66",
+    "PMC13448966_d6ra04966d-u2_11_validation-00000-of-00001_1094"
+   ],
+   "n_rows": 704,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  }
+ ],
+ "metrics": {
+  "exact": "canonical SMILES equal after standardization, full stereochemistry",
+  "exact_flat": "canonical SMILES equal with all stereo removed (stereo-agnostic)",
+  "inchikey": "standard InChIKeys equal (stereo layers kept; tautomers may match)",
+  "valid": "prediction parses and standardizes in RDKit (blank = invalid)",
+  "tanimoto": "mean Morgan r=2 2048-bit Tanimoto, chirality ignored, 0 for invalid",
+  "tanimoto_1": "fraction with Tanimoto 1.0 (an enantiomer or stereo error still counts)"
+ },
+ "n_boot": 1000,
+ "pooled_across_kinds": false,
+ "parity_verified": false,
+ "footnote": "Scoring parity with arXiv:2608.09100 is unverified."
+}

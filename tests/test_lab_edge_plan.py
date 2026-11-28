@@ -53,6 +53,8 @@ def test_test_sets_are_refused(cfg, key, split):
     (("pseudo_labels", "min_margin"), -1, "min_margin"),
     (("quantize", "method"), "int2", "quantize.method"),
     (("target", "device"), "toaster", "target.device"),
+    (("acceptance", "max_exact_drop_pp"), -0.5, "acceptance.max_exact_drop_pp"),
+    (("acceptance", "min_speedup_vs_teacher"), 0, "acceptance.min_speedup_vs_teacher"),
 ])
 def test_bad_values_are_refused(cfg, path, value, msg):
     bad = copy.deepcopy(cfg)

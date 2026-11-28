@@ -1,0 +1,44 @@
+{
+  "batch_1": {
+    "batch_size": 1,
+    "preprocess_ms": 1.55,
+    "encode_ms": 2.01,
+    "decode_ms": 35.92,
+    "score_ms": 1.86,
+    "total_ms": 41.34,
+    "share_pct": {
+      "preprocess": 3.8,
+      "encode": 4.9,
+      "decode": 86.9,
+      "score": 4.5
+    }
+  },
+  "batch_16": {
+    "batch_size": 16,
+    "preprocess_ms": 19.33,
+    "encode_ms": 3.05,
+    "decode_ms": 50.02,
+    "score_ms": 1.85,
+    "total_ms": 74.25,
+    "share_pct": {
+      "preprocess": 26.0,
+      "encode": 4.1,
+      "decode": 67.4,
+      "score": 2.5
+    }
+  },
+  "batch_64": {
+    "batch_size": 64,
+    "preprocess_ms": 77.37,
+    "encode_ms": 13.85,
+    "decode_ms": 51.76,
+    "score_ms": 1.82,
+    "total_ms": 144.8,
+    "share_pct": {
+      "preprocess": 53.4,
+      "encode": 9.6,
+      "decode": 35.7,
+      "score": 1.3
+    }
+  }
+}

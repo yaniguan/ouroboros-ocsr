@@ -1,0 +1,25 @@
+{
+  "total_decoded": 2400,
+  "status_counts": {
+    "rejected": 2023,
+    "ok": 277,
+    "invalid": 38,
+    "review": 62
+  },
+  "status_ok_by_source": {
+    "CLEF": 52,
+    "ChemDraw": 127,
+    "USPTO-10K": 98
+  },
+  "manifest_rows_kept": 277,
+  "ingest_stats": {
+    "manifest": "runs/ocsr-edge-v0/pseudo/manifest.csv",
+    "n_rows": 277,
+    "written": {
+      "train": 277
+    },
+    "n_failures": 0,
+    "failure_reasons": {},
+    "label_parse_rate": 1.0
+  }
+}

@@ -1,0 +1,18 @@
+{
+ "config": "runs/ocsr-edge-v0/student_cfg/finetune.yaml",
+ "vocab": "runs/ocsr-edge-v0/student_cfg/vocab.json",
+ "vocab_size": 331,
+ "vocab_base": 308,
+ "vocab_added_labels": 23,
+ "vocab_added_observed": 0,
+ "added_tokens": [],
+ "n_synthetic_labels_scanned": 25199,
+ "n_real_train_labels_scanned": 17774,
+ "n_real_val_available": 963,
+ "validation_samples": 963,
+ "amp": "bf16",
+ "lr": 5e-06,
+ "steps": 3000,
+ "batch_size": 32,
+ "real_fraction": 0.75
+}

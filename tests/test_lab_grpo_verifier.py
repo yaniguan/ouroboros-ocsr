@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 
+import torch
 from PIL import Image
 
 from lab import grpo_verifier as gv
@@ -79,3 +80,45 @@ def test_reward_batch_and_benchmark_helper():
     bench = gv.benchmark_batch_sizes(v2, batch_sizes=[1, 2], repeats=1)
     assert [b["batch_size"] for b in bench] == [1, 2]
     assert all(b["img_per_s"] > 0 for b in bench)
+
+
+def test_make_profile_workload_matches_ylm_profile_gpu_contract(monkeypatch, tmp_path):
+    import sys
+
+    import ouroboros.grpo_verifier as ogv
+
+    monkeypatch.setitem(sys.modules, "escnn", None)
+    monkeypatch.setenv("OUROBOROS_PROFILE_CKPT", str(tmp_path / "nonexistent.pt"))
+    monkeypatch.setenv("OUROBOROS_PROFILE_BATCH_SIZE", "3")
+    wl = ogv.make_profile_workload(torch=torch, device=torch.device("cpu"), dtype=torch.float32)
+    assert wl["items_per_step"] == 3
+    assert wl["bytes_per_step"] > 0
+    wl["step"]()
+
+
+def test_committed_edge_and_grpo_benchmark_receipts():
+    import json
+    from pathlib import Path
+
+    repo = Path(__file__).resolve().parents[1]
+    distill = json.loads(
+        (repo / "benchmarks/edge-distill/pmc_val_distill_comparison.json").read_text("utf-8")
+    )
+    assert distill["n"] == 963
+    assert distill["acceptance_check"]["exact_gap_passed"] is True
+    assert distill["acceptance_check"]["speedup_passed"] is True
+
+    q_int8 = json.loads(
+        (repo / "benchmarks/edge-quantize/quantize_student_cpu_int8.json").read_text("utf-8")
+    )
+    q_fp16 = json.loads(
+        (repo / "benchmarks/edge-quantize/quantize_student_gpu_fp16.json").read_text("utf-8")
+    )
+    assert q_int8["n"] == 963 and q_fp16["n"] == 963
+    assert q_fp16["exact_drop"] == 0.0
+
+    shared = json.loads(
+        (repo / "benchmarks/grpo-verifier/grpo_verifier_shared24gb.json").read_text("utf-8")
+    )
+    assert [r["batch_size"] for r in shared] == [1, 4, 8, 16, 32, 64]
+    assert all(r["img_per_s"] > 0 and r["verifier_cuda_mb"] < 1024 for r in shared)

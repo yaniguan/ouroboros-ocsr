@@ -1,0 +1,22 @@
+{
+  "upstream_repo": "Keylab/OCSR-Benchmarks",
+  "upstream_revision": "2fdcdc59067acb36d84ddc82c1ace24c91d5ad71",
+  "parquet_sha256": {
+    "CLEF": "db63c498060420d7f84d1c6aa5f4383b0d55252f3321798d80979e8a06f2f5a4",
+    "ChemDraw": "d37d9733b7f3a972610b23db2f68b6702c1a558a20555b6c439c5cd0d2f6a0bf",
+    "USPTO-10K": "b6d0a62bb2efe02bcd90d4740a83a77d98ffe680858290d420eaee42956d7e67"
+  },
+  "seed": 20261128,
+  "total_unlabeled_figures": 2400,
+  "counts_by_source": {
+    "CLEF": 800,
+    "ChemDraw": 800,
+    "USPTO-10K": 800
+  },
+  "upstream_eval_key14_excluded": {
+    "CLEF": 0,
+    "ChemDraw": 34,
+    "USPTO-10K": 1
+  },
+  "note": "All upstream SMILES stripped on shard creation; decoded purely with predict_real.py --unlabeled."
+}
