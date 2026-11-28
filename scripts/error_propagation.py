@@ -22,7 +22,7 @@ import json
 import math
 import time
 from collections import defaultdict
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +37,13 @@ from ouroboros.geometry.conformers import (
 )
 from ouroboros.geometry.propagation import CATEGORIES, categorize, same_formula
 from ouroboros.provenance import JsonCache, file_sha256, implementation_identity
+
+
+def _pkg_version(name: str) -> str | None:
+    try:
+        return version(name)
+    except PackageNotFoundError:
+        return None
 
 
 def load_pairs(a) -> list[dict]:
@@ -99,7 +106,9 @@ def main(argv=None) -> None:
         "steps": 500,
         "dtype": "float64",
         "device": str(calc.device),
-        "versions": {name: version(name) for name in ("mace-torch", "rdkit", "ase", "torch")},
+        "versions": {
+            name: _pkg_version(name) for name in ("mace-torch", "rdkit", "ase", "torch")
+        },
         "code": implementation_identity(Path(__file__).resolve().parents[1] / "ouroboros"),
         "script": file_sha256(__file__),
     }

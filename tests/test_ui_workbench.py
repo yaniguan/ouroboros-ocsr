@@ -106,6 +106,7 @@ def test_3d_compliance_unlabeled_stereo_warns_and_shorthand_expands():
 
 
 def test_2d_rotation_and_mirror_checks(engine):
+    pytest.importorskip("escnn")
     c8 = engine.run_2d_equivariance(
         {
             "mode": "arch",

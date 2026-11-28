@@ -123,12 +123,20 @@ def test_committed_operating_modes_and_rotated_real_receipts():
     assert rot_file.is_file()
     rot = json.loads(rot_file.read_text(encoding="utf-8"))
     assert rot["n_images"] == 100
-    assert set(rot["arms"]) == {"A", "B", "C_pure"}
-    # On rotated 90/180/270 real UOB figures, C_pure (zero rotated training images) strongly beats A
+    assert {"A", "B", "C_pure"} <= set(rot["arms"])
+    # On rotated 90/180/270 real UOB figures, C_pure (zero rotated training images) strongly beats
+    # single-view A, while on off-grid 45-degree angles C_pure also strongly beats A_rot4.
     assert (
         rot["arms"]["C_pure"]["rotated_90_180_270_mean_exact"]
         > rot["arms"]["A"]["rotated_90_180_270_mean_exact"] + 0.15
     )
+    if "A_rot4" in rot["arms"]:
+        assert len(rot["arms"]["A_rot4"]["by_angle"]) == 8
+        assert (
+            rot["arms"]["C_pure"]["off_grid_45_step_mean_exact"]
+            > rot["arms"]["A_rot4"]["off_grid_45_step_mean_exact"] + 0.20
+        )
+        assert rot["arms"]["A_rot4"]["ms_per_image"] > 2.5 * rot["arms"]["A"]["ms_per_image"]
 
 
 def test_browser_lab_uses_dimensionless_strain_units_on_heuristic_custom_smiles():

@@ -142,6 +142,29 @@ class OCSRModel(nn.Module):
         return [self.tokenizer.decode(row.tolist()) for row in out]
 
     @torch.no_grad()
+    def generate_with_logprob(
+        self,
+        images: torch.Tensor,
+        max_len: int | None = None,
+        length_penalty: float = 1.0,
+    ) -> list[tuple[str, float, float]]:
+        """Greedy decode returning ``(smiles, sum_logprob, norm_logprob)`` per image."""
+        enc = self.encoder(images)
+        ids, sum_lp, n_tok = self.decoder.greedy(
+            enc.tokens,
+            self.tokenizer.bos_id,
+            self.tokenizer.eos_id,
+            max_len=max_len,
+            padding_mask=enc.padding_mask,
+            return_logprob=True,
+        )
+        out: list[tuple[str, float, float]] = []
+        for row, lp, length in zip(ids.tolist(), sum_lp.tolist(), n_tok.tolist(), strict=True):
+            norm_lp = float(lp) / (max(int(length), 1) ** length_penalty)
+            out.append((self.tokenizer.decode(row), float(lp), norm_lp))
+        return out
+
+    @torch.no_grad()
     def generate_nbest(
         self, images: torch.Tensor, beam_size: int = 5, max_len: int | None = None
     ) -> list[list[tuple[str, float]]]:

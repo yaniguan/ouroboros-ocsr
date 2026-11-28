@@ -88,7 +88,9 @@ def test_real_style_deterministic_and_morphology():
     assert set(np.unique(x)) <= {0, 255}
     for sign in (-1, 1):
         z = scan_augment(image, np.random.default_rng(1), affine=0, scan_noise=0, morphology=sign)
-        assert (255 - np.asarray(z)).sum() * sign > (255 - a).sum() * sign
+        ink_z = int((255 - np.asarray(z, dtype=np.int64)).sum())
+        ink_a = int((255 - a.astype(np.int64)).sum())
+        assert ink_z * sign > ink_a * sign
     with pytest.raises(ValueError):
         scan_augment(image, np.random.default_rng(), affine=1)
 

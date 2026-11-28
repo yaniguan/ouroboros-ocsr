@@ -36,3 +36,40 @@ jobs:
         run: ruff check .
       - name: pytest (CPU; GPU-only tests skip themselves)
         run: pytest -q
+
+  pytest-pure-wheels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CUDA_VISIBLE_DEVICES: ""
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-inference.txt
+      - name: Install pure-wheels inference deps only (no escnn, no Fortran)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-inference.txt pytest
+          pip install --no-deps -e .
+          python -c "import importlib.util; assert importlib.util.find_spec('escnn') is None"
+      - name: Cache release weights
+        uses: actions/cache@v4
+        with:
+          path: checkpoints
+          key: ouroboros-weights-${{ hashFiles('ouroboros/weights.json') }}
+      - name: Fetch SHA256-verified release weights (A and C-pure)
+        run: |
+          python -m ouroboros.weights fetch --arm C --pure-torch
+          python -m ouroboros.weights fetch --arm A
+      - name: Verify live release-weight tests pass (not skipped)
+        run: |
+          pytest -v -rs --junitxml=/tmp/release-tests.xml \
+            tests/test_infer.py::test_release_checkpoint_reads_a_clean_drawing_quickly \
+            tests/test_zero_fortran_release.py::test_exported_pure_c_checkpoint_if_present_locally
+          python -c "import xml.etree.ElementTree as ET; s=ET.parse('/tmp/release-tests.xml').getroot().find('testsuite') or ET.parse('/tmp/release-tests.xml').getroot(); assert int(s.attrib['tests'])==2 and int(s.attrib['skipped'])==0 and int(s.attrib['failures'])==0 and int(s.attrib['errors'])==0, s.attrib"
+      - name: pytest (zero-Fortran pure-wheels suite; escnn/optional tests skip cleanly)
+        run: pytest -q -rs

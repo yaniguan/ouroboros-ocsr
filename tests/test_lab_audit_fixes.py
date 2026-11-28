@@ -30,6 +30,7 @@ def _png_bytes(w: int = 48, h: int = 48, fill: int = 240) -> bytes:
 
 @pytest.mark.parametrize("method", ["none", "int8-dynamic", "fp16"])
 def test_steerable_quantize_saved_checkpoint_reloads_cleanly(tmp_path, method):
+    pytest.importorskip("escnn")
     model, cfg = _build_small_probe_model("steerable", size=32, order=4)
     src_ckpt = tmp_path / "steerable-src.pt"
     torch.save(

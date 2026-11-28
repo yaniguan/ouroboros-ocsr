@@ -2,9 +2,12 @@
 
 import pytest
 import torch
-from escnn import nn as enn
 
-from ouroboros.encoder.steerable import SteerableConfig, SteerableEncoder
+pytest.importorskip("escnn")
+
+from escnn import nn as enn  # noqa: E402
+
+from ouroboros.encoder.steerable import SteerableConfig, SteerableEncoder  # noqa: E402
 
 TOL = 1e-4
 

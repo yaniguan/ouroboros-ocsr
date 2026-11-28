@@ -1,8 +1,11 @@
 """Arm E: learned canonicalization — C4 invariance of the whole encoder (Phase 5, optional)."""
 
+import pytest
 import torch
 
-from ouroboros.encoder.canonicalize import CanonConfig, CanonicalizedEncoder
+pytest.importorskip("escnn")
+
+from ouroboros.encoder.canonicalize import CanonConfig, CanonicalizedEncoder  # noqa: E402
 
 TOL = 1e-4
 

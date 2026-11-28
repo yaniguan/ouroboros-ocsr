@@ -28,7 +28,7 @@ from collections import Counter
 from collections.abc import Iterable
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -41,6 +41,13 @@ from ouroboros.data.stereo import assign_random_stereo, has_stereo, potential_st
 from ouroboros.provenance import atomic_json, file_sha256, json_sha256
 
 SPLITS = ("train", "val", "test")
+
+
+def _pkg_version(name: str) -> str | None:
+    try:
+        return version(name)
+    except PackageNotFoundError:
+        return None
 
 
 def _hash01(s: str, salt: str = "") -> float:
@@ -400,7 +407,9 @@ def render_shards(
                 inspect.getsource(_add),
             ]
         ),
-        "versions": {name: version(name) for name in ("rdkit", "pillow", "numpy", "matplotlib")},
+        "versions": {
+            name: _pkg_version(name) for name in ("rdkit", "pillow", "numpy", "matplotlib")
+        },
     }
     metadata = out_dir / f"{split}.generation.json"
     existing = set(out_dir.glob(f"{split}-*.tar"))

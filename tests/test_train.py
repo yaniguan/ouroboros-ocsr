@@ -112,6 +112,7 @@ def test_lr_schedule():
 
 def test_steerable_resume_and_eval_mode_checkpoints(tiny_dataset, vocab, tmp_path):
     """escnn caches filters only in eval mode; checkpoints from either mode must load."""
+    pytest.importorskip("escnn")
     from ouroboros.model import build_model, load_model_state
 
     root, _ = tiny_dataset

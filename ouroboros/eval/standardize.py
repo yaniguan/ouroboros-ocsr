@@ -19,8 +19,12 @@ Empty / zero-atom output counts as invalid                             UNVERIFIE
 No tautomer canonicalization                                           UNVERIFIED (our choice)
 ====================================================================  ==========================
 
-Per-sample parity with the paper's scoring code is pending. Until it is
-established every results table must carry the footnote in ``PARITY_FOOTNOTE``.
+Per-sample parity with ``arXiv:2608.09100``'s unreleased scoring script remains unverified, so
+``PARITY_VERIFIED`` stays ``False`` for ``arXiv:2608.09100`` tables and carries ``PARITY_FOOTNOTE``.
+By contrast, per-sample parity against MolScribe's public ``SmilesEvaluator`` (``arXiv:2205.14311``,
+``thomas0809/MolScribe``) has been verified directly in ``ouroboros.eval.molscribe_parity``
+(``300/300 = 100.0%`` on ``frozen-test-v2``, ``290/298 = 97.3%`` on MolScribe ``subset100`` with
+every rule difference documented in ``benchmarks/external-molscribe/parity_audit.json``).
 """
 
 from __future__ import annotations

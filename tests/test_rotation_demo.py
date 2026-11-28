@@ -67,6 +67,7 @@ def test_rotation_action_and_off_group(lab):
 
 
 def test_interpolated_group_angle():
+    pytest.importorskip("escnn")
     result = RotationLab.random(8).evaluate(angle=45)
     assert result["on_group"] and not result["on_grid"]
     assert result["feature_error"] is not None
@@ -89,6 +90,7 @@ def test_reference_cache_and_invalid_input(lab):
 
 
 def test_checkpoint_uses_embedded_config_and_vocab(tmp_path, lab):
+    pytest.importorskip("escnn")
     # Real state_dict restoration + real greedy decoding, with no external dataset or vocab.
     cfg = tiny_config(4)
     cfg["data"]["vocab"] = "/missing/training/vocab.json"
