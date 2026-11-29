@@ -114,9 +114,17 @@ class OCSRModel(nn.Module):
     ) -> torch.Tensor:
         w = torch.ones(len(self.tokenizer), dtype=torch.float32, device=device)
         for idx, tok in enumerate(self.tokenizer.itos):
-            if tok in self._STEREO_TOKENS:
+            if self.is_stereo_token(tok):
                 w[idx] = float(stereo_token_weight)
         return w
+
+    @classmethod
+    def is_stereo_token(cls, tok: str) -> bool:
+        """True for bond direction tokens and for any token with a chirality tag.
+
+        The tokenizer keeps bracket atoms whole, so chirality shows up as ``[C@@H]``,
+        ``[C@H]``, ``[N@+]`` and so on, not as a bare ``@``."""
+        return tok in cls._STEREO_TOKENS or (not tok.startswith("<") and "@" in tok)
 
     def loss(
         self,
