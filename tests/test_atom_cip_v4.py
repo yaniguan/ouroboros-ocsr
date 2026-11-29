@@ -308,3 +308,292 @@ def test_train_atom_cip_v4_smoke_and_frozen_test_guard(tmp_path, monkeypatch):
     rc = v4_main(["--smoke", "--out-dir", str(tmp_path / "v4_smoke")])
     assert rc == 0
     assert (tmp_path / "v4_smoke" / "smoke_summary.json").is_file()
+
+
+@torch.no_grad()
+def test_decoder_kv_cache_greedy_step_logit_and_smiles_parity():
+    """Verify `< 1e-5` step-logit diff, 100% SMILES parity, and single-shot cross-KV projection."""
+    from ouroboros.decode.decoder import DecoderConfig, DecoderKVCache, SmilesDecoder
+
+    vocab_smiles = [*EXAMPLES.values(), "CC[C@H](O)[C@@H](C)N", "COC(=O)[C@H](O)[C@@H](N)C"]
+    tok = SmilesTokenizer.build(vocab_smiles)
+    torch.manual_seed(23)
+    dec = SmilesDecoder(
+        DecoderConfig(
+            vocab_size=len(tok), d_model=64, n_layers=3, n_heads=4, d_ff=128, max_len=36
+        )
+    ).eval()
+    torch.nn.init.normal_(dec.tok.weight, std=0.25)
+
+    mem = torch.randn(4, 16, 64, generator=torch.Generator().manual_seed(31))
+    pad_mask = torch.zeros(4, 16, dtype=torch.bool)
+    pad_mask[1, -5:] = True
+    pad_mask[3, -3:] = True
+
+    cross_calls: list[int] = []
+    handles = [
+        layer.cross_attn.kv.register_forward_hook(
+            lambda _m, inp, _out, idx=i: cross_calls.append(idx)
+        )
+        for i, layer in enumerate(dec.layers)
+    ]
+    try:
+        ids_kv, lp_kv, n_kv, hid_kv, logits_kv = dec.greedy(
+            mem,
+            tok.bos_id,
+            eos_id=999,
+            max_len=28,
+            padding_mask=pad_mask,
+            use_kv_cache=True,
+            return_logprob=True,
+            return_hidden=True,
+            return_step_logits=True,
+        )
+        # Cross-attention K/V projected ONCE per layer before step 0 (never per token step)
+        assert cross_calls == list(range(len(dec.layers)))
+    finally:
+        for h in handles:
+            h.remove()
+
+    ids_ref, lp_ref, n_ref, hid_ref, logits_ref = dec.greedy(
+        mem,
+        tok.bos_id,
+        eos_id=999,
+        max_len=28,
+        padding_mask=pad_mask,
+        use_kv_cache=False,
+        return_logprob=True,
+        return_hidden=True,
+        return_step_logits=True,
+    )
+    max_logit_diff = float((logits_kv - logits_ref).abs().max())
+    max_hid_diff = float((hid_kv - hid_ref).abs().max())
+    assert max_logit_diff < 1e-5, f"Step logit diff {max_logit_diff} >= 1e-5"
+    assert max_hid_diff < 1e-5, f"Step hidden diff {max_hid_diff} >= 1e-5"
+    assert torch.equal(ids_kv, ids_ref)
+    assert torch.equal(n_kv, n_ref)
+    assert float((lp_kv - lp_ref).abs().max()) < 1e-4
+
+    # Also verify explicit DecoderKVCache expand (B -> B*K) & reorder_beams within each image
+    kv = dec.init_kv_cache(mem, max_steps=10, padding_mask=pad_mask, track_hidden=True)
+    assert isinstance(kv, DecoderKVCache) and kv.seq_len == 0
+    cur0 = torch.full((4, 1), tok.bos_id, dtype=torch.long)
+    step0_logits, _ = dec.step_with_cache(cur0, 0, kv)
+    assert kv.seq_len == 1 and float((step0_logits - logits_ref[:, 0]).abs().max()) < 1e-5
+
+    # Expand B=4 -> B*K=8 (K=2 beams per image), run step 1 on two distinct candidate tokens,
+    # then swap beam 0 <-> beam 1 within every image and verify step 2 matches full teacher forcing
+    expand_idx = torch.arange(4, dtype=torch.long).repeat_interleave(2)
+    kv.reorder_beams(expand_idx)
+    top2_toks = step0_logits.topk(2, dim=-1).indices.reshape(8, 1)  # [8, 1]
+    _, _ = dec.step_with_cache(top2_toks, 1, kv)
+    swap_beams = torch.tensor([1, 0, 3, 2, 5, 4, 7, 6], dtype=torch.long)
+    kv.reorder_beams(swap_beams)
+    swapped_tok1 = top2_toks.index_select(0, swap_beams)
+    step2_cached, _ = dec.step_with_cache(swapped_tok1, 2, kv)
+
+    tf_seq = torch.cat(
+        [torch.full((8, 1), tok.bos_id, dtype=torch.long), swapped_tok1, swapped_tok1], dim=1
+    )
+    tf_logits = dec(
+        tf_seq, mem.repeat_interleave(2, dim=0), padding_mask=pad_mask.repeat_interleave(2, dim=0)
+    )
+    assert float((step2_cached - tf_logits[:, 2]).abs().max()) < 1e-5
+
+
+@torch.no_grad()
+def test_decoder_kv_cache_beam5_and_token_cip_head_exact_parity():
+    """Verify `beam=5` + `TokenAtomCIPHead` exact parity between `use_kv_cache=True` and `False`."""
+    cfg = tiny_config(order=4, pure_torch=True)
+    cfg["model"]["decoder"]["max_len"] = 28
+    cfg["model"]["stereo_head"] = {
+        "enabled": True,
+        "hidden": 16,
+        "out_channels": 4,
+        "feedback": True,
+        "loss_weight": 0.5,
+    }
+    cfg["model"]["atom_cip_head"] = {
+        "enabled": True,
+        "d_cip": 32,
+        "n_heads": 4,
+        "dropout": 0.0,
+        "decode_align": True,
+    }
+    vocab_smiles = [
+        *EXAMPLES.values(),
+        "CC[C@H](O)[C@@H](C)N",
+        "CC[C@@H](O)[C@H](C)N",
+        "C[C@H](N)C(=O)O",
+    ]
+    tok = SmilesTokenizer.build(vocab_smiles)
+    torch.manual_seed(41)
+    model = build_model(cfg, tok).eval()
+    torch.nn.init.normal_(model.decoder.tok.weight, std=0.9)
+    for idx_v, s_tok in enumerate(tok.itos):
+        if "@" in s_tok and not s_tok.startswith("<"):
+            model.decoder.tok.weight.data[idx_v] *= 2.0
+
+    sz = cfg["data"]["image_size"]
+    imgs = torch.rand((3, 1, sz, sz), generator=torch.Generator().manual_seed(43))
+    enc, s_logits, s_hid = model._encode_full(imgs)
+
+    # 1. Verify beam=5 hidden tracking matches teacher-forced forward_with_hidden (< 1e-5)
+    beams_kv, hids_kv = model.decoder.beam(
+        enc.tokens,
+        tok.bos_id,
+        tok.eos_id,
+        beam_size=5,
+        max_len=20,
+        use_kv_cache=True,
+        return_hidden=True,
+    )
+    beams_ref, hids_ref = model.decoder.beam(
+        enc.tokens,
+        tok.bos_id,
+        tok.eos_id,
+        beam_size=5,
+        max_len=20,
+        use_kv_cache=False,
+        return_hidden=True,
+    )
+    for b_idx in range(imgs.shape[0]):
+        assert [ids for ids, _ in beams_kv[b_idx]] == [ids for ids, _ in beams_ref[b_idx]]
+        for (ids_kv, lp_kv), (_ids_r, lp_r), h_kv, h_r in zip(
+            beams_kv[b_idx], beams_ref[b_idx], hids_kv[b_idx], hids_ref[b_idx], strict=True
+        ):
+            assert abs(lp_kv - lp_r) < 1e-4
+            assert h_kv.shape == h_r.shape
+            assert float((h_kv - h_r).abs().max()) < 1e-5
+            tf_in = torch.tensor([[tok.bos_id, *ids_kv]], dtype=torch.long)
+            _, tf_h = model.decoder.forward_with_hidden(tf_in, enc.tokens[b_idx : b_idx + 1])
+            assert float((h_kv - tf_h[0]).abs().max()) < 1e-5
+
+    # 2. Verify step-wise TokenAtomCIPHead.forward_step + precompute_kv matches full forward
+    assert isinstance(model.atom_cip_head, TokenAtomCIPHead)
+    cip_kv = model.atom_cip_head.precompute_kv(
+        enc.tokens, enc.spatial, stereo_hidden=s_hid, stereo_logits=s_logits
+    )
+    sample_ids = torch.tensor([tok.encode("CC[C@H](O)[C@@H](C)N")] * 3, dtype=torch.long)
+    _, full_dec_h = model.decoder.forward_with_hidden(sample_ids[:, :-1], enc.tokens)
+    cip_full = model.atom_cip_head(
+        full_dec_h,
+        sample_ids[:, 1:],
+        enc_tokens=enc.tokens,
+        enc_spatial=enc.spatial,
+        stereo_hidden=s_hid,
+        stereo_logits=s_logits,
+        vocab=tok.itos,
+    )
+    step_outs = [
+        model.atom_cip_head.forward_step(
+            full_dec_h[:, t], sample_ids[:, t + 1], cip_kv=cip_kv, vocab=tok.itos
+        )
+        for t in range(sample_ids.shape[1] - 1)
+    ]
+    cip_steps = torch.stack(step_outs, dim=1)
+    assert float((cip_full - cip_steps).abs().max()) < 1e-5
+
+    # 3. Verify end-to-end OCSRModel.generate & generate_nbest parity (use_kv_cache=True vs False)
+    g_true = model.generate(imgs, max_len=20, align_mode="token_cip_fusion", use_kv_cache=True)
+    g_false = model.generate(imgs, max_len=20, align_mode="token_cip_fusion", use_kv_cache=False)
+    assert g_true == g_false
+
+    nb_true = model.generate_nbest(
+        imgs, beam_size=5, max_len=20, align_mode="token_cip_fusion", use_kv_cache=True
+    )
+    nb_false = model.generate_nbest(
+        imgs, beam_size=5, max_len=20, align_mode="token_cip_fusion", use_kv_cache=False
+    )
+    for bt, bf in zip(nb_true, nb_false, strict=True):
+        assert [s for s, _ in bt] == [s for s, _ in bf]
+        for (_, lpt), (_, lpf) in zip(bt, bf, strict=True):
+            assert abs(lpt - lpf) < 1e-4
+
+
+def test_vectorized_o2_bipartite_registration_exact_parity_with_scalar():
+    """Verify batched tensor O(2) registration matches scalar Python loop across molecules & C4."""
+    from ouroboros.decode.stereo_align import (
+        chiral_tetrahedral_atoms,
+        clear_stereo_align_caches,
+        register_mol_2d_to_image,
+    )
+
+    style = RenderStyle()
+    size = 256
+    grid = 16
+    test_smiles = [
+        "C[C@H](N)C(=O)O",
+        "CC[C@H](O)[C@@H](C)N",
+        "COC(=O)[C@H](O)[C@@H](N)C",
+    ]
+    imgs_list, logits_list, collapsed = [], [], []
+    for raw in test_smiles:
+        mol = standardize(raw).mol
+        assert mol is not None
+        cidx = chiral_tetrahedral_atoms(mol)
+        for mirr in (False, True):
+            r_img = render(mol, style, size=size, mirror=mirr, seed=0, apply_postprocess=False)
+            dep = depict(mol, style, mirror=mirr)
+            hm = build_stereo_heatmap(
+                extract_stereo_keypoints(dep, style=style, size=size), grid_size=grid
+            )
+            img_t = torch.from_numpy(1.0 - np.asarray(r_img.image, dtype=np.float32) / 255.0)[None]
+            log_t = _heatmap_to_logits(hm)
+            probs = torch.sigmoid(log_t)
+
+            clear_stereo_align_caches()
+            uv_vec = register_mol_2d_to_image(
+                mol, cidx, image=img_t, stereo_probs=probs, vectorized=True
+            )
+            uv_sca = register_mol_2d_to_image(
+                mol, cidx, image=img_t, stereo_probs=probs.numpy(), vectorized=False
+            )
+            assert uv_vec is not None and uv_sca is not None
+            assert float(np.abs(uv_vec - uv_sca).max()) < 1e-5
+
+            # Also verify salience-only path (image=None); for K=2 centers without an image
+            # skeleton, the 2-point segment is C2-symmetric up to swapping the two endpoints.
+            uv_vec_noimg = register_mol_2d_to_image(
+                mol, cidx, image=None, stereo_probs=probs, vectorized=True
+            )
+            uv_sca_noimg = register_mol_2d_to_image(
+                mol, cidx, image=None, stereo_probs=probs.numpy(), vectorized=False
+            )
+            assert uv_vec_noimg is not None and uv_sca_noimg is not None
+            direct_diff = float(np.abs(uv_vec_noimg - uv_sca_noimg).max())
+            rev_diff = float(np.abs(uv_vec_noimg[::-1] - uv_sca_noimg).max())
+            assert min(direct_diff, rev_diff) < 1e-5
+
+            imgs_list.append(img_t)
+            logits_list.append(log_t)
+        gold_n = standardize(
+            render(mol, style, size=size, mirror=False, seed=0, apply_postprocess=False).label
+        ).smiles
+        assert gold_n is not None
+        collapsed.extend([gold_n, gold_n])
+
+    batch_imgs = torch.stack(imgs_list, dim=0)
+    batch_logits = torch.stack(logits_list, dim=0)
+    for k_rot in range(4):
+        r_imgs = torch.rot90(batch_imgs, k=k_rot, dims=(-2, -1))
+        r_logs = torch.rot90(batch_logits, k=k_rot, dims=(-2, -1))
+        clear_stereo_align_caches()
+        out_vec = align_smiles_with_stereo_head(
+            collapsed, r_logs, images=r_imgs, align_mode="bipartite", vectorized=True
+        )
+        out_sca = align_smiles_with_stereo_head(
+            collapsed, r_logs, images=r_imgs, align_mode="bipartite", vectorized=False
+        )
+        assert out_vec == out_sca
+
+
+def test_bench_r04_kvcache_and_o2_smoke(tmp_path):
+    from scripts.bench_r04_kvcache_and_o2 import _assert_not_frozen_test
+    from scripts.bench_r04_kvcache_and_o2 import main as r04_main
+
+    with pytest.raises(ValueError, match="STRICT BENCHMARK RULE"):
+        _assert_not_frozen_test("benchmarks/frozen-test-v2/manifest.csv")
+    out_json = tmp_path / "r04_smoke.json"
+    rc = r04_main(["--smoke", "--threads", "2", "--out", str(out_json)])
+    assert rc == 0 and out_json.is_file()

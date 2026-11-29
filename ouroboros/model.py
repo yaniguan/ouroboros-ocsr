@@ -274,6 +274,8 @@ class OCSRModel(nn.Module):
         *,
         align_stereo: bool = False,
         align_mode: str | None = None,
+        use_kv_cache: bool = True,
+        vectorized_stereo: bool = True,
     ) -> list[str]:
         eff_mode = self._resolve_align_mode(align_stereo, align_mode)
         enc, head_logits, stereo_hidden = self._encode_full(images)
@@ -293,6 +295,7 @@ class OCSRModel(nn.Module):
                 self.tokenizer.eos_id,
                 max_len=max_len,
                 padding_mask=enc.padding_mask,
+                use_kv_cache=use_kv_cache,
                 return_hidden=True,
             )
         else:
@@ -302,6 +305,7 @@ class OCSRModel(nn.Module):
                 self.tokenizer.eos_id,
                 max_len=max_len,
                 padding_mask=enc.padding_mask,
+                use_kv_cache=use_kv_cache,
             )
             dec_hidden = None
 
@@ -310,16 +314,32 @@ class OCSRModel(nn.Module):
             from ouroboros.decode.stereo_align import align_smiles_with_stereo_head
 
             if use_tok_cip and dec_hidden is not None and enc.spatial is not None:
-                tok_cip_logits = self.atom_cip_head(
-                    dec_hidden,
-                    out,
-                    enc_tokens=enc.tokens,
-                    enc_spatial=enc.spatial,
-                    stereo_hidden=stereo_hidden,
-                    stereo_logits=head_logits,
-                    padding_mask=enc.padding_mask,
-                    vocab=self.tokenizer.itos,
-                )
+                if use_kv_cache:
+                    cip_kv = self.atom_cip_head.precompute_kv(
+                        enc.tokens,
+                        enc.spatial,
+                        stereo_hidden=stereo_hidden,
+                        stereo_logits=head_logits,
+                        padding_mask=enc.padding_mask,
+                        dtype=dec_hidden.dtype,
+                    )
+                    tok_cip_logits = self.atom_cip_head(
+                        dec_hidden,
+                        out,
+                        cip_kv=cip_kv,
+                        vocab=self.tokenizer.itos,
+                    )
+                else:
+                    tok_cip_logits = self.atom_cip_head(
+                        dec_hidden,
+                        out,
+                        enc_tokens=enc.tokens,
+                        enc_spatial=enc.spatial,
+                        stereo_hidden=stereo_hidden,
+                        stereo_logits=head_logits,
+                        padding_mask=enc.padding_mask,
+                        vocab=self.tokenizer.itos,
+                    )
                 decoded = align_smiles_with_stereo_head(
                     decoded,
                     head_logits,
@@ -329,11 +349,16 @@ class OCSRModel(nn.Module):
                     token_ids=out,
                     tokenizer=self.tokenizer,
                     token_fusion_weight=float(getattr(self.atom_cip_head, "fusion_weight", 0.65)),
+                    vectorized=vectorized_stereo,
                 )
             elif head_logits is not None:
                 fallback_mode = "bipartite" if eff_mode == "token_cip_fusion" else eff_mode
                 decoded = align_smiles_with_stereo_head(
-                    decoded, head_logits, images=images, align_mode=fallback_mode
+                    decoded,
+                    head_logits,
+                    images=images,
+                    align_mode=fallback_mode,
+                    vectorized=vectorized_stereo,
                 )
         return decoded
 
@@ -343,6 +368,8 @@ class OCSRModel(nn.Module):
         images: torch.Tensor,
         max_len: int | None = None,
         length_penalty: float = 1.0,
+        *,
+        use_kv_cache: bool = True,
     ) -> list[tuple[str, float, float]]:
         """Greedy decode returning ``(smiles, sum_logprob, norm_logprob)`` per image."""
         enc = self.encode(images)
@@ -352,6 +379,7 @@ class OCSRModel(nn.Module):
             self.tokenizer.eos_id,
             max_len=max_len,
             padding_mask=enc.padding_mask,
+            use_kv_cache=use_kv_cache,
             return_logprob=True,
         )
         out: list[tuple[str, float, float]] = []
@@ -369,6 +397,8 @@ class OCSRModel(nn.Module):
         *,
         align_stereo: bool = False,
         align_mode: str | None = None,
+        use_kv_cache: bool = True,
+        vectorized_stereo: bool = True,
     ) -> list[list[tuple[str, float]]]:
         """Beam search: per image, up to ``beam_size`` ``(smiles, sum_logprob)``, best first
         (by length-normalized log probability)."""
@@ -381,25 +411,49 @@ class OCSRModel(nn.Module):
             and enc.spatial is not None
         ):
             head_logits, stereo_hidden, _ = self.stereo_head.forward_features(enc.spatial)
-        beams = self.decoder.beam(
-            enc.tokens,
-            self.tokenizer.bos_id,
-            self.tokenizer.eos_id,
-            beam_size=beam_size,
-            max_len=max_len,
-            padding_mask=enc.padding_mask,
-        )
-        decoded_beams = [[(self.tokenizer.decode(ids), lp) for ids, lp in hyps] for hyps in beams]
-        if eff_mode is None:
-            return decoded_beams
-
-        from ouroboros.decode.stereo_align import align_smiles_with_stereo_head
 
         use_tok_cip = (
             eff_mode == "token_cip_fusion"
             and self.atom_cip_head is not None
             and enc.spatial is not None
         )
+        if use_tok_cip and use_kv_cache:
+            beams, beam_hiddens = self.decoder.beam(
+                enc.tokens,
+                self.tokenizer.bos_id,
+                self.tokenizer.eos_id,
+                beam_size=beam_size,
+                max_len=max_len,
+                padding_mask=enc.padding_mask,
+                use_kv_cache=True,
+                return_hidden=True,
+            )
+            cip_kv_all = self.atom_cip_head.precompute_kv(
+                enc.tokens,
+                enc.spatial,
+                stereo_hidden=stereo_hidden,
+                stereo_logits=head_logits,
+                padding_mask=enc.padding_mask,
+            )
+        else:
+            beams = self.decoder.beam(
+                enc.tokens,
+                self.tokenizer.bos_id,
+                self.tokenizer.eos_id,
+                beam_size=beam_size,
+                max_len=max_len,
+                padding_mask=enc.padding_mask,
+                use_kv_cache=use_kv_cache,
+            )
+            beam_hiddens = None
+            cip_kv_all = None
+
+        decoded_beams = [[(self.tokenizer.decode(ids), lp) for ids, lp in hyps] for hyps in beams]
+        if eff_mode is None:
+            return decoded_beams
+
+        from ouroboros.decode.stereo_align import align_smiles_with_stereo_head
+
         aligned_all: list[list[tuple[str, float]]] = []
         for b_idx, (hyps_raw, hyps_dec) in enumerate(zip(beams, decoded_beams, strict=True)):
             chiral_pos = [
@@ -426,37 +480,57 @@ class OCSRModel(nn.Module):
                     dtype=torch.long,
                     device=images.device,
                 )
-                sub_mem = enc.tokens[b_idx : b_idx + 1].expand(
-                    len(chiral_pos), *enc.tokens.shape[1:]
-                )
-                sub_mask = (
-                    enc.padding_mask[b_idx : b_idx + 1].expand(
-                        len(chiral_pos), *enc.padding_mask.shape[1:]
+                if use_kv_cache and beam_hiddens is not None and cip_kv_all is not None:
+                    h_len = t_max - 1
+                    d_mod = self.decoder.c.d_model
+                    h_dtype = beam_hiddens[b_idx][chiral_pos[0]].dtype
+                    sub_h = torch.zeros(
+                        (len(chiral_pos), h_len, d_mod), dtype=h_dtype, device=images.device
                     )
-                    if enc.padding_mask is not None
-                    else None
-                )
-                _, sub_h = self.decoder.forward_with_hidden(batch_ids[:, :-1], sub_mem, sub_mask)
-                sub_sp = enc.spatial[b_idx : b_idx + 1].expand(
-                    len(chiral_pos), *enc.spatial.shape[1:]
-                )
-                sub_sh = (
-                    stereo_hidden[b_idx : b_idx + 1].expand(
-                        len(chiral_pos), *stereo_hidden.shape[1:]
+                    for pos_in_sub, j in enumerate(chiral_pos):
+                        h_j = beam_hiddens[b_idx][j]
+                        take = min(h_j.shape[0], h_len)
+                        sub_h[pos_in_sub, :take] = h_j[:take]
+                    tok_cip = self.atom_cip_head(
+                        sub_h,
+                        batch_ids[:, 1:],
+                        cip_kv=cip_kv_all.slice_image(b_idx),
+                        vocab=self.tokenizer.itos,
                     )
-                    if stereo_hidden is not None
-                    else None
-                )
-                tok_cip = self.atom_cip_head(
-                    sub_h,
-                    batch_ids[:, 1:],
-                    enc_tokens=sub_mem,
-                    enc_spatial=sub_sp,
-                    stereo_hidden=sub_sh,
-                    stereo_logits=sub_head,
-                    padding_mask=sub_mask,
-                    vocab=self.tokenizer.itos,
-                )
+                else:
+                    sub_mem = enc.tokens[b_idx : b_idx + 1].expand(
+                        len(chiral_pos), *enc.tokens.shape[1:]
+                    )
+                    sub_mask = (
+                        enc.padding_mask[b_idx : b_idx + 1].expand(
+                            len(chiral_pos), *enc.padding_mask.shape[1:]
+                        )
+                        if enc.padding_mask is not None
+                        else None
+                    )
+                    _, sub_h = self.decoder.forward_with_hidden(
+                        batch_ids[:, :-1], sub_mem, sub_mask
+                    )
+                    sub_sp = enc.spatial[b_idx : b_idx + 1].expand(
+                        len(chiral_pos), *enc.spatial.shape[1:]
+                    )
+                    sub_sh = (
+                        stereo_hidden[b_idx : b_idx + 1].expand(
+                            len(chiral_pos), *stereo_hidden.shape[1:]
+                        )
+                        if stereo_hidden is not None
+                        else None
+                    )
+                    tok_cip = self.atom_cip_head(
+                        sub_h,
+                        batch_ids[:, 1:],
+                        enc_tokens=sub_mem,
+                        enc_spatial=sub_sp,
+                        stereo_hidden=sub_sh,
+                        stereo_logits=sub_head,
+                        padding_mask=sub_mask,
+                        vocab=self.tokenizer.itos,
+                    )
                 aligned_sub = align_smiles_with_stereo_head(
                     sub_smis,
                     sub_head,
@@ -466,11 +540,16 @@ class OCSRModel(nn.Module):
                     token_ids=batch_ids[:, 1:],
                     tokenizer=self.tokenizer,
                     token_fusion_weight=float(getattr(self.atom_cip_head, "fusion_weight", 0.65)),
+                    vectorized=vectorized_stereo,
                 )
             elif sub_head is not None:
                 fallback_mode = "bipartite" if eff_mode == "token_cip_fusion" else eff_mode
                 aligned_sub = align_smiles_with_stereo_head(
-                    sub_smis, sub_head, images=sub_imgs, align_mode=fallback_mode
+                    sub_smis,
+                    sub_head,
+                    images=sub_imgs,
+                    align_mode=fallback_mode,
+                    vectorized=vectorized_stereo,
                 )
             else:
                 aligned_sub = sub_smis

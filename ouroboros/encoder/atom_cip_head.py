@@ -66,6 +66,24 @@ class AtomCIPHeadConfig:
     fusion_weight: float = 0.65
 
 
+@dataclass(frozen=True)
+class AtomCIPKVCache:
+    """Static per-image spatial cross-attention K/V cache for ``TokenAtomCIPHead``."""
+
+    k: torch.Tensor  # [B_img, n_heads, P, d_head]
+    v: torch.Tensor  # [B_img, n_heads, P, d_head]
+    s_rs_flat: torch.Tensor  # [B_img, P, 2]
+    padding_mask: torch.Tensor | None = None  # [B_img, P]
+
+    def slice_image(self, idx: int) -> AtomCIPKVCache:
+        return AtomCIPKVCache(
+            k=self.k[idx : idx + 1],
+            v=self.v[idx : idx + 1],
+            s_rs_flat=self.s_rs_flat[idx : idx + 1],
+            padding_mask=None if self.padding_mask is None else self.padding_mask[idx : idx + 1],
+        )
+
+
 def strip_token_chirality(tok: str) -> str:
     """Strip ``@``/``@@`` so enantiomeric bracket tokens collapse to one achiral representation."""
     if tok in SPECIALS or "@" not in tok:
@@ -223,78 +241,160 @@ class TokenAtomCIPHead(nn.Module):
         clamped = token_ids.clamp(0, lut.numel() - 1)
         return lut[clamped]
 
-    def forward(
+    def precompute_kv(
         self,
-        dec_hidden: torch.Tensor,
-        token_ids: torch.Tensor,
-        *,
         enc_tokens: torch.Tensor,
         enc_spatial: torch.Tensor,
+        *,
         stereo_hidden: torch.Tensor | None = None,
         stereo_logits: torch.Tensor | None = None,
         padding_mask: torch.Tensor | None = None,
-        vocab: Sequence[str] | None = None,
-        return_attn: bool = False,
-    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
-        """Return ``[B, L, 3]`` per-token CIP logits ``(none, R, S)``."""
-        bsz, seq_len, _ = dec_hidden.shape
+        dtype: torch.dtype | None = None,
+    ) -> AtomCIPKVCache:
+        """Project static per-image 2D spatial + stereo keys/values once prior to token readout."""
         if enc_spatial.ndim != 4:
             raise ValueError(
                 f"Expected 4D enc_spatial [B, D, H, W], got {tuple(enc_spatial.shape)}"
             )
-        _, d_sp, hg, wg = enc_spatial.shape
+        bsz, _d_sp, hg, wg = enc_spatial.shape
         n_cells = hg * wg
         if enc_tokens.shape[1] != n_cells:
             raise ValueError(
                 f"enc_tokens has {enc_tokens.shape[1]} cells but enc_spatial is {hg}x{wg}={n_cells}"
             )
+        dt = enc_tokens.dtype if dtype is None else dtype
+        dev = enc_tokens.device
 
-        dtype = dec_hidden.dtype
-        dev = dec_hidden.device
-        buckets = self._bucket_ids(token_ids, vocab=vocab)
-        e_tok = self.achiral_emb(buckets).to(dtype)  # [B, L, d_cip]
-
-        q = self.q_proj(self.q_ln(torch.cat([dec_hidden, e_tok], dim=-1)))
-        q = q.view(bsz, seq_len, self.n_heads, self.d_head).transpose(1, 2)  # [B, H, L, Dh]
-
-        spatial_flat = enc_spatial.to(dtype).flatten(2).transpose(1, 2)  # [B, P, D]
-        k = self.k_proj(self.k_ln(enc_tokens.to(dtype) + spatial_flat))
+        spatial_flat = enc_spatial.to(dt).flatten(2).transpose(1, 2)  # [B, P, D]
+        k = self.k_proj(self.k_ln(enc_tokens.to(dt) + spatial_flat))
         k = k.view(bsz, n_cells, self.n_heads, self.d_head).transpose(1, 2)  # [B, H, P, Dh]
 
         if stereo_hidden is None:
-            s_hid_flat = torch.zeros(
-                (bsz, n_cells, self.stereo_hidden_dim), dtype=dtype, device=dev
-            )
+            s_hid_flat = torch.zeros((bsz, n_cells, self.stereo_hidden_dim), dtype=dt, device=dev)
         else:
-            s_hid_flat = stereo_hidden.to(dtype).flatten(2).transpose(1, 2)
+            s_hid_flat = stereo_hidden.to(dt).flatten(2).transpose(1, 2)
 
         if stereo_logits is None:
             s_prob_flat = torch.zeros(
-                (bsz, n_cells, self.stereo_out_channels), dtype=dtype, device=dev
+                (bsz, n_cells, self.stereo_out_channels), dtype=dt, device=dev
             )
-            s_rs_flat = torch.zeros((bsz, n_cells, 2), dtype=dtype, device=dev)
+            s_rs_flat = torch.zeros((bsz, n_cells, 2), dtype=dt, device=dev)
         else:
-            s_prob_flat = torch.sigmoid(stereo_logits.float()).to(dtype).flatten(2).transpose(1, 2)
+            s_prob_flat = torch.sigmoid(stereo_logits.float()).to(dt).flatten(2).transpose(1, 2)
             s_rs_flat = (
-                stereo_logits[:, :2].float().clamp(-8.0, 8.0).to(dtype).flatten(2).transpose(1, 2)
+                stereo_logits[:, :2].float().clamp(-8.0, 8.0).to(dt).flatten(2).transpose(1, 2)
             )
 
         v_in = torch.cat([spatial_flat, s_hid_flat, s_prob_flat, s_rs_flat], dim=-1)
         v = self.v_proj(self.v_ln(v_in))
         v = v.view(bsz, n_cells, self.n_heads, self.d_head).transpose(1, 2)  # [B, H, P, Dh]
+        return AtomCIPKVCache(k=k, v=v, s_rs_flat=s_rs_flat, padding_mask=padding_mask)
 
+    def forward_step(
+        self,
+        h_step: torch.Tensor,
+        tok_step: torch.Tensor,
+        *,
+        cip_kv: AtomCIPKVCache,
+        vocab: Sequence[str] | None = None,
+    ) -> torch.Tensor:
+        """Incremental single-step cross-attention CIP readout using precomputed ``cip_kv``."""
+        squeeze_seq = h_step.ndim == 2
+        if squeeze_seq:
+            h_step = h_step[:, None, :]
+        if tok_step.ndim == 1:
+            tok_step = tok_step[:, None]
+        out = self.forward(
+            h_step,
+            tok_step,
+            cip_kv=cip_kv,
+            padding_mask=cip_kv.padding_mask,
+            vocab=vocab,
+        )
+        assert isinstance(out, torch.Tensor)
+        return out[:, 0, :] if squeeze_seq else out
+
+    def forward(
+        self,
+        dec_hidden: torch.Tensor,
+        token_ids: torch.Tensor,
+        *,
+        enc_tokens: torch.Tensor | None = None,
+        enc_spatial: torch.Tensor | None = None,
+        stereo_hidden: torch.Tensor | None = None,
+        stereo_logits: torch.Tensor | None = None,
+        padding_mask: torch.Tensor | None = None,
+        vocab: Sequence[str] | None = None,
+        cip_kv: AtomCIPKVCache | None = None,
+        return_attn: bool = False,
+    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
+        """Return ``[B, L, 3]`` per-token CIP logits ``(none, R, S)``."""
+        bsz, seq_len, _ = dec_hidden.shape
+        dtype = dec_hidden.dtype
+
+        if cip_kv is None:
+            if enc_tokens is None or enc_spatial is None:
+                raise ValueError(
+                    "TokenAtomCIPHead.forward requires either cip_kv or (enc_tokens, enc_spatial)"
+                )
+            cip_kv = self.precompute_kv(
+                enc_tokens,
+                enc_spatial,
+                stereo_hidden=stereo_hidden,
+                stereo_logits=stereo_logits,
+                padding_mask=padding_mask,
+                dtype=dtype,
+            )
+
+        k = cip_kv.k.to(dtype)
+        v = cip_kv.v.to(dtype)
+        s_rs_flat = cip_kv.s_rs_flat.to(dtype)
+        eff_mask = cip_kv.padding_mask if padding_mask is None else padding_mask
+
+        buckets = self._bucket_ids(token_ids, vocab=vocab)
+        e_tok = self.achiral_emb(buckets).to(dtype)  # [B, L, d_cip]
+
+        q = self.q_proj(self.q_ln(torch.cat([dec_hidden, e_tok], dim=-1)))
+        b_mem = k.shape[0]
         scale = 1.0 / math.sqrt(self.d_head)
-        scores = torch.matmul(q.float(), k.float().transpose(-2, -1)) * scale  # [B, H, L, P]
-        if padding_mask is not None:
-            scores = scores.masked_fill(padding_mask[:, None, None, :], float("-inf"))
-        attn = F.softmax(scores, dim=-1)  # [B, H, L, P]
 
-        v_ctx = torch.matmul(attn.to(dtype), v).transpose(1, 2).reshape(bsz, seq_len, self.d_cip)
+        if bsz != b_mem:
+            if bsz % b_mem != 0:
+                raise ValueError(
+                    f"Query batch {bsz} must be a multiple of cached image batch {b_mem}"
+                )
+            k_grp = bsz // b_mem
+            q_grp = q.view(b_mem, k_grp * seq_len, self.n_heads, self.d_head).transpose(1, 2)
+            scores = torch.matmul(q_grp.float(), k.float().transpose(-2, -1)) * scale
+            if eff_mask is not None:
+                m_grp = eff_mask if eff_mask.shape[0] == b_mem else eff_mask[::k_grp]
+                scores = scores.masked_fill(m_grp[:, None, None, :], float("-inf"))
+            attn = F.softmax(scores, dim=-1)  # [b_mem, H, k_grp * L, P]
+            v_ctx = (
+                torch.matmul(attn.to(dtype), v)
+                .transpose(1, 2)
+                .reshape(bsz, seq_len, self.d_cip)
+            )
+            mean_attn_grp = attn.mean(dim=1)  # [b_mem, k_grp * L, P]
+            direct_rs = (
+                torch.matmul(mean_attn_grp, s_rs_flat.float())
+                .to(dtype)
+                .reshape(bsz, seq_len, 2)
+            )
+            mean_attn = mean_attn_grp.reshape(bsz, seq_len, -1)
+        else:
+            q = q.view(bsz, seq_len, self.n_heads, self.d_head).transpose(1, 2)  # [B, H, L, Dh]
+            scores = torch.matmul(q.float(), k.float().transpose(-2, -1)) * scale  # [B, H, L, P]
+            if eff_mask is not None:
+                scores = scores.masked_fill(eff_mask[:, None, None, :], float("-inf"))
+            attn = F.softmax(scores, dim=-1)  # [B, H, L, P]
+            v_ctx = (
+                torch.matmul(attn.to(dtype), v).transpose(1, 2).reshape(bsz, seq_len, self.d_cip)
+            )
+            mean_attn = attn.mean(dim=1)  # [B, L, P]
+            direct_rs = torch.matmul(mean_attn, s_rs_flat.float()).to(dtype)  # [B, L, 2]
+
         v_ctx = self.ctx_proj(v_ctx)
-
-        mean_attn = attn.mean(dim=1)  # [B, L, P]
-        direct_rs = torch.matmul(mean_attn, s_rs_flat.float()).to(dtype)  # [B, L, 2]
-
         h_feat = self.h_gate_proj(dec_hidden)
         none_logit = self.none_head(torch.cat([v_ctx, h_feat, e_tok], dim=-1))  # [B, L, 1]
         rs_logits = self.rs_head(v_ctx) + self.direct_rs_gate.to(dtype) * direct_rs  # [B, L, 2]
@@ -339,6 +439,7 @@ class TokenAtomCIPHead(nn.Module):
 
 __all__ = [
     "AtomCIPHeadConfig",
+    "AtomCIPKVCache",
     "N_ACHIRAL_BUCKETS",
     "TokenAtomCIPHead",
     "achiral_token_bucket",
