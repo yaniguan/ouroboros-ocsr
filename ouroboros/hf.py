@@ -186,9 +186,10 @@ def load_pretrained(
     weights = weights_file(folder)
     if has_checksums:
         verify_checksums(folder, [weights.name])
-    model = build_model({"model": config["model"], "data": config["data"]}, tok)
+    model = build_model({"model": config["model"], "data": config["data"]}, tok).cpu()
     load_model_state(model, read_weights(weights))
-    model.to(device).eval()
+    model.eval()
     if export_encoder and hasattr(model.encoder, "export"):
-        model.encoder = model.encoder.export().to(device)
+        model.encoder = model.encoder.export()
+    model.to(device).eval()
     return model

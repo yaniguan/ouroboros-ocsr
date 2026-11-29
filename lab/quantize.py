@@ -33,8 +33,10 @@ METHODS = ("none", "fp16", "int8-dynamic")
 def load_fp32_model(ckpt_path: str | Path, device: str | torch.device = "cpu"):
     state = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     tok = SmilesTokenizer(state["vocab"])
-    model = build_model(state["config"], tok)
-    load_model_state(model, state["model"])
+    model = build_model(state["config"], tok).cpu()
+    cpu_weights = {k: v.cpu() if hasattr(v, "cpu") else v for k, v in state["model"].items()}
+    load_model_state(model, cpu_weights)
+    model.eval()
     if hasattr(model.encoder, "export"):
         model.encoder = model.encoder.export()
     model.to(device).eval()

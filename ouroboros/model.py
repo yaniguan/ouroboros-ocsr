@@ -311,7 +311,12 @@ def build_model(cfg: dict, tokenizer: SmilesTokenizer) -> OCSRModel:
             feedback_detach=bool(stereo_cfg.get("feedback_detach", False)),
         )
         loss_w = float(stereo_cfg.get("loss_weight", 0.5))
-    return OCSRModel(encoder, SmilesDecoder(dec), tokenizer, stereo_head, loss_w)
+    model = OCSRModel(encoder, SmilesDecoder(dec), tokenizer, stereo_head, loss_w)
+    if m["encoder"]["type"] in _ESCNN_ENCODERS:
+        # escnn caches SingleBlockBasisExpansion globally per process; ensure shared
+        # sampled_basis buffers match the newly constructed CPU parameters.
+        model.cpu()
+    return model
 
 
 # escnn caches expanded filters as buffers only in eval mode (and a freshly built R2Conv holds a

@@ -44,3 +44,51 @@ def test_align_leaves_achiral_meso_and_low_confidence_predictions_untouched():
     logits[2, 0, 2, 2] = 3.0
     preds = [s_ala, ez_alkene, meso_tartaric]
     assert align_smiles_with_stereo_head(preds, logits) == preds
+
+
+def test_pure_torch_export_and_load_equiv_attention_with_stereo_feedback(tmp_path):
+    import pytest
+
+    pytest.importorskip("escnn")
+    from ouroboros.decode.tokenizer import SmilesTokenizer
+    from ouroboros.infer import load_checkpoint
+    from ouroboros.model import build_model
+    from ouroboros.weights import export_checkpoint
+
+    vocab = ["<pad>", "<bos>", "<eos>", "<unk>", "C", "(", ")", "[", "@", "H", "]", "N", "=", "O"]
+    tok = SmilesTokenizer(vocab)
+    cfg = {
+        "data": {"image_size": 64},
+        "model": {
+            "encoder": {
+                "type": "equiv_attention",
+                "N": 4,
+                "fields": [2, 4, 4, 8],
+                "attn_dim": 32,
+                "attn_layers": 1,
+                "attn_heads": 2,
+                "attn_ff": 64,
+            },
+            "decoder": {
+                "d_model": 32,
+                "n_layers": 1,
+                "n_heads": 2,
+                "d_ff": 64,
+                "max_len": 32,
+            },
+            "stereo_head": {"enabled": True, "hidden": 16, "feedback": True},
+        },
+    }
+    m = build_model(cfg, tok)
+    raw_ckpt = tmp_path / "last.pt"
+    torch.save({"config": cfg, "vocab": vocab, "model": m.state_dict(), "step": 10}, raw_ckpt)
+
+    pure_out = tmp_path / "ouroboros-D-pure.pt"
+    meta = export_checkpoint(raw_ckpt, pure_out, arm="D", pure_torch=True)
+    assert meta["step"] == 10
+
+    loaded, loaded_cfg = load_checkpoint(pure_out, device="cpu", apply_int8=False)
+    assert loaded_cfg["model"]["encoder"]["type"] == "exported_equiv_attention"
+    x = torch.zeros((1, 1, 64, 64))
+    out = loaded.generate(x, max_len=8, align_stereo=True)
+    assert len(out) == 1
