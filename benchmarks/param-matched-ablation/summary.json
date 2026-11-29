@@ -1,0 +1,2286 @@
+{
+  "benchmark": "param-matched-3seed-symmetry-ablation",
+  "dataset": {
+    "source": "ZINC250k mirror-paired synthetic depictions (--mirror-pairs, 0 connectivity overlap with eval sets)",
+    "train_drawings": 36342,
+    "val_drawings": 1455,
+    "test_drawings_scored_per_angle": 500,
+    "vocab_size": 67
+  },
+  "training_budget": {
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "steps_per_run": 6000,
+    "batch_size": 32,
+    "lr": 0.0003,
+    "warmup": 400,
+    "stereo_head_feedback": true,
+    "stereo_loss_weight": 0.8,
+    "stereo_token_weight": 2.5
+  },
+  "arms": {
+    "A": {
+      "description": "Plain ResNet CNN + 2D pos + Transformer mixer",
+      "rotation_aug": false,
+      "params": {
+        "encoder_trainable": 17812416,
+        "decoder_trainable": 25356800,
+        "stereo_head_trainable": 658564,
+        "total_trainable": 43827780,
+        "inference_exported_total": 43827780
+      },
+      "sweep_24_angles": {
+        "n_test": 500,
+        "upright_0_exact": {
+          "mean": 0.3747,
+          "std": 0.016,
+          "seeds": [
+            0.39,
+            0.376,
+            0.358
+          ]
+        },
+        "on_grid_mean_exact": {
+          "mean": 0.1772,
+          "std": 0.0105,
+          "seeds": [
+            0.1835,
+            0.183,
+            0.165
+          ]
+        },
+        "off_grid_mean_exact": {
+          "mean": 0.1159,
+          "std": 0.0033,
+          "seeds": [
+            0.1193,
+            0.1127,
+            0.1158
+          ]
+        },
+        "mean_24_angles_exact": {
+          "mean": 0.1261,
+          "std": 0.0034,
+          "seeds": [
+            0.13,
+            0.1244,
+            0.124
+          ]
+        },
+        "by_angle": {
+          "0": {
+            "angle": 0,
+            "exact_mean": 0.3747,
+            "exact_std": 0.016,
+            "exact_min": 0.358,
+            "exact_max": 0.39,
+            "tanimoto_mean": 0.8158,
+            "tanimoto_std": 0.0193
+          },
+          "15": {
+            "angle": 15,
+            "exact_mean": 0.3413,
+            "exact_std": 0.0189,
+            "exact_min": 0.32,
+            "exact_max": 0.356,
+            "tanimoto_mean": 0.7791,
+            "tanimoto_std": 0.0196
+          },
+          "30": {
+            "angle": 30,
+            "exact_mean": 0.152,
+            "exact_std": 0.0236,
+            "exact_min": 0.126,
+            "exact_max": 0.172,
+            "tanimoto_mean": 0.5827,
+            "tanimoto_std": 0.0258
+          },
+          "45": {
+            "angle": 45,
+            "exact_mean": 0.082,
+            "exact_std": 0.0216,
+            "exact_min": 0.058,
+            "exact_max": 0.1,
+            "tanimoto_mean": 0.4809,
+            "tanimoto_std": 0.0279
+          },
+          "60": {
+            "angle": 60,
+            "exact_mean": 0.0433,
+            "exact_std": 0.0147,
+            "exact_min": 0.032,
+            "exact_max": 0.06,
+            "tanimoto_mean": 0.3996,
+            "tanimoto_std": 0.0203
+          },
+          "75": {
+            "angle": 75,
+            "exact_mean": 0.032,
+            "exact_std": 0.008,
+            "exact_min": 0.024,
+            "exact_max": 0.04,
+            "tanimoto_mean": 0.3673,
+            "tanimoto_std": 0.0095
+          },
+          "90": {
+            "angle": 90,
+            "exact_mean": 0.0287,
+            "exact_std": 0.0031,
+            "exact_min": 0.026,
+            "exact_max": 0.032,
+            "tanimoto_mean": 0.3439,
+            "tanimoto_std": 0.0069
+          },
+          "105": {
+            "angle": 105,
+            "exact_mean": 0.0313,
+            "exact_std": 0.0117,
+            "exact_min": 0.018,
+            "exact_max": 0.04,
+            "tanimoto_mean": 0.3726,
+            "tanimoto_std": 0.017
+          },
+          "120": {
+            "angle": 120,
+            "exact_mean": 0.0467,
+            "exact_std": 0.0114,
+            "exact_min": 0.034,
+            "exact_max": 0.056,
+            "tanimoto_mean": 0.3993,
+            "tanimoto_std": 0.0214
+          },
+          "135": {
+            "angle": 135,
+            "exact_mean": 0.0587,
+            "exact_std": 0.0121,
+            "exact_min": 0.046,
+            "exact_max": 0.07,
+            "tanimoto_mean": 0.4371,
+            "tanimoto_std": 0.0013
+          },
+          "150": {
+            "angle": 150,
+            "exact_mean": 0.1133,
+            "exact_std": 0.013,
+            "exact_min": 0.1,
+            "exact_max": 0.126,
+            "tanimoto_mean": 0.5404,
+            "tanimoto_std": 0.0065
+          },
+          "165": {
+            "angle": 165,
+            "exact_mean": 0.242,
+            "exact_std": 0.0299,
+            "exact_min": 0.208,
+            "exact_max": 0.264,
+            "tanimoto_mean": 0.707,
+            "tanimoto_std": 0.0256
+          },
+          "180": {
+            "angle": 180,
+            "exact_mean": 0.2787,
+            "exact_std": 0.0364,
+            "exact_min": 0.238,
+            "exact_max": 0.308,
+            "tanimoto_mean": 0.7458,
+            "tanimoto_std": 0.0287
+          },
+          "195": {
+            "angle": 195,
+            "exact_mean": 0.2493,
+            "exact_std": 0.0329,
+            "exact_min": 0.212,
+            "exact_max": 0.274,
+            "tanimoto_mean": 0.7187,
+            "tanimoto_std": 0.0324
+          },
+          "210": {
+            "angle": 210,
+            "exact_mean": 0.1247,
+            "exact_std": 0.007,
+            "exact_min": 0.118,
+            "exact_max": 0.132,
+            "tanimoto_mean": 0.5589,
+            "tanimoto_std": 0.0119
+          },
+          "225": {
+            "angle": 225,
+            "exact_mean": 0.0807,
+            "exact_std": 0.011,
+            "exact_min": 0.068,
+            "exact_max": 0.088,
+            "tanimoto_mean": 0.4713,
+            "tanimoto_std": 0.0254
+          },
+          "240": {
+            "angle": 240,
+            "exact_mean": 0.042,
+            "exact_std": 0.0171,
+            "exact_min": 0.026,
+            "exact_max": 0.06,
+            "tanimoto_mean": 0.4062,
+            "tanimoto_std": 0.0187
+          },
+          "255": {
+            "angle": 255,
+            "exact_mean": 0.0353,
+            "exact_std": 0.0058,
+            "exact_min": 0.032,
+            "exact_max": 0.042,
+            "tanimoto_mean": 0.368,
+            "tanimoto_std": 0.0136
+          },
+          "270": {
+            "angle": 270,
+            "exact_mean": 0.0267,
+            "exact_std": 0.0081,
+            "exact_min": 0.022,
+            "exact_max": 0.036,
+            "tanimoto_mean": 0.3477,
+            "tanimoto_std": 0.007
+          },
+          "285": {
+            "angle": 285,
+            "exact_mean": 0.036,
+            "exact_std": 0.0072,
+            "exact_min": 0.028,
+            "exact_max": 0.042,
+            "tanimoto_mean": 0.3822,
+            "tanimoto_std": 0.0085
+          },
+          "300": {
+            "angle": 300,
+            "exact_mean": 0.0447,
+            "exact_std": 0.0095,
+            "exact_min": 0.034,
+            "exact_max": 0.052,
+            "tanimoto_mean": 0.416,
+            "tanimoto_std": 0.0172
+          },
+          "315": {
+            "angle": 315,
+            "exact_mean": 0.0713,
+            "exact_std": 0.0083,
+            "exact_min": 0.062,
+            "exact_max": 0.078,
+            "tanimoto_mean": 0.4585,
+            "tanimoto_std": 0.0039
+          },
+          "330": {
+            "angle": 330,
+            "exact_mean": 0.1453,
+            "exact_std": 0.0127,
+            "exact_min": 0.138,
+            "exact_max": 0.16,
+            "tanimoto_mean": 0.5863,
+            "tanimoto_std": 0.0151
+          },
+          "345": {
+            "angle": 345,
+            "exact_mean": 0.3467,
+            "exact_std": 0.0114,
+            "exact_min": 0.334,
+            "exact_max": 0.356,
+            "tanimoto_mean": 0.7862,
+            "tanimoto_std": 0.0205
+          }
+        }
+      },
+      "uob_rotated_8_zeroshot": {
+        "n_uob": 100,
+        "upright_0_exact": {
+          "mean": 0.3467,
+          "std": 0.0252,
+          "seeds": [
+            0.35,
+            0.37,
+            0.32
+          ]
+        },
+        "rotated_90_180_270_mean_exact": {
+          "mean": 0.0922,
+          "std": 0.0069,
+          "seeds": [
+            0.0867,
+            0.09,
+            0.1
+          ]
+        },
+        "off_grid_45_step_mean_exact": {
+          "mean": 0.0258,
+          "std": 0.0063,
+          "seeds": [
+            0.025,
+            0.02,
+            0.0325
+          ]
+        },
+        "mean_8_angles_exact": {
+          "mean": 0.0909,
+          "std": 0.0026,
+          "seeds": [
+            0.0888,
+            0.09,
+            0.0938
+          ]
+        },
+        "by_angle": {
+          "0": {
+            "angle": 0,
+            "exact_mean": 0.3467,
+            "exact_std": 0.0252,
+            "exact_min": 0.32,
+            "exact_max": 0.37,
+            "tanimoto_mean": 0.6313
+          },
+          "45": {
+            "angle": 45,
+            "exact_mean": 0.03,
+            "exact_std": 0.01,
+            "exact_min": 0.02,
+            "exact_max": 0.04,
+            "tanimoto_mean": 0.2757
+          },
+          "90": {
+            "angle": 90,
+            "exact_mean": 0.0133,
+            "exact_std": 0.0058,
+            "exact_min": 0.01,
+            "exact_max": 0.02,
+            "tanimoto_mean": 0.2082
+          },
+          "135": {
+            "angle": 135,
+            "exact_mean": 0.0167,
+            "exact_std": 0.0058,
+            "exact_min": 0.01,
+            "exact_max": 0.02,
+            "tanimoto_mean": 0.2418
+          },
+          "180": {
+            "angle": 180,
+            "exact_mean": 0.25,
+            "exact_std": 0.01,
+            "exact_min": 0.24,
+            "exact_max": 0.26,
+            "tanimoto_mean": 0.5455
+          },
+          "225": {
+            "angle": 225,
+            "exact_mean": 0.0333,
+            "exact_std": 0.0058,
+            "exact_min": 0.03,
+            "exact_max": 0.04,
+            "tanimoto_mean": 0.2612
+          },
+          "270": {
+            "angle": 270,
+            "exact_mean": 0.0133,
+            "exact_std": 0.0153,
+            "exact_min": 0.0,
+            "exact_max": 0.03,
+            "tanimoto_mean": 0.2048
+          },
+          "315": {
+            "angle": 315,
+            "exact_mean": 0.0233,
+            "exact_std": 0.0208,
+            "exact_min": 0.0,
+            "exact_max": 0.04,
+            "tanimoto_mean": 0.2567
+          }
+        }
+      },
+      "chiral_mirror_200": {
+        "raw_greedy_0_deg": {
+          "mean": 0.0666,
+          "std": 0.0127,
+          "seeds": [
+            0.0547,
+            0.08,
+            0.065
+          ]
+        },
+        "raw_greedy_90_deg": {
+          "mean": 0.0833,
+          "std": 0.1443,
+          "seeds": [
+            0.0,
+            0.25,
+            0.0
+          ]
+        },
+        "stereo_head_aligned_0_deg": {
+          "mean": 0.1119,
+          "std": 0.0252,
+          "seeds": [
+            0.1094,
+            0.088,
+            0.1382
+          ]
+        },
+        "stereo_head_aligned_90_deg": {
+          "mean": 0.25,
+          "std": 0.25,
+          "seeds": [
+            0.0,
+            0.25,
+            0.5
+          ]
+        }
+      },
+      "per_seed_exports": [
+        {
+          "seed": 0,
+          "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+          "train_wall_sec": 365.1,
+          "export": {
+            "arm": "A",
+            "filename": "pm-A-s0.pt",
+            "bytes": 175451321,
+            "sha256": "7812ddc1338b8737ac5d90b2d2f804e690db0d0300d386f85be17036a4ea4cfd",
+            "step": 6000,
+            "source_checkpoint_sha256": "9adc5255639cfc96f5396b610cc76477a4d398232a5c02c74627fb2eb7995a65"
+          }
+        },
+        {
+          "seed": 1,
+          "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+          "train_wall_sec": 370.57,
+          "export": {
+            "arm": "A",
+            "filename": "pm-A-s1.pt",
+            "bytes": 175451321,
+            "sha256": "ef554a10518d74f2ab87cd3a9af26e876217b645ff7b5aaeb9a64cb952e64096",
+            "step": 6000,
+            "source_checkpoint_sha256": "3e150dc182a6e871d265d988d0d62dd015333ed9f91ecd6c4375e30da7d2a180"
+          }
+        },
+        {
+          "seed": 2,
+          "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+          "train_wall_sec": 394.03,
+          "export": {
+            "arm": "A",
+            "filename": "pm-A-s2.pt",
+            "bytes": 175451321,
+            "sha256": "1297d621d80df82f06a00f7749758a54089b9ad7cac41e54ecfc6791734c61ab",
+            "step": 5000,
+            "source_checkpoint_sha256": "9f9b59135a2979b3e8507779488608e876afe5f9f594c568d9fc0b06b97c8858"
+          }
+        }
+      ]
+    },
+    "B": {
+      "description": "Plain ResNet CNN + 360\u00b0 random rotation aug",
+      "rotation_aug": true,
+      "params": {
+        "encoder_trainable": 17812416,
+        "decoder_trainable": 25356800,
+        "stereo_head_trainable": 658564,
+        "total_trainable": 43827780,
+        "inference_exported_total": 43827780
+      },
+      "sweep_24_angles": {
+        "n_test": 500,
+        "upright_0_exact": {
+          "mean": 0.2987,
+          "std": 0.0081,
+          "seeds": [
+            0.294,
+            0.294,
+            0.308
+          ]
+        },
+        "on_grid_mean_exact": {
+          "mean": 0.2853,
+          "std": 0.0104,
+          "seeds": [
+            0.277,
+            0.282,
+            0.297
+          ]
+        },
+        "off_grid_mean_exact": {
+          "mean": 0.3076,
+          "std": 0.0092,
+          "seeds": [
+            0.2994,
+            0.3059,
+            0.3175
+          ]
+        },
+        "mean_24_angles_exact": {
+          "mean": 0.3039,
+          "std": 0.0094,
+          "seeds": [
+            0.2957,
+            0.3019,
+            0.3141
+          ]
+        },
+        "by_angle": {
+          "0": {
+            "angle": 0,
+            "exact_mean": 0.2987,
+            "exact_std": 0.0081,
+            "exact_min": 0.294,
+            "exact_max": 0.308,
+            "tanimoto_mean": 0.7607,
+            "tanimoto_std": 0.0118
+          },
+          "15": {
+            "angle": 15,
+            "exact_mean": 0.2967,
+            "exact_std": 0.015,
+            "exact_min": 0.288,
+            "exact_max": 0.314,
+            "tanimoto_mean": 0.7566,
+            "tanimoto_std": 0.0065
+          },
+          "30": {
+            "angle": 30,
+            "exact_mean": 0.3167,
+            "exact_std": 0.0046,
+            "exact_min": 0.314,
+            "exact_max": 0.322,
+            "tanimoto_mean": 0.7621,
+            "tanimoto_std": 0.0074
+          },
+          "45": {
+            "angle": 45,
+            "exact_mean": 0.3147,
+            "exact_std": 0.0083,
+            "exact_min": 0.308,
+            "exact_max": 0.324,
+            "tanimoto_mean": 0.7694,
+            "tanimoto_std": 0.0039
+          },
+          "60": {
+            "angle": 60,
+            "exact_mean": 0.312,
+            "exact_std": 0.0111,
+            "exact_min": 0.3,
+            "exact_max": 0.322,
+            "tanimoto_mean": 0.7606,
+            "tanimoto_std": 0.0044
+          },
+          "75": {
+            "angle": 75,
+            "exact_mean": 0.2987,
+            "exact_std": 0.0117,
+            "exact_min": 0.29,
+            "exact_max": 0.312,
+            "tanimoto_mean": 0.7599,
+            "tanimoto_std": 0.0045
+          },
+          "90": {
+            "angle": 90,
+            "exact_mean": 0.272,
+            "exact_std": 0.0125,
+            "exact_min": 0.258,
+            "exact_max": 0.282,
+            "tanimoto_mean": 0.7454,
+            "tanimoto_std": 0.0082
+          },
+          "105": {
+            "angle": 105,
+            "exact_mean": 0.304,
+            "exact_std": 0.0087,
+            "exact_min": 0.294,
+            "exact_max": 0.31,
+            "tanimoto_mean": 0.7742,
+            "tanimoto_std": 0.0053
+          },
+          "120": {
+            "angle": 120,
+            "exact_mean": 0.3087,
+            "exact_std": 0.0181,
+            "exact_min": 0.288,
+            "exact_max": 0.322,
+            "tanimoto_mean": 0.7696,
+            "tanimoto_std": 0.0123
+          },
+          "135": {
+            "angle": 135,
+            "exact_mean": 0.3093,
+            "exact_std": 0.0151,
+            "exact_min": 0.292,
+            "exact_max": 0.32,
+            "tanimoto_mean": 0.7682,
+            "tanimoto_std": 0.0044
+          },
+          "150": {
+            "angle": 150,
+            "exact_mean": 0.312,
+            "exact_std": 0.0035,
+            "exact_min": 0.31,
+            "exact_max": 0.316,
+            "tanimoto_mean": 0.7641,
+            "tanimoto_std": 0.0043
+          },
+          "165": {
+            "angle": 165,
+            "exact_mean": 0.3027,
+            "exact_std": 0.0225,
+            "exact_min": 0.278,
+            "exact_max": 0.322,
+            "tanimoto_mean": 0.7577,
+            "tanimoto_std": 0.0183
+          },
+          "180": {
+            "angle": 180,
+            "exact_mean": 0.284,
+            "exact_std": 0.0125,
+            "exact_min": 0.27,
+            "exact_max": 0.294,
+            "tanimoto_mean": 0.7504,
+            "tanimoto_std": 0.008
+          },
+          "195": {
+            "angle": 195,
+            "exact_mean": 0.3073,
+            "exact_std": 0.0201,
+            "exact_min": 0.286,
+            "exact_max": 0.326,
+            "tanimoto_mean": 0.76,
+            "tanimoto_std": 0.0124
+          },
+          "210": {
+            "angle": 210,
+            "exact_mean": 0.306,
+            "exact_std": 0.0159,
+            "exact_min": 0.288,
+            "exact_max": 0.318,
+            "tanimoto_mean": 0.7717,
+            "tanimoto_std": 0.0113
+          },
+          "225": {
+            "angle": 225,
+            "exact_mean": 0.308,
+            "exact_std": 0.0092,
+            "exact_min": 0.298,
+            "exact_max": 0.316,
+            "tanimoto_mean": 0.7739,
+            "tanimoto_std": 0.0109
+          },
+          "240": {
+            "angle": 240,
+            "exact_mean": 0.3093,
+            "exact_std": 0.0181,
+            "exact_min": 0.29,
+            "exact_max": 0.326,
+            "tanimoto_mean": 0.7721,
+            "tanimoto_std": 0.0152
+          },
+          "255": {
+            "angle": 255,
+            "exact_mean": 0.2973,
+            "exact_std": 0.0194,
+            "exact_min": 0.276,
+            "exact_max": 0.314,
+            "tanimoto_mean": 0.7587,
+            "tanimoto_std": 0.0154
+          },
+          "270": {
+            "angle": 270,
+            "exact_mean": 0.2867,
+            "exact_std": 0.018,
+            "exact_min": 0.268,
+            "exact_max": 0.304,
+            "tanimoto_mean": 0.7595,
+            "tanimoto_std": 0.0089
+          },
+          "285": {
+            "angle": 285,
+            "exact_mean": 0.2927,
+            "exact_std": 0.0101,
+            "exact_min": 0.282,
+            "exact_max": 0.302,
+            "tanimoto_mean": 0.7494,
+            "tanimoto_std": 0.0153
+          },
+          "300": {
+            "angle": 300,
+            "exact_mean": 0.3147,
+            "exact_std": 0.0145,
+            "exact_min": 0.298,
+            "exact_max": 0.324,
+            "tanimoto_mean": 0.7705,
+            "tanimoto_std": 0.0064
+          },
+          "315": {
+            "angle": 315,
+            "exact_mean": 0.3093,
+            "exact_std": 0.0168,
+            "exact_min": 0.29,
+            "exact_max": 0.32,
+            "tanimoto_mean": 0.7623,
+            "tanimoto_std": 0.0095
+          },
+          "330": {
+            "angle": 330,
+            "exact_mean": 0.32,
+            "exact_std": 0.0125,
+            "exact_min": 0.306,
+            "exact_max": 0.33,
+            "tanimoto_mean": 0.7673,
+            "tanimoto_std": 0.0108
+          },
+          "345": {
+            "angle": 345,
+            "exact_mean": 0.312,
+            "exact_std": 0.0282,
+            "exact_min": 0.282,
+            "exact_max": 0.338,
+            "tanimoto_mean": 0.7701,
+            "tanimoto_std": 0.0106
+          }
+        }
+      },
+      "uob_rotated_8_zeroshot": {
+        "n_uob": 100,
+        "upright_0_exact": {
+          "mean": 0.3,
+          "std": 0.01,
+          "seeds": [
+            0.31,
+            0.29,
+            0.3
+          ]
+        },
+        "rotated_90_180_270_mean_exact": {
+          "mean": 0.2856,
+          "std": 0.0301,
+          "seeds": [
+            0.2567,
+            0.2833,
+            0.3167
+          ]
+        },
+        "off_grid_45_step_mean_exact": {
+          "mean": 0.3225,
+          "std": 0.0254,
+          "seeds": [
+            0.295,
+            0.3275,
+            0.345
+          ]
+        },
+        "mean_8_angles_exact": {
+          "mean": 0.3059,
+          "std": 0.0232,
+          "seeds": [
+            0.2825,
+            0.3063,
+            0.3288
+          ]
+        },
+        "by_angle": {
+          "0": {
+            "angle": 0,
+            "exact_mean": 0.3,
+            "exact_std": 0.01,
+            "exact_min": 0.29,
+            "exact_max": 0.31,
+            "tanimoto_mean": 0.5773
+          },
+          "45": {
+            "angle": 45,
+            "exact_mean": 0.3167,
+            "exact_std": 0.0058,
+            "exact_min": 0.31,
+            "exact_max": 0.32,
+            "tanimoto_mean": 0.5977
+          },
+          "90": {
+            "angle": 90,
+            "exact_mean": 0.2933,
+            "exact_std": 0.0404,
+            "exact_min": 0.27,
+            "exact_max": 0.34,
+            "tanimoto_mean": 0.5658
+          },
+          "135": {
+            "angle": 135,
+            "exact_mean": 0.3167,
+            "exact_std": 0.0351,
+            "exact_min": 0.28,
+            "exact_max": 0.35,
+            "tanimoto_mean": 0.5984
+          },
+          "180": {
+            "angle": 180,
+            "exact_mean": 0.2667,
+            "exact_std": 0.0321,
+            "exact_min": 0.23,
+            "exact_max": 0.29,
+            "tanimoto_mean": 0.5551
+          },
+          "225": {
+            "angle": 225,
+            "exact_mean": 0.3167,
+            "exact_std": 0.0153,
+            "exact_min": 0.3,
+            "exact_max": 0.33,
+            "tanimoto_mean": 0.5935
+          },
+          "270": {
+            "angle": 270,
+            "exact_mean": 0.2967,
+            "exact_std": 0.0306,
+            "exact_min": 0.27,
+            "exact_max": 0.33,
+            "tanimoto_mean": 0.5821
+          },
+          "315": {
+            "angle": 315,
+            "exact_mean": 0.34,
+            "exact_std": 0.0557,
+            "exact_min": 0.28,
+            "exact_max": 0.39,
+            "tanimoto_mean": 0.6114
+          }
+        }
+      },
+      "chiral_mirror_200": {
+        "raw_greedy_0_deg": {
+          "mean": 0.0473,
+          "std": 0.007,
+          "seeds": [
+            0.049,
+            0.0532,
+            0.0396
+          ]
+        },
+        "raw_greedy_90_deg": {
+          "mean": 0.0867,
+          "std": 0.043,
+          "seeds": [
+            0.0625,
+            0.1364,
+            0.0612
+          ]
+        },
+        "stereo_head_aligned_0_deg": {
+          "mean": 0.0911,
+          "std": 0.0205,
+          "seeds": [
+            0.0686,
+            0.0957,
+            0.1089
+          ]
+        },
+        "stereo_head_aligned_90_deg": {
+          "mean": 0.1185,
+          "std": 0.0491,
+          "seeds": [
+            0.0729,
+            0.1705,
+            0.1122
+          ]
+        }
+      },
+      "per_seed_exports": [
+        {
+          "seed": 0,
+          "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+          "train_wall_sec": 377.1,
+          "export": {
+            "arm": "B",
+            "filename": "pm-B-s0.pt",
+            "bytes": 175451321,
+            "sha256": "91c9705b4a49b1b7aac532c356e23e3ea0e9e01216be35a84dc00477b4fa1c34",
+            "step": 5000,
+            "source_checkpoint_sha256": "bd1e199c058bee40fe3905e529d2f2359d2547c69d9260877c983046df33be32"
+          }
+        },
+        {
+          "seed": 1,
+          "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+          "train_wall_sec": 364.76,
+          "export": {
+            "arm": "B",
+            "filename": "pm-B-s1.pt",
+            "bytes": 175451321,
+            "sha256": "a557908d867a9049f4442cde89dfb63f683679f6a162b115bf04462e664520ec",
+            "step": 6000,
+            "source_checkpoint_sha256": "fcf81a24040ee237ec9be20d5d173c3fb59650f3c91b417260e1b3c25f47901e"
+          }
+        },
+        {
+          "seed": 2,
+          "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+          "train_wall_sec": 361.12,
+          "export": {
+            "arm": "B",
+            "filename": "pm-B-s2.pt",
+            "bytes": 175451321,
+            "sha256": "05de9f2d13c66d10441da6e33cd161cc11009016328d4e459253812d570ce4f2",
+            "step": 6000,
+            "source_checkpoint_sha256": "ac7a59a31618c47e0b8d07501ea2e27dab8d4e034aa298b7427f7e0733b8ecff"
+          }
+        }
+      ]
+    },
+    "C": {
+      "description": "C8 steerable CNN + OrbitStatsPool + spatial mixer",
+      "rotation_aug": false,
+      "params": {
+        "encoder_trainable": 18022728,
+        "decoder_trainable": 25356800,
+        "stereo_head_trainable": 658564,
+        "total_trainable": 44038092,
+        "inference_exported_total": 67051404
+      },
+      "sweep_24_angles": {
+        "n_test": 500,
+        "upright_0_exact": {
+          "mean": 0.4587,
+          "std": 0.0142,
+          "seeds": [
+            0.474,
+            0.456,
+            0.446
+          ]
+        },
+        "on_grid_mean_exact": {
+          "mean": 0.4587,
+          "std": 0.0142,
+          "seeds": [
+            0.474,
+            0.456,
+            0.446
+          ]
+        },
+        "off_grid_mean_exact": {
+          "mean": 0.4347,
+          "std": 0.0079,
+          "seeds": [
+            0.4431,
+            0.4273,
+            0.4337
+          ]
+        },
+        "mean_24_angles_exact": {
+          "mean": 0.4387,
+          "std": 0.0085,
+          "seeds": [
+            0.4483,
+            0.4321,
+            0.4358
+          ]
+        },
+        "by_angle": {
+          "0": {
+            "angle": 0,
+            "exact_mean": 0.4587,
+            "exact_std": 0.0142,
+            "exact_min": 0.446,
+            "exact_max": 0.474,
+            "tanimoto_mean": 0.8769,
+            "tanimoto_std": 0.0042
+          },
+          "15": {
+            "angle": 15,
+            "exact_mean": 0.434,
+            "exact_std": 0.0183,
+            "exact_min": 0.418,
+            "exact_max": 0.454,
+            "tanimoto_mean": 0.8541,
+            "tanimoto_std": 0.0034
+          },
+          "30": {
+            "angle": 30,
+            "exact_mean": 0.418,
+            "exact_std": 0.0144,
+            "exact_min": 0.402,
+            "exact_max": 0.43,
+            "tanimoto_mean": 0.8519,
+            "tanimoto_std": 0.0085
+          },
+          "45": {
+            "angle": 45,
+            "exact_mean": 0.45,
+            "exact_std": 0.008,
+            "exact_min": 0.442,
+            "exact_max": 0.458,
+            "tanimoto_mean": 0.8642,
+            "tanimoto_std": 0.0093
+          },
+          "60": {
+            "angle": 60,
+            "exact_mean": 0.4313,
+            "exact_std": 0.0081,
+            "exact_min": 0.422,
+            "exact_max": 0.436,
+            "tanimoto_mean": 0.8535,
+            "tanimoto_std": 0.0082
+          },
+          "75": {
+            "angle": 75,
+            "exact_mean": 0.4407,
+            "exact_std": 0.0214,
+            "exact_min": 0.416,
+            "exact_max": 0.454,
+            "tanimoto_mean": 0.8474,
+            "tanimoto_std": 0.0082
+          },
+          "90": {
+            "angle": 90,
+            "exact_mean": 0.4587,
+            "exact_std": 0.0142,
+            "exact_min": 0.446,
+            "exact_max": 0.474,
+            "tanimoto_mean": 0.8769,
+            "tanimoto_std": 0.0042
+          },
+          "105": {
+            "angle": 105,
+            "exact_mean": 0.4333,
+            "exact_std": 0.0186,
+            "exact_min": 0.418,
+            "exact_max": 0.454,
+            "tanimoto_mean": 0.8538,
+            "tanimoto_std": 0.0033
+          },
+          "120": {
+            "angle": 120,
+            "exact_mean": 0.418,
+            "exact_std": 0.0144,
+            "exact_min": 0.402,
+            "exact_max": 0.43,
+            "tanimoto_mean": 0.8517,
+            "tanimoto_std": 0.0082
+          },
+          "135": {
+            "angle": 135,
+            "exact_mean": 0.4493,
+            "exact_std": 0.009,
+            "exact_min": 0.44,
+            "exact_max": 0.458,
+            "tanimoto_mean": 0.8641,
+            "tanimoto_std": 0.0096
+          },
+          "150": {
+            "angle": 150,
+            "exact_mean": 0.432,
+            "exact_std": 0.0087,
+            "exact_min": 0.422,
+            "exact_max": 0.438,
+            "tanimoto_mean": 0.8536,
+            "tanimoto_std": 0.008
+          },
+          "165": {
+            "angle": 165,
+            "exact_mean": 0.4407,
+            "exact_std": 0.0214,
+            "exact_min": 0.416,
+            "exact_max": 0.454,
+            "tanimoto_mean": 0.8479,
+            "tanimoto_std": 0.0079
+          },
+          "180": {
+            "angle": 180,
+            "exact_mean": 0.4587,
+            "exact_std": 0.0142,
+            "exact_min": 0.446,
+            "exact_max": 0.474,
+            "tanimoto_mean": 0.8769,
+            "tanimoto_std": 0.0042
+          },
+          "195": {
+            "angle": 195,
+            "exact_mean": 0.4333,
+            "exact_std": 0.0186,
+            "exact_min": 0.418,
+            "exact_max": 0.454,
+            "tanimoto_mean": 0.8538,
+            "tanimoto_std": 0.0033
+          },
+          "210": {
+            "angle": 210,
+            "exact_mean": 0.418,
+            "exact_std": 0.0144,
+            "exact_min": 0.402,
+            "exact_max": 0.43,
+            "tanimoto_mean": 0.8519,
+            "tanimoto_std": 0.0085
+          },
+          "225": {
+            "angle": 225,
+            "exact_mean": 0.45,
+            "exact_std": 0.01,
+            "exact_min": 0.44,
+            "exact_max": 0.46,
+            "tanimoto_mean": 0.8637,
+            "tanimoto_std": 0.0101
+          },
+          "240": {
+            "angle": 240,
+            "exact_mean": 0.432,
+            "exact_std": 0.0087,
+            "exact_min": 0.422,
+            "exact_max": 0.438,
+            "tanimoto_mean": 0.8536,
+            "tanimoto_std": 0.008
+          },
+          "255": {
+            "angle": 255,
+            "exact_mean": 0.4407,
+            "exact_std": 0.0214,
+            "exact_min": 0.416,
+            "exact_max": 0.454,
+            "tanimoto_mean": 0.8479,
+            "tanimoto_std": 0.0079
+          },
+          "270": {
+            "angle": 270,
+            "exact_mean": 0.4587,
+            "exact_std": 0.0142,
+            "exact_min": 0.446,
+            "exact_max": 0.474,
+            "tanimoto_mean": 0.8769,
+            "tanimoto_std": 0.0042
+          },
+          "285": {
+            "angle": 285,
+            "exact_mean": 0.4333,
+            "exact_std": 0.0186,
+            "exact_min": 0.418,
+            "exact_max": 0.454,
+            "tanimoto_mean": 0.8538,
+            "tanimoto_std": 0.0033
+          },
+          "300": {
+            "angle": 300,
+            "exact_mean": 0.418,
+            "exact_std": 0.0144,
+            "exact_min": 0.402,
+            "exact_max": 0.43,
+            "tanimoto_mean": 0.8519,
+            "tanimoto_std": 0.0085
+          },
+          "315": {
+            "angle": 315,
+            "exact_mean": 0.4493,
+            "exact_std": 0.009,
+            "exact_min": 0.44,
+            "exact_max": 0.458,
+            "tanimoto_mean": 0.864,
+            "tanimoto_std": 0.0095
+          },
+          "330": {
+            "angle": 330,
+            "exact_mean": 0.4313,
+            "exact_std": 0.0081,
+            "exact_min": 0.422,
+            "exact_max": 0.436,
+            "tanimoto_mean": 0.8541,
+            "tanimoto_std": 0.0076
+          },
+          "345": {
+            "angle": 345,
+            "exact_mean": 0.4407,
+            "exact_std": 0.0214,
+            "exact_min": 0.416,
+            "exact_max": 0.454,
+            "tanimoto_mean": 0.8481,
+            "tanimoto_std": 0.0078
+          }
+        }
+      },
+      "uob_rotated_8_zeroshot": {
+        "n_uob": 100,
+        "upright_0_exact": {
+          "mean": 0.4233,
+          "std": 0.0115,
+          "seeds": [
+            0.43,
+            0.43,
+            0.41
+          ]
+        },
+        "rotated_90_180_270_mean_exact": {
+          "mean": 0.4233,
+          "std": 0.0115,
+          "seeds": [
+            0.43,
+            0.43,
+            0.41
+          ]
+        },
+        "off_grid_45_step_mean_exact": {
+          "mean": 0.3883,
+          "std": 0.0189,
+          "seeds": [
+            0.375,
+            0.41,
+            0.38
+          ]
+        },
+        "mean_8_angles_exact": {
+          "mean": 0.4058,
+          "std": 0.0128,
+          "seeds": [
+            0.4025,
+            0.42,
+            0.395
+          ]
+        },
+        "by_angle": {
+          "0": {
+            "angle": 0,
+            "exact_mean": 0.4233,
+            "exact_std": 0.0115,
+            "exact_min": 0.41,
+            "exact_max": 0.43,
+            "tanimoto_mean": 0.6899
+          },
+          "45": {
+            "angle": 45,
+            "exact_mean": 0.39,
+            "exact_std": 0.0173,
+            "exact_min": 0.38,
+            "exact_max": 0.41,
+            "tanimoto_mean": 0.6674
+          },
+          "90": {
+            "angle": 90,
+            "exact_mean": 0.4233,
+            "exact_std": 0.0115,
+            "exact_min": 0.41,
+            "exact_max": 0.43,
+            "tanimoto_mean": 0.6899
+          },
+          "135": {
+            "angle": 135,
+            "exact_mean": 0.3867,
+            "exact_std": 0.0208,
+            "exact_min": 0.37,
+            "exact_max": 0.41,
+            "tanimoto_mean": 0.6664
+          },
+          "180": {
+            "angle": 180,
+            "exact_mean": 0.4233,
+            "exact_std": 0.0115,
+            "exact_min": 0.41,
+            "exact_max": 0.43,
+            "tanimoto_mean": 0.6899
+          },
+          "225": {
+            "angle": 225,
+            "exact_mean": 0.39,
+            "exact_std": 0.0173,
+            "exact_min": 0.38,
+            "exact_max": 0.41,
+            "tanimoto_mean": 0.6674
+          },
+          "270": {
+            "angle": 270,
+            "exact_mean": 0.4233,
+            "exact_std": 0.0115,
+            "exact_min": 0.41,
+            "exact_max": 0.43,
+            "tanimoto_mean": 0.6899
+          },
+          "315": {
+            "angle": 315,
+            "exact_mean": 0.3867,
+            "exact_std": 0.0208,
+            "exact_min": 0.37,
+            "exact_max": 0.41,
+            "tanimoto_mean": 0.6664
+          }
+        }
+      },
+      "chiral_mirror_200": {
+        "raw_greedy_0_deg": {
+          "mean": 0.0778,
+          "std": 0.0155,
+          "seeds": [
+            0.0641,
+            0.0946,
+            0.0748
+          ]
+        },
+        "raw_greedy_90_deg": {
+          "mean": 0.0778,
+          "std": 0.0155,
+          "seeds": [
+            0.0641,
+            0.0946,
+            0.0748
+          ]
+        },
+        "stereo_head_aligned_0_deg": {
+          "mean": 0.0844,
+          "std": 0.0065,
+          "seeds": [
+            0.0769,
+            0.0878,
+            0.0884
+          ]
+        },
+        "stereo_head_aligned_90_deg": {
+          "mean": 0.0844,
+          "std": 0.0065,
+          "seeds": [
+            0.0769,
+            0.0878,
+            0.0884
+          ]
+        }
+      },
+      "per_seed_exports": [
+        {
+          "seed": 0,
+          "gpu": "NVIDIA A100-SXM4-40GB",
+          "train_wall_sec": 2225.58,
+          "export": {
+            "arm": "C",
+            "filename": "pm-C-s0-pure.pt",
+            "bytes": 268640573,
+            "sha256": "04c05efa2f2abb567f6a90b4a5e34d7ce6ff1a8865e54b4f4bb1a63eb3466d2d",
+            "step": 6000,
+            "source_checkpoint_sha256": "79a63d073884e5c949678b9eb801d9f06b1e2bc2d3a1e998cd8bf1c5da952e3e"
+          }
+        },
+        {
+          "seed": 1,
+          "gpu": "NVIDIA A100-SXM4-40GB",
+          "train_wall_sec": 2227.75,
+          "export": {
+            "arm": "C",
+            "filename": "pm-C-s1-pure.pt",
+            "bytes": 268640573,
+            "sha256": "780ac4261bf56574c9f9c6e2eaeb6066dfb753825df0e9c6d0405457fbbcb48a",
+            "step": 6000,
+            "source_checkpoint_sha256": "aecba393582b248bf97dd0424234a5f656a917aa6201902d5fe34a5c71b66b18"
+          }
+        },
+        {
+          "seed": 2,
+          "gpu": "NVIDIA L40S",
+          "train_wall_sec": 1425.95,
+          "export": {
+            "arm": "C",
+            "filename": "pm-C-s2-pure.pt",
+            "bytes": 268640573,
+            "sha256": "7744c6c69c01948f0f80b18c01afcf8c85cd7545d6b7da6fad46a02952daed4e",
+            "step": 6000,
+            "source_checkpoint_sha256": "a4a028d8da0dbe9ece4946d4b2950419ebd4950166789a5abb512a83088a7586"
+          }
+        }
+      ]
+    },
+    "Cplus": {
+      "description": "C8 steerable CNN + 360\u00b0 continuous rotation aug",
+      "rotation_aug": true,
+      "params": {
+        "encoder_trainable": 18022728,
+        "decoder_trainable": 25356800,
+        "stereo_head_trainable": 658564,
+        "total_trainable": 44038092,
+        "inference_exported_total": 67051404
+      },
+      "sweep_24_angles": {
+        "n_test": 500,
+        "upright_0_exact": {
+          "mean": 0.462,
+          "std": 0.0183,
+          "seeds": [
+            0.478,
+            0.442,
+            0.466
+          ]
+        },
+        "on_grid_mean_exact": {
+          "mean": 0.462,
+          "std": 0.0183,
+          "seeds": [
+            0.478,
+            0.442,
+            0.466
+          ]
+        },
+        "off_grid_mean_exact": {
+          "mean": 0.4625,
+          "std": 0.0059,
+          "seeds": [
+            0.4685,
+            0.4567,
+            0.4623
+          ]
+        },
+        "mean_24_angles_exact": {
+          "mean": 0.4624,
+          "std": 0.0079,
+          "seeds": [
+            0.4701,
+            0.4543,
+            0.4629
+          ]
+        },
+        "by_angle": {
+          "0": {
+            "angle": 0,
+            "exact_mean": 0.462,
+            "exact_std": 0.0183,
+            "exact_min": 0.442,
+            "exact_max": 0.478,
+            "tanimoto_mean": 0.8792,
+            "tanimoto_std": 0.0149
+          },
+          "15": {
+            "angle": 15,
+            "exact_mean": 0.4567,
+            "exact_std": 0.0092,
+            "exact_min": 0.446,
+            "exact_max": 0.462,
+            "tanimoto_mean": 0.8698,
+            "tanimoto_std": 0.0104
+          },
+          "30": {
+            "angle": 30,
+            "exact_mean": 0.464,
+            "exact_std": 0.0144,
+            "exact_min": 0.452,
+            "exact_max": 0.48,
+            "tanimoto_mean": 0.8675,
+            "tanimoto_std": 0.0037
+          },
+          "45": {
+            "angle": 45,
+            "exact_mean": 0.4567,
+            "exact_std": 0.0163,
+            "exact_min": 0.438,
+            "exact_max": 0.468,
+            "tanimoto_mean": 0.8753,
+            "tanimoto_std": 0.009
+          },
+          "60": {
+            "angle": 60,
+            "exact_mean": 0.4587,
+            "exact_std": 0.0083,
+            "exact_min": 0.452,
+            "exact_max": 0.468,
+            "tanimoto_mean": 0.8758,
+            "tanimoto_std": 0.0097
+          },
+          "75": {
+            "angle": 75,
+            "exact_mean": 0.4767,
+            "exact_std": 0.0145,
+            "exact_min": 0.46,
+            "exact_max": 0.486,
+            "tanimoto_mean": 0.8705,
+            "tanimoto_std": 0.0068
+          },
+          "90": {
+            "angle": 90,
+            "exact_mean": 0.462,
+            "exact_std": 0.0183,
+            "exact_min": 0.442,
+            "exact_max": 0.478,
+            "tanimoto_mean": 0.8792,
+            "tanimoto_std": 0.0149
+          },
+          "105": {
+            "angle": 105,
+            "exact_mean": 0.4573,
+            "exact_std": 0.0081,
+            "exact_min": 0.448,
+            "exact_max": 0.462,
+            "tanimoto_mean": 0.8701,
+            "tanimoto_std": 0.01
+          },
+          "120": {
+            "angle": 120,
+            "exact_mean": 0.464,
+            "exact_std": 0.0144,
+            "exact_min": 0.452,
+            "exact_max": 0.48,
+            "tanimoto_mean": 0.8673,
+            "tanimoto_std": 0.0033
+          },
+          "135": {
+            "angle": 135,
+            "exact_mean": 0.4567,
+            "exact_std": 0.0163,
+            "exact_min": 0.438,
+            "exact_max": 0.468,
+            "tanimoto_mean": 0.8753,
+            "tanimoto_std": 0.009
+          },
+          "150": {
+            "angle": 150,
+            "exact_mean": 0.458,
+            "exact_std": 0.0092,
+            "exact_min": 0.45,
+            "exact_max": 0.468,
+            "tanimoto_mean": 0.8757,
+            "tanimoto_std": 0.0099
+          },
+          "165": {
+            "angle": 165,
+            "exact_mean": 0.4767,
+            "exact_std": 0.0145,
+            "exact_min": 0.46,
+            "exact_max": 0.486,
+            "tanimoto_mean": 0.8702,
+            "tanimoto_std": 0.0066
+          },
+          "180": {
+            "angle": 180,
+            "exact_mean": 0.462,
+            "exact_std": 0.0183,
+            "exact_min": 0.442,
+            "exact_max": 0.478,
+            "tanimoto_mean": 0.8792,
+            "tanimoto_std": 0.0149
+          },
+          "195": {
+            "angle": 195,
+            "exact_mean": 0.4573,
+            "exact_std": 0.0081,
+            "exact_min": 0.448,
+            "exact_max": 0.462,
+            "tanimoto_mean": 0.8701,
+            "tanimoto_std": 0.0101
+          },
+          "210": {
+            "angle": 210,
+            "exact_mean": 0.464,
+            "exact_std": 0.0144,
+            "exact_min": 0.452,
+            "exact_max": 0.48,
+            "tanimoto_mean": 0.8673,
+            "tanimoto_std": 0.0033
+          },
+          "225": {
+            "angle": 225,
+            "exact_mean": 0.4567,
+            "exact_std": 0.0163,
+            "exact_min": 0.438,
+            "exact_max": 0.468,
+            "tanimoto_mean": 0.8753,
+            "tanimoto_std": 0.009
+          },
+          "240": {
+            "angle": 240,
+            "exact_mean": 0.458,
+            "exact_std": 0.0092,
+            "exact_min": 0.45,
+            "exact_max": 0.468,
+            "tanimoto_mean": 0.8757,
+            "tanimoto_std": 0.0099
+          },
+          "255": {
+            "angle": 255,
+            "exact_mean": 0.4767,
+            "exact_std": 0.0145,
+            "exact_min": 0.46,
+            "exact_max": 0.486,
+            "tanimoto_mean": 0.8706,
+            "tanimoto_std": 0.0068
+          },
+          "270": {
+            "angle": 270,
+            "exact_mean": 0.462,
+            "exact_std": 0.0183,
+            "exact_min": 0.442,
+            "exact_max": 0.478,
+            "tanimoto_mean": 0.8792,
+            "tanimoto_std": 0.0149
+          },
+          "285": {
+            "angle": 285,
+            "exact_mean": 0.4573,
+            "exact_std": 0.0081,
+            "exact_min": 0.448,
+            "exact_max": 0.462,
+            "tanimoto_mean": 0.8701,
+            "tanimoto_std": 0.01
+          },
+          "300": {
+            "angle": 300,
+            "exact_mean": 0.4633,
+            "exact_std": 0.0147,
+            "exact_min": 0.452,
+            "exact_max": 0.48,
+            "tanimoto_mean": 0.8673,
+            "tanimoto_std": 0.0033
+          },
+          "315": {
+            "angle": 315,
+            "exact_mean": 0.4567,
+            "exact_std": 0.0163,
+            "exact_min": 0.438,
+            "exact_max": 0.468,
+            "tanimoto_mean": 0.8753,
+            "tanimoto_std": 0.009
+          },
+          "330": {
+            "angle": 330,
+            "exact_mean": 0.458,
+            "exact_std": 0.0092,
+            "exact_min": 0.45,
+            "exact_max": 0.468,
+            "tanimoto_mean": 0.8756,
+            "tanimoto_std": 0.0099
+          },
+          "345": {
+            "angle": 345,
+            "exact_mean": 0.4767,
+            "exact_std": 0.0145,
+            "exact_min": 0.46,
+            "exact_max": 0.486,
+            "tanimoto_mean": 0.8707,
+            "tanimoto_std": 0.0066
+          }
+        }
+      },
+      "uob_rotated_8_zeroshot": {
+        "n_uob": 100,
+        "upright_0_exact": {
+          "mean": 0.39,
+          "std": 0.0361,
+          "seeds": [
+            0.42,
+            0.35,
+            0.4
+          ]
+        },
+        "rotated_90_180_270_mean_exact": {
+          "mean": 0.39,
+          "std": 0.0361,
+          "seeds": [
+            0.42,
+            0.35,
+            0.4
+          ]
+        },
+        "off_grid_45_step_mean_exact": {
+          "mean": 0.39,
+          "std": 0.0436,
+          "seeds": [
+            0.42,
+            0.34,
+            0.41
+          ]
+        },
+        "mean_8_angles_exact": {
+          "mean": 0.39,
+          "std": 0.0397,
+          "seeds": [
+            0.42,
+            0.345,
+            0.405
+          ]
+        },
+        "by_angle": {
+          "0": {
+            "angle": 0,
+            "exact_mean": 0.39,
+            "exact_std": 0.0361,
+            "exact_min": 0.35,
+            "exact_max": 0.42,
+            "tanimoto_mean": 0.6684
+          },
+          "45": {
+            "angle": 45,
+            "exact_mean": 0.39,
+            "exact_std": 0.0436,
+            "exact_min": 0.34,
+            "exact_max": 0.42,
+            "tanimoto_mean": 0.6745
+          },
+          "90": {
+            "angle": 90,
+            "exact_mean": 0.39,
+            "exact_std": 0.0361,
+            "exact_min": 0.35,
+            "exact_max": 0.42,
+            "tanimoto_mean": 0.6684
+          },
+          "135": {
+            "angle": 135,
+            "exact_mean": 0.39,
+            "exact_std": 0.0436,
+            "exact_min": 0.34,
+            "exact_max": 0.42,
+            "tanimoto_mean": 0.6745
+          },
+          "180": {
+            "angle": 180,
+            "exact_mean": 0.39,
+            "exact_std": 0.0361,
+            "exact_min": 0.35,
+            "exact_max": 0.42,
+            "tanimoto_mean": 0.6684
+          },
+          "225": {
+            "angle": 225,
+            "exact_mean": 0.39,
+            "exact_std": 0.0436,
+            "exact_min": 0.34,
+            "exact_max": 0.42,
+            "tanimoto_mean": 0.6745
+          },
+          "270": {
+            "angle": 270,
+            "exact_mean": 0.39,
+            "exact_std": 0.0361,
+            "exact_min": 0.35,
+            "exact_max": 0.42,
+            "tanimoto_mean": 0.6684
+          },
+          "315": {
+            "angle": 315,
+            "exact_mean": 0.39,
+            "exact_std": 0.0436,
+            "exact_min": 0.34,
+            "exact_max": 0.42,
+            "tanimoto_mean": 0.6745
+          }
+        }
+      },
+      "chiral_mirror_200": {
+        "raw_greedy_0_deg": {
+          "mean": 0.0794,
+          "std": 0.024,
+          "seeds": [
+            0.0516,
+            0.0933,
+            0.0932
+          ]
+        },
+        "raw_greedy_90_deg": {
+          "mean": 0.0794,
+          "std": 0.024,
+          "seeds": [
+            0.0516,
+            0.0933,
+            0.0932
+          ]
+        },
+        "stereo_head_aligned_0_deg": {
+          "mean": 0.0969,
+          "std": 0.0143,
+          "seeds": [
+            0.0903,
+            0.1133,
+            0.087
+          ]
+        },
+        "stereo_head_aligned_90_deg": {
+          "mean": 0.0969,
+          "std": 0.0143,
+          "seeds": [
+            0.0903,
+            0.1133,
+            0.087
+          ]
+        }
+      },
+      "per_seed_exports": [
+        {
+          "seed": 0,
+          "gpu": "NVIDIA RTX A6000",
+          "train_wall_sec": 1963.5,
+          "export": {
+            "arm": "C",
+            "filename": "pm-Cplus-s0-pure.pt",
+            "bytes": 268642005,
+            "sha256": "78f061baae856fcc4ce92027cde21231429648e24f82fb387a3e857b38412852",
+            "step": 6000,
+            "source_checkpoint_sha256": "4952cae76d1824ccc85f6e9c2e2f54300114359fdad3f928245fa3615344a23f"
+          }
+        },
+        {
+          "seed": 1,
+          "gpu": "NVIDIA RTX A6000",
+          "train_wall_sec": 1955.29,
+          "export": {
+            "arm": "C",
+            "filename": "pm-Cplus-s1-pure.pt",
+            "bytes": 268642005,
+            "sha256": "70449f33da958f60a197e482db72ca1cbcc956e4518ab051efd7c8ba58a8f189",
+            "step": 6000,
+            "source_checkpoint_sha256": "38015c2560fe4950a81b28503379b138a434d0a58e70b3461368a39b8e98fc9d"
+          }
+        },
+        {
+          "seed": 2,
+          "gpu": "NVIDIA RTX A6000",
+          "train_wall_sec": 991.73,
+          "export": {
+            "arm": "C",
+            "filename": "pm-Cplus-s2-pure.pt",
+            "bytes": 268642005,
+            "sha256": "0505fc123bc2df42adcb8ad4c0af0d8071c7a4e2642c66a81c016a243bbe51c2",
+            "step": 6000,
+            "source_checkpoint_sha256": "8b746b4ec19f141bcd0bc9f9cd9fab90c061143a488a587acfcd6073077a610d"
+          }
+        }
+      ]
+    },
+    "D": {
+      "description": "C8 steerable CNN + lifted group self-attention",
+      "rotation_aug": false,
+      "params": {
+        "encoder_trainable": 18189320,
+        "decoder_trainable": 25356800,
+        "stereo_head_trainable": 658564,
+        "total_trainable": 44204684,
+        "inference_exported_total": 67217996
+      },
+      "sweep_24_angles": {
+        "n_test": 500,
+        "upright_0_exact": {
+          "mean": 0.434,
+          "std": 0.0193,
+          "seeds": [
+            0.412,
+            0.448,
+            0.442
+          ]
+        },
+        "on_grid_mean_exact": {
+          "mean": 0.434,
+          "std": 0.0193,
+          "seeds": [
+            0.412,
+            0.448,
+            0.442
+          ]
+        },
+        "off_grid_mean_exact": {
+          "mean": 0.4204,
+          "std": 0.0068,
+          "seeds": [
+            0.4154,
+            0.4177,
+            0.4282
+          ]
+        },
+        "mean_24_angles_exact": {
+          "mean": 0.4227,
+          "std": 0.0079,
+          "seeds": [
+            0.4148,
+            0.4228,
+            0.4305
+          ]
+        },
+        "by_angle": {
+          "0": {
+            "angle": 0,
+            "exact_mean": 0.434,
+            "exact_std": 0.0193,
+            "exact_min": 0.412,
+            "exact_max": 0.448,
+            "tanimoto_mean": 0.8551,
+            "tanimoto_std": 0.0135
+          },
+          "15": {
+            "angle": 15,
+            "exact_mean": 0.4273,
+            "exact_std": 0.005,
+            "exact_min": 0.422,
+            "exact_max": 0.432,
+            "tanimoto_mean": 0.8481,
+            "tanimoto_std": 0.0105
+          },
+          "30": {
+            "angle": 30,
+            "exact_mean": 0.4207,
+            "exact_std": 0.0081,
+            "exact_min": 0.412,
+            "exact_max": 0.428,
+            "tanimoto_mean": 0.8338,
+            "tanimoto_std": 0.0043
+          },
+          "45": {
+            "angle": 45,
+            "exact_mean": 0.4233,
+            "exact_std": 0.0192,
+            "exact_min": 0.406,
+            "exact_max": 0.444,
+            "tanimoto_mean": 0.8548,
+            "tanimoto_std": 0.0091
+          },
+          "60": {
+            "angle": 60,
+            "exact_mean": 0.4113,
+            "exact_std": 0.011,
+            "exact_min": 0.4,
+            "exact_max": 0.422,
+            "tanimoto_mean": 0.835,
+            "tanimoto_std": 0.0056
+          },
+          "75": {
+            "angle": 75,
+            "exact_mean": 0.4187,
+            "exact_std": 0.0117,
+            "exact_min": 0.41,
+            "exact_max": 0.432,
+            "tanimoto_mean": 0.8441,
+            "tanimoto_std": 0.0061
+          },
+          "90": {
+            "angle": 90,
+            "exact_mean": 0.434,
+            "exact_std": 0.0193,
+            "exact_min": 0.412,
+            "exact_max": 0.448,
+            "tanimoto_mean": 0.8552,
+            "tanimoto_std": 0.0136
+          },
+          "105": {
+            "angle": 105,
+            "exact_mean": 0.4273,
+            "exact_std": 0.005,
+            "exact_min": 0.422,
+            "exact_max": 0.432,
+            "tanimoto_mean": 0.8481,
+            "tanimoto_std": 0.0105
+          },
+          "120": {
+            "angle": 120,
+            "exact_mean": 0.4213,
+            "exact_std": 0.007,
+            "exact_min": 0.414,
+            "exact_max": 0.428,
+            "tanimoto_mean": 0.834,
+            "tanimoto_std": 0.0044
+          },
+          "135": {
+            "angle": 135,
+            "exact_mean": 0.4233,
+            "exact_std": 0.0192,
+            "exact_min": 0.406,
+            "exact_max": 0.444,
+            "tanimoto_mean": 0.8547,
+            "tanimoto_std": 0.0094
+          },
+          "150": {
+            "angle": 150,
+            "exact_mean": 0.4113,
+            "exact_std": 0.011,
+            "exact_min": 0.4,
+            "exact_max": 0.422,
+            "tanimoto_mean": 0.835,
+            "tanimoto_std": 0.0056
+          },
+          "165": {
+            "angle": 165,
+            "exact_mean": 0.4187,
+            "exact_std": 0.0122,
+            "exact_min": 0.408,
+            "exact_max": 0.432,
+            "tanimoto_mean": 0.8441,
+            "tanimoto_std": 0.0062
+          },
+          "180": {
+            "angle": 180,
+            "exact_mean": 0.434,
+            "exact_std": 0.0193,
+            "exact_min": 0.412,
+            "exact_max": 0.448,
+            "tanimoto_mean": 0.8552,
+            "tanimoto_std": 0.0136
+          },
+          "195": {
+            "angle": 195,
+            "exact_mean": 0.4273,
+            "exact_std": 0.005,
+            "exact_min": 0.422,
+            "exact_max": 0.432,
+            "tanimoto_mean": 0.8481,
+            "tanimoto_std": 0.0105
+          },
+          "210": {
+            "angle": 210,
+            "exact_mean": 0.4213,
+            "exact_std": 0.007,
+            "exact_min": 0.414,
+            "exact_max": 0.428,
+            "tanimoto_mean": 0.8338,
+            "tanimoto_std": 0.0044
+          },
+          "225": {
+            "angle": 225,
+            "exact_mean": 0.4233,
+            "exact_std": 0.0192,
+            "exact_min": 0.406,
+            "exact_max": 0.444,
+            "tanimoto_mean": 0.8548,
+            "tanimoto_std": 0.0091
+          },
+          "240": {
+            "angle": 240,
+            "exact_mean": 0.412,
+            "exact_std": 0.01,
+            "exact_min": 0.402,
+            "exact_max": 0.422,
+            "tanimoto_mean": 0.835,
+            "tanimoto_std": 0.0056
+          },
+          "255": {
+            "angle": 255,
+            "exact_mean": 0.4193,
+            "exact_std": 0.0114,
+            "exact_min": 0.41,
+            "exact_max": 0.432,
+            "tanimoto_mean": 0.8442,
+            "tanimoto_std": 0.0061
+          },
+          "270": {
+            "angle": 270,
+            "exact_mean": 0.434,
+            "exact_std": 0.0193,
+            "exact_min": 0.412,
+            "exact_max": 0.448,
+            "tanimoto_mean": 0.8552,
+            "tanimoto_std": 0.0136
+          },
+          "285": {
+            "angle": 285,
+            "exact_mean": 0.4267,
+            "exact_std": 0.0042,
+            "exact_min": 0.422,
+            "exact_max": 0.43,
+            "tanimoto_mean": 0.848,
+            "tanimoto_std": 0.0107
+          },
+          "300": {
+            "angle": 300,
+            "exact_mean": 0.4213,
+            "exact_std": 0.007,
+            "exact_min": 0.414,
+            "exact_max": 0.428,
+            "tanimoto_mean": 0.8338,
+            "tanimoto_std": 0.0044
+          },
+          "315": {
+            "angle": 315,
+            "exact_mean": 0.4233,
+            "exact_std": 0.0192,
+            "exact_min": 0.406,
+            "exact_max": 0.444,
+            "tanimoto_mean": 0.8548,
+            "tanimoto_std": 0.0091
+          },
+          "330": {
+            "angle": 330,
+            "exact_mean": 0.4113,
+            "exact_std": 0.011,
+            "exact_min": 0.4,
+            "exact_max": 0.422,
+            "tanimoto_mean": 0.835,
+            "tanimoto_std": 0.0056
+          },
+          "345": {
+            "angle": 345,
+            "exact_mean": 0.4193,
+            "exact_std": 0.0114,
+            "exact_min": 0.41,
+            "exact_max": 0.432,
+            "tanimoto_mean": 0.8442,
+            "tanimoto_std": 0.0061
+          }
+        }
+      },
+      "uob_rotated_8_zeroshot": {
+        "n_uob": 100,
+        "upright_0_exact": {
+          "mean": 0.3733,
+          "std": 0.0306,
+          "seeds": [
+            0.38,
+            0.4,
+            0.34
+          ]
+        },
+        "rotated_90_180_270_mean_exact": {
+          "mean": 0.3733,
+          "std": 0.0306,
+          "seeds": [
+            0.38,
+            0.4,
+            0.34
+          ]
+        },
+        "off_grid_45_step_mean_exact": {
+          "mean": 0.3508,
+          "std": 0.0201,
+          "seeds": [
+            0.33,
+            0.3525,
+            0.37
+          ]
+        },
+        "mean_8_angles_exact": {
+          "mean": 0.3621,
+          "std": 0.0122,
+          "seeds": [
+            0.355,
+            0.3762,
+            0.355
+          ]
+        },
+        "by_angle": {
+          "0": {
+            "angle": 0,
+            "exact_mean": 0.3733,
+            "exact_std": 0.0306,
+            "exact_min": 0.34,
+            "exact_max": 0.4,
+            "tanimoto_mean": 0.6494
+          },
+          "45": {
+            "angle": 45,
+            "exact_mean": 0.35,
+            "exact_std": 0.02,
+            "exact_min": 0.33,
+            "exact_max": 0.37,
+            "tanimoto_mean": 0.6276
+          },
+          "90": {
+            "angle": 90,
+            "exact_mean": 0.3733,
+            "exact_std": 0.0306,
+            "exact_min": 0.34,
+            "exact_max": 0.4,
+            "tanimoto_mean": 0.6494
+          },
+          "135": {
+            "angle": 135,
+            "exact_mean": 0.3533,
+            "exact_std": 0.0208,
+            "exact_min": 0.33,
+            "exact_max": 0.37,
+            "tanimoto_mean": 0.6284
+          },
+          "180": {
+            "angle": 180,
+            "exact_mean": 0.3733,
+            "exact_std": 0.0306,
+            "exact_min": 0.34,
+            "exact_max": 0.4,
+            "tanimoto_mean": 0.6494
+          },
+          "225": {
+            "angle": 225,
+            "exact_mean": 0.35,
+            "exact_std": 0.02,
+            "exact_min": 0.33,
+            "exact_max": 0.37,
+            "tanimoto_mean": 0.6275
+          },
+          "270": {
+            "angle": 270,
+            "exact_mean": 0.3733,
+            "exact_std": 0.0306,
+            "exact_min": 0.34,
+            "exact_max": 0.4,
+            "tanimoto_mean": 0.6494
+          },
+          "315": {
+            "angle": 315,
+            "exact_mean": 0.35,
+            "exact_std": 0.02,
+            "exact_min": 0.33,
+            "exact_max": 0.37,
+            "tanimoto_mean": 0.6275
+          }
+        }
+      },
+      "chiral_mirror_200": {
+        "raw_greedy_0_deg": {
+          "mean": 0.0623,
+          "std": 0.0128,
+          "seeds": [
+            0.0476,
+            0.0709,
+            0.0685
+          ]
+        },
+        "raw_greedy_90_deg": {
+          "mean": 0.0623,
+          "std": 0.0128,
+          "seeds": [
+            0.0476,
+            0.0709,
+            0.0685
+          ]
+        },
+        "stereo_head_aligned_0_deg": {
+          "mean": 0.0897,
+          "std": 0.0124,
+          "seeds": [
+            0.0884,
+            0.078,
+            0.1027
+          ]
+        },
+        "stereo_head_aligned_90_deg": {
+          "mean": 0.0897,
+          "std": 0.0124,
+          "seeds": [
+            0.0884,
+            0.078,
+            0.1027
+          ]
+        }
+      },
+      "per_seed_exports": [
+        {
+          "seed": 0,
+          "gpu": "NVIDIA L40S",
+          "train_wall_sec": 20.7,
+          "export": {
+            "arm": "D",
+            "filename": "pm-D-s0-pure.pt",
+            "bytes": 269308690,
+            "sha256": "3199db24a1cbcb6c2b920dc874e64215babfc74a4e48f9876152eeaf2f654b1f",
+            "step": 6000,
+            "source_checkpoint_sha256": "3f053ef5e3e49dafc55ac26a1f35f409460ea482c8b19e322cdbf6675cf075fa"
+          }
+        },
+        {
+          "seed": 1,
+          "gpu": "NVIDIA L40S",
+          "train_wall_sec": 1932.53,
+          "export": {
+            "arm": "D",
+            "filename": "pm-D-s1-pure.pt",
+            "bytes": 269308690,
+            "sha256": "37f4576aa0086a713e9edce23c352e3743808033c3dc2a7d389cceb45a4e9924",
+            "step": 6000,
+            "source_checkpoint_sha256": "005b295456a1c42f40e61548114c00b54dab2fd4e88ffca9b99b8a06609814b1"
+          }
+        },
+        {
+          "seed": 2,
+          "gpu": "NVIDIA L40S",
+          "train_wall_sec": 1938.7,
+          "export": {
+            "arm": "D",
+            "filename": "pm-D-s2-pure.pt",
+            "bytes": 269308690,
+            "sha256": "e05257ab54707570b61035a0d0eab75d3cf7f84590d049a472b1b6ad1ad07828",
+            "step": 6000,
+            "source_checkpoint_sha256": "befb717e6447940a81b659fff9c392e086ce459d48fe6f6d2f324f70781ec30d"
+          }
+        }
+      ]
+    }
+  }
+}

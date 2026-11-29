@@ -65,6 +65,17 @@ def main(argv=None) -> None:
     ap.add_argument("--stages", nargs="+", default=["pool", "compose", "render"])
     ap.add_argument("--rgroup-probability", type=float, default=0.0)
     ap.add_argument("--real-style", action="store_true")
+    ap.add_argument(
+        "--mirror-pairs",
+        action="store_true",
+        help="render both normal and mirrored enantiomer depictions for chiral rows",
+    )
+    ap.add_argument(
+        "--handdrawn-probability",
+        type=float,
+        default=0.0,
+        help="probability of applying hand-drawn stroke/paper augmentation per sample",
+    )
     ap.add_argument("--max-tokens", type=int, default=None,
                     help="drop labels whose decoder input exceeds this length (counted)")
     args = ap.parse_args(argv)
@@ -114,6 +125,8 @@ def main(argv=None) -> None:
                 rgroup_probability=args.rgroup_probability,
                 real_style=args.real_style,
                 max_tokens=args.max_tokens,
+                mirror_pairs=args.mirror_pairs,
+                handdrawn_probability=args.handdrawn_probability,
             )
             print("render:", json.dumps(st))
     print(f"total wall time {time.time() - t_all:.1f}s")

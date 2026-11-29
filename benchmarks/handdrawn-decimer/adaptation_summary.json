@@ -1,0 +1,1375 @@
+{
+  "benchmark": "handdrawn-decimer-controlled-adaptation",
+  "test_manifest": "benchmarks/handdrawn-decimer/manifest.csv",
+  "test_n": 200,
+  "controlled_tiers_exact_preprocessing": {
+    "track": "track2b_handdrawn_controlled_adaptation",
+    "hardware": {
+      "hostname": "g19",
+      "slurm_job_id": "3460754",
+      "slurm_partition": "pi_sautet",
+      "gpu_name": "NVIDIA L40S",
+      "vram_gib": 44.39,
+      "compute_capability": "8.9",
+      "bf16_supported": true,
+      "torch_version": "2.10.0+cu128"
+    },
+    "disjoint_split_meta": {
+      "shards": "scratch/ouroboros_gpu_nov28/data/real/decimer_hdm_disjoint",
+      "n_train": 4458,
+      "n_val": 408,
+      "n_unique_key14": 4747,
+      "leakage_json": "scratch/ouroboros_gpu_nov28/data/real/decimer_hdm_disjoint/leakage_check.json"
+    },
+    "leakage_gate": [
+      {
+        "eval": "handdrawn",
+        "train": "decimer_hdm_train",
+        "n_eval": 200,
+        "n_train": 4428,
+        "overlap_inchikey": 0,
+        "overlap_connectivity": 0
+      },
+      {
+        "eval": "handdrawn",
+        "train": "decimer_hdm_val",
+        "n_eval": 200,
+        "n_train": 402,
+        "overlap_inchikey": 0,
+        "overlap_connectivity": 0
+      },
+      {
+        "eval": "subset100",
+        "train": "decimer_hdm_train",
+        "n_eval": 295,
+        "n_train": 4428,
+        "overlap_inchikey": 0,
+        "overlap_connectivity": 0
+      },
+      {
+        "eval": "subset100",
+        "train": "decimer_hdm_val",
+        "n_eval": 295,
+        "n_train": 402,
+        "overlap_inchikey": 0,
+        "overlap_connectivity": 0
+      },
+      {
+        "eval": "pmc_val",
+        "train": "decimer_hdm_train",
+        "n_eval": 847,
+        "n_train": 4428,
+        "overlap_inchikey": 0,
+        "overlap_connectivity": 0
+      },
+      {
+        "eval": "pmc_val",
+        "train": "decimer_hdm_val",
+        "n_eval": 847,
+        "n_train": 402,
+        "overlap_inchikey": 0,
+        "overlap_connectivity": 0
+      },
+      {
+        "eval": "frozen_v2",
+        "train": "decimer_hdm_train",
+        "n_eval": 300,
+        "n_train": 4428,
+        "overlap_inchikey": 0,
+        "overlap_connectivity": 0
+      },
+      {
+        "eval": "frozen_v2",
+        "train": "decimer_hdm_val",
+        "n_eval": 300,
+        "n_train": 402,
+        "overlap_inchikey": 0,
+        "overlap_connectivity": 0
+      }
+    ],
+    "checkpoint_selection_split": "decimer_hdm_disjoint:val (0 connectivity overlap with 200-image test set)",
+    "exports": {
+      "real_A": {
+        "arm": "A",
+        "filename": "finetune-hd-real-A.pt",
+        "bytes": 176614844,
+        "sha256": "89096e6a33fb3f9ed3704823234d51563019ba017ba11453411ab56afeaac4d5",
+        "step": 3500,
+        "source_checkpoint_sha256": "6ef34a0371849f8928f83536372d8ec2c26391dbed21535280a995a678bd8bec"
+      },
+      "real_C_pure": {
+        "arm": "C",
+        "filename": "finetune-hd-real-C-pure.pt",
+        "bytes": 164406975,
+        "sha256": "3b4705198c92e0418a0f4f88afc3fabb2f9e983fb2436e392cbc08621aa5953f",
+        "step": 3000,
+        "source_checkpoint_sha256": "43b5b6890320e518ff8b10508554f89e205bbae8b3b1abba6d671dad79405edd"
+      }
+    },
+    "decimer_handdrawn_200_exact_no_ink_crop": {
+      "v2_pmc_only_A_greedy": {
+        "n": 200,
+        "exact": 0.03,
+        "exact_ci95": [
+          0.01,
+          0.055
+        ],
+        "exact_flat": 0.05,
+        "inchikey": 0.035,
+        "valid": 0.905,
+        "tanimoto": 0.2381,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0217,
+          "exact_ci95": [
+            0.0,
+            0.0652
+          ],
+          "exact_flat": 0.087,
+          "inchikey": 0.0217,
+          "valid": 0.7391,
+          "tanimoto": 0.296,
+          "stereo_only_acc": 0.25
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.0325,
+          "exact_ci95": [
+            0.0065,
+            0.0586
+          ],
+          "exact_flat": 0.039,
+          "inchikey": 0.039,
+          "valid": 0.9545,
+          "tanimoto": 0.2208,
+          "stereo_only_acc": 0.8333
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.03,
+            "exact_ci95": [
+              0.01,
+              0.055
+            ],
+            "exact_flat": 0.05,
+            "inchikey": 0.035,
+            "valid": 0.905,
+            "tanimoto": 0.2381,
+            "stereo_only_acc": 0.6
+          }
+        },
+        "elapsed_sec": 0.841,
+        "img_per_s": 237.74,
+        "ms_per_img": 4.21
+      },
+      "v2_pmc_only_C_greedy": {
+        "n": 200,
+        "exact": 0.02,
+        "exact_ci95": [
+          0.005,
+          0.045
+        ],
+        "exact_flat": 0.035,
+        "inchikey": 0.02,
+        "valid": 0.935,
+        "tanimoto": 0.2439,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0217,
+          "exact_ci95": [
+            0.0,
+            0.0652
+          ],
+          "exact_flat": 0.087,
+          "inchikey": 0.0217,
+          "valid": 0.8696,
+          "tanimoto": 0.3576,
+          "stereo_only_acc": 0.25
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.0195,
+          "exact_ci95": [
+            0.0,
+            0.0455
+          ],
+          "exact_flat": 0.0195,
+          "inchikey": 0.0195,
+          "valid": 0.9545,
+          "tanimoto": 0.21,
+          "stereo_only_acc": 1.0
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.02,
+            "exact_ci95": [
+              0.005,
+              0.045
+            ],
+            "exact_flat": 0.035,
+            "inchikey": 0.02,
+            "valid": 0.935,
+            "tanimoto": 0.2439,
+            "stereo_only_acc": 0.5714
+          }
+        },
+        "elapsed_sec": 0.7,
+        "img_per_s": 285.67,
+        "ms_per_img": 3.5
+      },
+      "v2_pmc_only_AC_beam5_ttapad": {
+        "n": 200,
+        "exact": 0.045,
+        "exact_ci95": [
+          0.02,
+          0.075
+        ],
+        "exact_flat": 0.06,
+        "inchikey": 0.045,
+        "valid": 1.0,
+        "tanimoto": 0.3117,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0435,
+          "exact_ci95": [
+            0.0,
+            0.1087
+          ],
+          "exact_flat": 0.087,
+          "inchikey": 0.0435,
+          "valid": 1.0,
+          "tanimoto": 0.4539,
+          "stereo_only_acc": 0.5
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.0455,
+          "exact_ci95": [
+            0.013,
+            0.0779
+          ],
+          "exact_flat": 0.0519,
+          "inchikey": 0.0455,
+          "valid": 1.0,
+          "tanimoto": 0.2692,
+          "stereo_only_acc": 0.875
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.045,
+            "exact_ci95": [
+              0.02,
+              0.075
+            ],
+            "exact_flat": 0.06,
+            "inchikey": 0.045,
+            "valid": 1.0,
+            "tanimoto": 0.3117,
+            "stereo_only_acc": 0.75
+          }
+        },
+        "elapsed_sec": 11.936,
+        "img_per_s": 16.76,
+        "ms_per_img": 59.68
+      },
+      "synth_warp_only_A_greedy": {
+        "n": 200,
+        "exact": 0.04,
+        "exact_ci95": [
+          0.015,
+          0.07
+        ],
+        "exact_flat": 0.045,
+        "inchikey": 0.04,
+        "valid": 0.93,
+        "tanimoto": 0.253,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0435,
+          "exact_ci95": [
+            0.0,
+            0.1087
+          ],
+          "exact_flat": 0.0652,
+          "inchikey": 0.0435,
+          "valid": 0.8478,
+          "tanimoto": 0.3455,
+          "stereo_only_acc": 0.6667
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.039,
+          "exact_ci95": [
+            0.013,
+            0.0714
+          ],
+          "exact_flat": 0.039,
+          "inchikey": 0.039,
+          "valid": 0.9545,
+          "tanimoto": 0.2253,
+          "stereo_only_acc": 1.0
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.04,
+            "exact_ci95": [
+              0.015,
+              0.07
+            ],
+            "exact_flat": 0.045,
+            "inchikey": 0.04,
+            "valid": 0.93,
+            "tanimoto": 0.253,
+            "stereo_only_acc": 0.8889
+          }
+        },
+        "elapsed_sec": 1.242,
+        "img_per_s": 161.06,
+        "ms_per_img": 6.21
+      },
+      "synth_warp_only_C_pure_greedy": {
+        "n": 200,
+        "exact": 0.02,
+        "exact_ci95": [
+          0.005,
+          0.045
+        ],
+        "exact_flat": 0.025,
+        "inchikey": 0.02,
+        "valid": 0.92,
+        "tanimoto": 0.2261,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0217,
+          "exact_ci95": [
+            0.0,
+            0.0652
+          ],
+          "exact_flat": 0.0435,
+          "inchikey": 0.0217,
+          "valid": 0.8261,
+          "tanimoto": 0.2983,
+          "stereo_only_acc": 0.5
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.0195,
+          "exact_ci95": [
+            0.0,
+            0.0455
+          ],
+          "exact_flat": 0.0195,
+          "inchikey": 0.0195,
+          "valid": 0.9481,
+          "tanimoto": 0.2045,
+          "stereo_only_acc": 1.0
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.02,
+            "exact_ci95": [
+              0.005,
+              0.045
+            ],
+            "exact_flat": 0.025,
+            "inchikey": 0.02,
+            "valid": 0.92,
+            "tanimoto": 0.2261,
+            "stereo_only_acc": 0.8
+          }
+        },
+        "elapsed_sec": 0.751,
+        "img_per_s": 266.4,
+        "ms_per_img": 3.75
+      },
+      "synth_warp_only_AC_beam5_ttapad": {
+        "n": 200,
+        "exact": 0.05,
+        "exact_ci95": [
+          0.02,
+          0.085
+        ],
+        "exact_flat": 0.07,
+        "inchikey": 0.05,
+        "valid": 1.0,
+        "tanimoto": 0.3177,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0652,
+          "exact_ci95": [
+            0.0,
+            0.1522
+          ],
+          "exact_flat": 0.1304,
+          "inchikey": 0.0652,
+          "valid": 1.0,
+          "tanimoto": 0.4656,
+          "stereo_only_acc": 0.5
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.0455,
+          "exact_ci95": [
+            0.013,
+            0.0779
+          ],
+          "exact_flat": 0.0519,
+          "inchikey": 0.0455,
+          "valid": 1.0,
+          "tanimoto": 0.2735,
+          "stereo_only_acc": 0.875
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.05,
+            "exact_ci95": [
+              0.02,
+              0.085
+            ],
+            "exact_flat": 0.07,
+            "inchikey": 0.05,
+            "valid": 1.0,
+            "tanimoto": 0.3177,
+            "stereo_only_acc": 0.7143
+          }
+        },
+        "elapsed_sec": 12.059,
+        "img_per_s": 16.59,
+        "ms_per_img": 60.29
+      },
+      "disjoint_real_hd_A_greedy": {
+        "n": 200,
+        "exact": 0.17,
+        "exact_ci95": [
+          0.115,
+          0.22
+        ],
+        "exact_flat": 0.205,
+        "inchikey": 0.175,
+        "valid": 0.89,
+        "tanimoto": 0.4264,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.1087,
+          "exact_ci95": [
+            0.0217,
+            0.2174
+          ],
+          "exact_flat": 0.2174,
+          "inchikey": 0.1087,
+          "valid": 0.8478,
+          "tanimoto": 0.4866,
+          "stereo_only_acc": 0.5
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.1883,
+          "exact_ci95": [
+            0.1299,
+            0.2532
+          ],
+          "exact_flat": 0.2013,
+          "inchikey": 0.1948,
+          "valid": 0.9026,
+          "tanimoto": 0.4085,
+          "stereo_only_acc": 0.9355
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.17,
+            "exact_ci95": [
+              0.115,
+              0.22
+            ],
+            "exact_flat": 0.205,
+            "inchikey": 0.175,
+            "valid": 0.89,
+            "tanimoto": 0.4264,
+            "stereo_only_acc": 0.8293
+          }
+        },
+        "elapsed_sec": 1.223,
+        "img_per_s": 163.47,
+        "ms_per_img": 6.12
+      },
+      "disjoint_real_hd_C_pure_greedy": {
+        "n": 200,
+        "exact": 0.085,
+        "exact_ci95": [
+          0.0499,
+          0.125
+        ],
+        "exact_flat": 0.105,
+        "inchikey": 0.085,
+        "valid": 0.92,
+        "tanimoto": 0.3552,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0435,
+          "exact_ci95": [
+            0.0,
+            0.1087
+          ],
+          "exact_flat": 0.1087,
+          "inchikey": 0.0435,
+          "valid": 0.9348,
+          "tanimoto": 0.4331,
+          "stereo_only_acc": 0.4
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.0974,
+          "exact_ci95": [
+            0.0519,
+            0.1494
+          ],
+          "exact_flat": 0.1039,
+          "inchikey": 0.0974,
+          "valid": 0.9156,
+          "tanimoto": 0.332,
+          "stereo_only_acc": 0.9375
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.085,
+            "exact_ci95": [
+              0.0499,
+              0.125
+            ],
+            "exact_flat": 0.105,
+            "inchikey": 0.085,
+            "valid": 0.92,
+            "tanimoto": 0.3552,
+            "stereo_only_acc": 0.8095
+          }
+        },
+        "elapsed_sec": 0.709,
+        "img_per_s": 282.14,
+        "ms_per_img": 3.54
+      },
+      "disjoint_real_hd_AC_beam5_ttapad": {
+        "n": 200,
+        "exact": 0.205,
+        "exact_ci95": [
+          0.15,
+          0.265
+        ],
+        "exact_flat": 0.24,
+        "inchikey": 0.205,
+        "valid": 1.0,
+        "tanimoto": 0.4843,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.1522,
+          "exact_ci95": [
+            0.0647,
+            0.2609
+          ],
+          "exact_flat": 0.2826,
+          "inchikey": 0.1522,
+          "valid": 1.0,
+          "tanimoto": 0.5836,
+          "stereo_only_acc": 0.5385
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.2208,
+          "exact_ci95": [
+            0.1558,
+            0.2857
+          ],
+          "exact_flat": 0.2273,
+          "inchikey": 0.2208,
+          "valid": 1.0,
+          "tanimoto": 0.4547,
+          "stereo_only_acc": 0.9714
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.205,
+            "exact_ci95": [
+              0.15,
+              0.265
+            ],
+            "exact_flat": 0.24,
+            "inchikey": 0.205,
+            "valid": 1.0,
+            "tanimoto": 0.4843,
+            "stereo_only_acc": 0.8542
+          }
+        },
+        "elapsed_sec": 11.137,
+        "img_per_s": 17.96,
+        "ms_per_img": 55.69
+      }
+    },
+    "pmc_val_963": {
+      "disjoint_real_hd_A_greedy": {
+        "n": 963,
+        "exact": 0.3946,
+        "exact_ci95": [
+          0.3645,
+          0.4247
+        ],
+        "exact_flat": 0.4268,
+        "inchikey": 0.4143,
+        "valid": 0.838,
+        "tanimoto": 0.6359,
+        "has_stereo": {
+          "n": 259,
+          "exact": 0.1158,
+          "exact_ci95": [
+            0.0772,
+            0.1544
+          ],
+          "exact_flat": 0.2317,
+          "inchikey": 0.1236,
+          "valid": 0.8069,
+          "tanimoto": 0.5212,
+          "stereo_only_acc": 0.5
+        },
+        "no_stereo": {
+          "n": 704,
+          "exact": 0.4972,
+          "exact_ci95": [
+            0.463,
+            0.5341
+          ],
+          "exact_flat": 0.4986,
+          "inchikey": 0.5213,
+          "valid": 0.8494,
+          "tanimoto": 0.6781,
+          "stereo_only_acc": 0.9972
+        },
+        "by_source": {
+          "PMC": {
+            "n": 963,
+            "exact": 0.3946,
+            "exact_ci95": [
+              0.3645,
+              0.4247
+            ],
+            "exact_flat": 0.4268,
+            "inchikey": 0.4143,
+            "valid": 0.838,
+            "tanimoto": 0.6359,
+            "stereo_only_acc": 0.9246
+          }
+        },
+        "elapsed_sec": 11.567,
+        "img_per_s": 83.26,
+        "ms_per_img": 12.01
+      },
+      "disjoint_real_hd_C_pure_greedy": {
+        "n": 963,
+        "exact": 0.3229,
+        "exact_ci95": [
+          0.296,
+          0.3531
+        ],
+        "exact_flat": 0.3437,
+        "inchikey": 0.3344,
+        "valid": 0.8463,
+        "tanimoto": 0.5987,
+        "has_stereo": {
+          "n": 259,
+          "exact": 0.1081,
+          "exact_ci95": [
+            0.0734,
+            0.1467
+          ],
+          "exact_flat": 0.1853,
+          "inchikey": 0.112,
+          "valid": 0.7529,
+          "tanimoto": 0.4683,
+          "stereo_only_acc": 0.5833
+        },
+        "no_stereo": {
+          "n": 704,
+          "exact": 0.402,
+          "exact_ci95": [
+            0.3636,
+            0.4375
+          ],
+          "exact_flat": 0.402,
+          "inchikey": 0.4162,
+          "valid": 0.8807,
+          "tanimoto": 0.6467,
+          "stereo_only_acc": 1.0
+        },
+        "by_source": {
+          "PMC": {
+            "n": 963,
+            "exact": 0.3229,
+            "exact_ci95": [
+              0.296,
+              0.3531
+            ],
+            "exact_flat": 0.3437,
+            "inchikey": 0.3344,
+            "valid": 0.8463,
+            "tanimoto": 0.5987,
+            "stereo_only_acc": 0.9396
+          }
+        },
+        "elapsed_sec": 6.694,
+        "img_per_s": 143.87,
+        "ms_per_img": 6.95
+      },
+      "disjoint_real_hd_AC_beam5_ttapad": {
+        "n": 963,
+        "exact": 0.4559,
+        "exact_ci95": [
+          0.4226,
+          0.487
+        ],
+        "exact_flat": 0.4974,
+        "inchikey": 0.4735,
+        "valid": 0.9855,
+        "tanimoto": 0.7528,
+        "has_stereo": {
+          "n": 259,
+          "exact": 0.139,
+          "exact_ci95": [
+            0.1004,
+            0.1853
+          ],
+          "exact_flat": 0.2857,
+          "inchikey": 0.139,
+          "valid": 0.9653,
+          "tanimoto": 0.6544,
+          "stereo_only_acc": 0.4865
+        },
+        "no_stereo": {
+          "n": 704,
+          "exact": 0.5724,
+          "exact_ci95": [
+            0.5398,
+            0.608
+          ],
+          "exact_flat": 0.5753,
+          "inchikey": 0.5966,
+          "valid": 0.9929,
+          "tanimoto": 0.789,
+          "stereo_only_acc": 0.9951
+        },
+        "by_source": {
+          "PMC": {
+            "n": 963,
+            "exact": 0.4559,
+            "exact_ci95": [
+              0.4226,
+              0.487
+            ],
+            "exact_flat": 0.4974,
+            "inchikey": 0.4735,
+            "valid": 0.9855,
+            "tanimoto": 0.7528,
+            "stereo_only_acc": 0.9165
+          }
+        },
+        "elapsed_sec": 83.281,
+        "img_per_s": 11.56,
+        "ms_per_img": 86.48
+      }
+    },
+    "subset100_298": {
+      "disjoint_real_hd_A_greedy": {
+        "n": 298,
+        "exact": 0.5168,
+        "exact_ci95": [
+          0.4597,
+          0.5738
+        ],
+        "exact_flat": 0.5369,
+        "inchikey": 0.5503,
+        "valid": 0.943,
+        "tanimoto": 0.7453,
+        "has_stereo": {
+          "n": 49,
+          "exact": 0.1837,
+          "exact_ci95": [
+            0.0816,
+            0.2857
+          ],
+          "exact_flat": 0.2653,
+          "inchikey": 0.1837,
+          "valid": 0.8776,
+          "tanimoto": 0.5279,
+          "stereo_only_acc": 0.6923
+        },
+        "no_stereo": {
+          "n": 249,
+          "exact": 0.5823,
+          "exact_ci95": [
+            0.518,
+            0.6466
+          ],
+          "exact_flat": 0.5904,
+          "inchikey": 0.6225,
+          "valid": 0.9558,
+          "tanimoto": 0.7881,
+          "stereo_only_acc": 0.9864
+        },
+        "by_source": {
+          "ACS": {
+            "n": 100,
+            "exact": 0.38,
+            "exact_ci95": [
+              0.29,
+              0.48
+            ],
+            "exact_flat": 0.42,
+            "inchikey": 0.38,
+            "valid": 0.93,
+            "tanimoto": 0.6374,
+            "stereo_only_acc": 0.9048
+          },
+          "UOB": {
+            "n": 100,
+            "exact": 0.84,
+            "exact_ci95": [
+              0.77,
+              0.91
+            ],
+            "exact_flat": 0.84,
+            "inchikey": 0.93,
+            "valid": 1.0,
+            "tanimoto": 0.9212,
+            "stereo_only_acc": 1.0
+          },
+          "USPTO": {
+            "n": 98,
+            "exact": 0.3265,
+            "exact_ci95": [
+              0.2347,
+              0.4184
+            ],
+            "exact_flat": 0.3469,
+            "inchikey": 0.3367,
+            "valid": 0.898,
+            "tanimoto": 0.6759,
+            "stereo_only_acc": 0.9412
+          }
+        },
+        "elapsed_sec": 1.166,
+        "img_per_s": 255.61,
+        "ms_per_img": 3.91
+      },
+      "disjoint_real_hd_C_pure_greedy": {
+        "n": 298,
+        "exact": 0.3993,
+        "exact_ci95": [
+          0.3456,
+          0.4597
+        ],
+        "exact_flat": 0.4161,
+        "inchikey": 0.4362,
+        "valid": 0.9094,
+        "tanimoto": 0.6533,
+        "has_stereo": {
+          "n": 49,
+          "exact": 0.0612,
+          "exact_ci95": [
+            0.0,
+            0.1429
+          ],
+          "exact_flat": 0.1633,
+          "inchikey": 0.0816,
+          "valid": 0.7347,
+          "tanimoto": 0.3762,
+          "stereo_only_acc": 0.375
+        },
+        "no_stereo": {
+          "n": 249,
+          "exact": 0.4659,
+          "exact_ci95": [
+            0.4056,
+            0.5261
+          ],
+          "exact_flat": 0.4659,
+          "inchikey": 0.506,
+          "valid": 0.9438,
+          "tanimoto": 0.7079,
+          "stereo_only_acc": 1.0
+        },
+        "by_source": {
+          "ACS": {
+            "n": 100,
+            "exact": 0.19,
+            "exact_ci95": [
+              0.11,
+              0.27
+            ],
+            "exact_flat": 0.24,
+            "inchikey": 0.2,
+            "valid": 0.92,
+            "tanimoto": 0.5262,
+            "stereo_only_acc": 0.7917
+          },
+          "UOB": {
+            "n": 100,
+            "exact": 0.78,
+            "exact_ci95": [
+              0.6997,
+              0.86
+            ],
+            "exact_flat": 0.78,
+            "inchikey": 0.87,
+            "valid": 1.0,
+            "tanimoto": 0.893,
+            "stereo_only_acc": 1.0
+          },
+          "USPTO": {
+            "n": 98,
+            "exact": 0.2245,
+            "exact_ci95": [
+              0.1429,
+              0.3061
+            ],
+            "exact_flat": 0.2245,
+            "inchikey": 0.2347,
+            "valid": 0.8061,
+            "tanimoto": 0.5385,
+            "stereo_only_acc": 1.0
+          }
+        },
+        "elapsed_sec": 1.788,
+        "img_per_s": 166.67,
+        "ms_per_img": 6.0
+      },
+      "disjoint_real_hd_AC_beam5_ttapad": {
+        "n": 298,
+        "exact": 0.5268,
+        "exact_ci95": [
+          0.4698,
+          0.5805
+        ],
+        "exact_flat": 0.557,
+        "inchikey": 0.5638,
+        "valid": 0.9966,
+        "tanimoto": 0.7833,
+        "has_stereo": {
+          "n": 49,
+          "exact": 0.1837,
+          "exact_ci95": [
+            0.0816,
+            0.3061
+          ],
+          "exact_flat": 0.3469,
+          "inchikey": 0.1837,
+          "valid": 0.9796,
+          "tanimoto": 0.632,
+          "stereo_only_acc": 0.5294
+        },
+        "no_stereo": {
+          "n": 249,
+          "exact": 0.5944,
+          "exact_ci95": [
+            0.534,
+            0.6586
+          ],
+          "exact_flat": 0.5984,
+          "inchikey": 0.6386,
+          "valid": 1.0,
+          "tanimoto": 0.813,
+          "stereo_only_acc": 0.9933
+        },
+        "by_source": {
+          "ACS": {
+            "n": 100,
+            "exact": 0.35,
+            "exact_ci95": [
+              0.26,
+              0.45
+            ],
+            "exact_flat": 0.41,
+            "inchikey": 0.35,
+            "valid": 1.0,
+            "tanimoto": 0.6681,
+            "stereo_only_acc": 0.8537
+          },
+          "UOB": {
+            "n": 100,
+            "exact": 0.85,
+            "exact_ci95": [
+              0.7798,
+              0.92
+            ],
+            "exact_flat": 0.85,
+            "inchikey": 0.95,
+            "valid": 1.0,
+            "tanimoto": 0.9258,
+            "stereo_only_acc": 1.0
+          },
+          "USPTO": {
+            "n": 98,
+            "exact": 0.3776,
+            "exact_ci95": [
+              0.2755,
+              0.4694
+            ],
+            "exact_flat": 0.4082,
+            "inchikey": 0.3878,
+            "valid": 0.9898,
+            "tanimoto": 0.7554,
+            "stereo_only_acc": 0.925
+          }
+        },
+        "elapsed_sec": 20.13,
+        "img_per_s": 14.8,
+        "ms_per_img": 67.55
+      }
+    }
+  },
+  "ink_crop_ablation_note": {
+    "note": "Enabling --ink-crop (pixel < 245) drops v2 AC baseline from 4.50% to 3.00% because grey smartphone paper backgrounds in DECIMER_HDM have median intensity 206-231.",
+    "with_ink_crop_summary": {
+      "before_v2_A_greedy": {
+        "n": 200,
+        "exact": 0.01,
+        "exact_ci95": [
+          0.0,
+          0.025
+        ],
+        "exact_flat": 0.01,
+        "inchikey": 0.01,
+        "valid": 0.965,
+        "tanimoto": 0.2079,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0217,
+          "exact_ci95": [
+            0.0,
+            0.0652
+          ],
+          "exact_flat": 0.0217,
+          "inchikey": 0.0217,
+          "valid": 0.9565,
+          "tanimoto": 0.3066,
+          "stereo_only_acc": 1.0
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.0065,
+          "exact_ci95": [
+            0.0,
+            0.0195
+          ],
+          "exact_flat": 0.0065,
+          "inchikey": 0.0065,
+          "valid": 0.9675,
+          "tanimoto": 0.1784,
+          "stereo_only_acc": 1.0
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.01,
+            "exact_ci95": [
+              0.0,
+              0.025
+            ],
+            "exact_flat": 0.01,
+            "inchikey": 0.01,
+            "valid": 0.965,
+            "tanimoto": 0.2079,
+            "stereo_only_acc": 1.0
+          }
+        },
+        "elapsed_sec": 1.074,
+        "img_per_s": 186.31,
+        "ms_per_img": 5.37
+      },
+      "before_v2_C_greedy": {
+        "n": 200,
+        "exact": 0.01,
+        "exact_ci95": [
+          0.0,
+          0.025
+        ],
+        "exact_flat": 0.02,
+        "inchikey": 0.01,
+        "valid": 0.94,
+        "tanimoto": 0.2101,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0217,
+          "exact_ci95": [
+            0.0,
+            0.0652
+          ],
+          "exact_flat": 0.0652,
+          "inchikey": 0.0217,
+          "valid": 0.913,
+          "tanimoto": 0.3243,
+          "stereo_only_acc": 0.3333
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.0065,
+          "exact_ci95": [
+            0.0,
+            0.0195
+          ],
+          "exact_flat": 0.0065,
+          "inchikey": 0.0065,
+          "valid": 0.9481,
+          "tanimoto": 0.176,
+          "stereo_only_acc": 1.0
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.01,
+            "exact_ci95": [
+              0.0,
+              0.025
+            ],
+            "exact_flat": 0.02,
+            "inchikey": 0.01,
+            "valid": 0.94,
+            "tanimoto": 0.2101,
+            "stereo_only_acc": 0.5
+          }
+        },
+        "elapsed_sec": 0.86,
+        "img_per_s": 232.58,
+        "ms_per_img": 4.3
+      },
+      "before_v2_AC_beam5_ttapad": {
+        "n": 200,
+        "exact": 0.03,
+        "exact_ci95": [
+          0.01,
+          0.055
+        ],
+        "exact_flat": 0.045,
+        "inchikey": 0.03,
+        "valid": 1.0,
+        "tanimoto": 0.2859,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0435,
+          "exact_ci95": [
+            0.0,
+            0.1087
+          ],
+          "exact_flat": 0.1087,
+          "inchikey": 0.0435,
+          "valid": 1.0,
+          "tanimoto": 0.4655,
+          "stereo_only_acc": 0.4
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.026,
+          "exact_ci95": [
+            0.0065,
+            0.0519
+          ],
+          "exact_flat": 0.026,
+          "inchikey": 0.026,
+          "valid": 1.0,
+          "tanimoto": 0.2322,
+          "stereo_only_acc": 1.0
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.03,
+            "exact_ci95": [
+              0.01,
+              0.055
+            ],
+            "exact_flat": 0.045,
+            "inchikey": 0.03,
+            "valid": 1.0,
+            "tanimoto": 0.2859,
+            "stereo_only_acc": 0.6667
+          }
+        },
+        "elapsed_sec": 12.225,
+        "img_per_s": 16.36,
+        "ms_per_img": 61.12
+      },
+      "after_hd_A_greedy": {
+        "n": 200,
+        "exact": 0.01,
+        "exact_ci95": [
+          0.0,
+          0.025
+        ],
+        "exact_flat": 0.015,
+        "inchikey": 0.01,
+        "valid": 0.95,
+        "tanimoto": 0.2088,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0217,
+          "exact_ci95": [
+            0.0,
+            0.0652
+          ],
+          "exact_flat": 0.0435,
+          "inchikey": 0.0217,
+          "valid": 0.9348,
+          "tanimoto": 0.3583,
+          "stereo_only_acc": 0.5
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.0065,
+          "exact_ci95": [
+            0.0,
+            0.0195
+          ],
+          "exact_flat": 0.0065,
+          "inchikey": 0.0065,
+          "valid": 0.9545,
+          "tanimoto": 0.1642,
+          "stereo_only_acc": 1.0
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.01,
+            "exact_ci95": [
+              0.0,
+              0.025
+            ],
+            "exact_flat": 0.015,
+            "inchikey": 0.01,
+            "valid": 0.95,
+            "tanimoto": 0.2088,
+            "stereo_only_acc": 0.6667
+          }
+        },
+        "elapsed_sec": 1.848,
+        "img_per_s": 108.22,
+        "ms_per_img": 9.24
+      },
+      "after_hd_C_pure_greedy": {
+        "n": 200,
+        "exact": 0.005,
+        "exact_ci95": [
+          0.0,
+          0.015
+        ],
+        "exact_flat": 0.015,
+        "inchikey": 0.005,
+        "valid": 0.935,
+        "tanimoto": 0.2112,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0217,
+          "exact_ci95": [
+            0.0,
+            0.0652
+          ],
+          "exact_flat": 0.0652,
+          "inchikey": 0.0217,
+          "valid": 0.913,
+          "tanimoto": 0.3475,
+          "stereo_only_acc": 0.3333
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.0,
+          "exact_ci95": [
+            0.0,
+            0.0
+          ],
+          "exact_flat": 0.0,
+          "inchikey": 0.0,
+          "valid": 0.9416,
+          "tanimoto": 0.1705,
+          "stereo_only_acc": null
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.005,
+            "exact_ci95": [
+              0.0,
+              0.015
+            ],
+            "exact_flat": 0.015,
+            "inchikey": 0.005,
+            "valid": 0.935,
+            "tanimoto": 0.2112,
+            "stereo_only_acc": 0.3333
+          }
+        },
+        "elapsed_sec": 0.748,
+        "img_per_s": 267.22,
+        "ms_per_img": 3.74
+      },
+      "after_hd_AC_beam5_ttapad": {
+        "n": 200,
+        "exact": 0.035,
+        "exact_ci95": [
+          0.01,
+          0.065
+        ],
+        "exact_flat": 0.04,
+        "inchikey": 0.035,
+        "valid": 1.0,
+        "tanimoto": 0.2832,
+        "has_stereo": {
+          "n": 46,
+          "exact": 0.0435,
+          "exact_ci95": [
+            0.0,
+            0.1087
+          ],
+          "exact_flat": 0.0652,
+          "inchikey": 0.0435,
+          "valid": 1.0,
+          "tanimoto": 0.452,
+          "stereo_only_acc": 0.6667
+        },
+        "no_stereo": {
+          "n": 154,
+          "exact": 0.0325,
+          "exact_ci95": [
+            0.0065,
+            0.0649
+          ],
+          "exact_flat": 0.0325,
+          "inchikey": 0.0325,
+          "valid": 1.0,
+          "tanimoto": 0.2328,
+          "stereo_only_acc": 1.0
+        },
+        "by_source": {
+          "DECIMER_HDM": {
+            "n": 200,
+            "exact": 0.035,
+            "exact_ci95": [
+              0.01,
+              0.065
+            ],
+            "exact_flat": 0.04,
+            "inchikey": 0.035,
+            "valid": 1.0,
+            "tanimoto": 0.2832,
+            "stereo_only_acc": 0.875
+          }
+        },
+        "elapsed_sec": 13.815,
+        "img_per_s": 14.48,
+        "ms_per_img": 69.08
+      }
+    }
+  }
+}

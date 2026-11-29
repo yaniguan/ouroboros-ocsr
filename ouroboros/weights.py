@@ -62,8 +62,9 @@ def export_checkpoint(
         from ouroboros.model import build_model, load_model_state
 
         tok = SmilesTokenizer(state["vocab"])
-        built = build_model(model_cfg, tok)
-        load_model_state(built, weights)
+        built = build_model(model_cfg, tok).cpu()
+        cpu_weights = {k: v.cpu() if hasattr(v, "cpu") else v for k, v in weights.items()}
+        load_model_state(built, cpu_weights)
         built.eval()
         enc_type = model_cfg["model"]["encoder"]["type"]
         if enc_type in EXPORTED_ENCODER_TYPES and hasattr(built.encoder, "export"):

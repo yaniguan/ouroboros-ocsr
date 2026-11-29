@@ -1,0 +1,13 @@
+# Parameter-matched arm D (18.19M C8 lifted group self-attention encoder, +2.1% vs A, +0.9% vs C).
+base: param-matched-A.yaml
+model:
+  encoder:
+    type: equiv_attention
+    N: 8
+    fields: [12, 24, 48, 96]
+    attn_dim: 512
+    attn_layers: 5
+    attn_heads: 8
+    attn_ff: 2048
+train:
+  rotation_aug: false

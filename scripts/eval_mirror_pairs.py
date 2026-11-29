@@ -585,6 +585,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="build --smiles-file deterministically from the ZINC250k synthetic test split",
     )
     ap.add_argument("--batch-size", type=int, default=20)
+    ap.add_argument(
+        "--align-stereo",
+        action="store_true",
+        help="reconcile decoded SMILES net CIP handedness with SpatialStereoHead (R)/(S) heatmaps",
+    )
     ap.add_argument("--threads", type=int, default=min(8, os.cpu_count() or 4))
     ap.add_argument("--out", type=Path, default=None)
     ap.add_argument("--md", type=Path, default=None)
@@ -619,9 +624,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     for arm_name, ckpt_path in expanded:
         model, _ = load_checkpoint(ckpt_path, device="cpu", apply_int8=True)
         model.eval()
+        pred_fn = (
+            (lambda imgs, m=model: m.generate(imgs, align_stereo=True))
+            if args.align_stereo
+            else model.generate
+        )
         res = evaluate_mirror_pairs(
             items,
-            model.generate,
+            pred_fn,
             angles=args.angles,
             batch_size=args.batch_size,
         )

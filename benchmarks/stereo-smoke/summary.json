@@ -1,0 +1,54 @@
+{
+ "source": "zinc250k",
+ "steps": 400,
+ "batch": 16,
+ "image_size": 192,
+ "probe_rows": 128,
+ "layout_mismatch_label_vs_molblock": {
+  "stereo_rows_checked": 280,
+  "rows_where_targets_differ": 27,
+  "fraction": 0.09642857142857143
+ },
+ "before": {
+  "token_loss": {
+   "first": 3.3143316507339478,
+   "last": 1.6136016547679901
+  },
+  "probe_stereo_loss": {
+   "first": 0.715418130159378,
+   "last": 0.6721363812685013
+  },
+  "probe_peak_hit": {
+   "first": 0.0,
+   "last": 0.0
+  }
+ },
+ "after": {
+  "token_loss": {
+   "first": 3.3130395293235777,
+   "last": 1.617904257774353
+  },
+  "train_stereo_loss": {
+   "first": 0.6501354977488518,
+   "last": 0.43813068568706515
+  },
+  "probe_stereo_loss": {
+   "first": 0.715418130159378,
+   "last": 0.4943165183067322
+  },
+  "probe_peak_hit": {
+   "first": 0.0,
+   "last": 0.36764705882352944
+  }
+ },
+ "runs": {
+  "before": {
+   "wall_s": 162.3,
+   "head_max_param_change": 0.0
+  },
+  "after": {
+   "wall_s": 180.6,
+   "head_max_param_change": 0.10360731184482574
+  }
+ }
+}

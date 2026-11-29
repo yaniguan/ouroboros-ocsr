@@ -1,0 +1,11 @@
+# Stereo fine-tune where the decoder reads predicted 2D stereo features directly.
+# Inherits finetune-stereo.yaml and switches on zero-initialized stereo feedback into
+# encoder memory tokens, with 10x LR on the newly attached head + feedback projection.
+base: finetune-stereo.yaml
+model:
+  stereo_head:
+    feedback: true
+train:
+  stereo_head_lr_mult: 10.0
+data:
+  real_stereo_oversample: 1

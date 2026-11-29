@@ -74,9 +74,10 @@ def load_checkpoint(
         if not allow_unsafe_pickle:
             raise
         state = torch.load(p, map_location="cpu", weights_only=False)
-    model = build_model(state["config"], SmilesTokenizer(state["vocab"]))
+    # Reset escnn's process-global sampled_basis buffers to CPU before CPU state load + export
+    model = build_model(state["config"], SmilesTokenizer(state["vocab"])).cpu()
     quant = state.get("quantization", {})
-    weights = state["model"]
+    weights = {k: v.cpu() if hasattr(v, "cpu") else v for k, v in state["model"].items()}
     has_fp16_weights = quant.get("method") == "fp16" or (
         bool(weights)
         and all(
@@ -84,15 +85,19 @@ def load_checkpoint(
         )
         and any(v.dtype == torch.float16 for v in weights.values())
     )
+    if has_fp16_weights and not hasattr(model.encoder, "export"):
+        model = model.half()
+    if has_fp16_weights and hasattr(model.encoder, "export"):
+        weights = {
+            k: v.float() if v.is_floating_point() else v for k, v in weights.items()
+        }
+    load_model_state(model, weights)
+    model.eval()
+    if hasattr(model.encoder, "export"):
+        model.encoder = model.encoder.export()
     if has_fp16_weights:
         model = model.half()
-    load_model_state(model, weights)
-    model.to(device).eval()
-    if hasattr(model.encoder, "export"):
-        exported = model.encoder.export()
-        if has_fp16_weights:
-            exported = exported.half()
-        model.encoder = exported.to(device)
+    model = model.to(device).eval()
     if (
         apply_int8
         and quant.get("apply_on_load")
@@ -171,7 +176,7 @@ class OCSRPredictor:
         x = self.to_tensor(img, ink_crop=ink_crop).to(device=param.device, dtype=param.dtype)
         t1 = time.perf_counter()
         m, tok = self.model, self.model.tokenizer
-        enc = m.encoder(x)
+        enc = m.encode(x)
         ids = m.decoder.greedy(enc.tokens, tok.bos_id, tok.eos_id,
                                padding_mask=enc.padding_mask)[0].tolist()
         if tok.eos_id in ids:

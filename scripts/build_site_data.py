@@ -61,6 +61,36 @@ def build_data() -> dict:
     hd_ens = _parse_md_report(
         ROOT / "benchmarks/handdrawn-decimer/AC-ensemble-beam5-ttapad-report.md"
     )
+    hd_adapt_raw = json.loads(
+        (ROOT / "benchmarks/handdrawn-decimer/adaptation_summary.json").read_text(
+            encoding="utf-8"
+        )
+    )["controlled_tiers_exact_preprocessing"]["decimer_handdrawn_200_exact_no_ink_crop"][
+        "disjoint_real_hd_AC_beam5_ttapad"
+    ]
+    hd_adapt = {
+        "ALL": {
+            "exact": round(hd_adapt_raw["exact"] * 100, 2),
+            "ci": [
+                round(hd_adapt_raw["exact_ci95"][0] * 100, 2),
+                round(hd_adapt_raw["exact_ci95"][1] * 100, 2),
+            ],
+        },
+        "no_stereo": {
+            "exact": round(hd_adapt_raw["no_stereo"]["exact"] * 100, 2),
+            "ci": [
+                round(hd_adapt_raw["no_stereo"]["exact_ci95"][0] * 100, 2),
+                round(hd_adapt_raw["no_stereo"]["exact_ci95"][1] * 100, 2),
+            ],
+        },
+        "has_stereo": {
+            "exact": round(hd_adapt_raw["has_stereo"]["exact"] * 100, 2),
+            "ci": [
+                round(hd_adapt_raw["has_stereo"]["exact_ci95"][0] * 100, 2),
+                round(hd_adapt_raw["has_stereo"]["exact_ci95"][1] * 100, 2),
+            ],
+        },
+    }
     real_models = [
         (
             "AC ensemble (beam 5 + TTA)",
@@ -205,6 +235,43 @@ def build_data() -> dict:
     op_modes = json.loads(
         (ROOT / "benchmarks/cpu-api/operating_modes.json").read_text(encoding="utf-8")
     )
+    pm_raw = json.loads(
+        (ROOT / "benchmarks/param-matched-ablation/summary.json").read_text(encoding="utf-8")
+    )
+    pm_angles = list(range(0, 360, 15))
+
+    def _pm_series(arm_key: str) -> dict:
+        by_ang = pm_raw["arms"][arm_key]["sweep_24_angles"]["by_angle"]
+        return {
+            "exact": [round(by_ang[str(a)]["exact_mean"] * 100, 2) for a in pm_angles],
+            "exact_ci": [
+                [
+                    round(by_ang[str(a)]["exact_min"] * 100, 2),
+                    round(by_ang[str(a)]["exact_max"] * 100, 2),
+                ]
+                for a in pm_angles
+            ],
+        }
+
+    edge_c_raw = json.loads(
+        (ROOT / "benchmarks/edge-distill/edge_student_C_summary.json").read_text(
+            encoding="utf-8"
+        )
+    )["uob_rotated_8_angles"]
+    edge_angles = [0, 45, 90, 135, 180, 225, 270, 315]
+
+    def _edge_rot_series(key: str) -> dict:
+        by_ang = edge_c_raw[key]["by_angle"]
+        return {
+            "exact": [round(by_ang[str(a)]["exact"] * 100, 2) for a in edge_angles],
+            "exact_ci": [
+                [
+                    round(by_ang[str(a)]["exact_ci95"][0] * 100, 2),
+                    round(by_ang[str(a)]["exact_ci95"][1] * 100, 2),
+                ]
+                for a in edge_angles
+            ],
+        }
 
     return {
         "rotation_sweep": {
@@ -270,6 +337,7 @@ def build_data() -> dict:
                     "label": "All figures",
                     "frozen": {"exact": frozen_ens["ALL"]["exact"], "ci": frozen_ens["ALL"]["ci"]},
                     "dev": {"exact": dev_ens["ALL"]["exact"], "ci": dev_ens["ALL"]["ci"]},
+                    "handdrawn_adapted": hd_adapt["ALL"],
                     "handdrawn": {"exact": hd_ens["ALL"]["exact"], "ci": hd_ens["ALL"]["ci"]},
                 },
                 {
@@ -277,6 +345,7 @@ def build_data() -> dict:
                     "label": "UOB",
                     "frozen": {"exact": frozen_ens["UOB"]["exact"], "ci": frozen_ens["UOB"]["ci"]},
                     "dev": {"exact": dev_ens["UOB"]["exact"], "ci": dev_ens["UOB"]["ci"]},
+                    "handdrawn_adapted": None,
                     "handdrawn": None,
                 },
                 {
@@ -284,6 +353,7 @@ def build_data() -> dict:
                     "label": "ACS journals",
                     "frozen": {"exact": frozen_ens["ACS"]["exact"], "ci": frozen_ens["ACS"]["ci"]},
                     "dev": {"exact": dev_ens["ACS"]["exact"], "ci": dev_ens["ACS"]["ci"]},
+                    "handdrawn_adapted": None,
                     "handdrawn": None,
                 },
                 {
@@ -294,6 +364,7 @@ def build_data() -> dict:
                         "ci": frozen_ens["USPTO"]["ci"],
                     },
                     "dev": {"exact": dev_ens["USPTO"]["exact"], "ci": dev_ens["USPTO"]["ci"]},
+                    "handdrawn_adapted": None,
                     "handdrawn": None,
                 },
                 {
@@ -307,6 +378,7 @@ def build_data() -> dict:
                         "exact": dev_ens["no_stereo"]["exact"],
                         "ci": dev_ens["no_stereo"]["ci"],
                     },
+                    "handdrawn_adapted": hd_adapt["no_stereo"],
                     "handdrawn": {
                         "exact": hd_ens["no_stereo"]["exact"],
                         "ci": hd_ens["no_stereo"]["ci"],
@@ -323,6 +395,7 @@ def build_data() -> dict:
                         "exact": dev_ens["has_stereo"]["exact"],
                         "ci": dev_ens["has_stereo"]["ci"],
                     },
+                    "handdrawn_adapted": hd_adapt["has_stereo"],
                     "handdrawn": {
                         "exact": hd_ens["has_stereo"]["exact"],
                         "ci": hd_ens["has_stereo"]["ci"],
@@ -391,6 +464,80 @@ def build_data() -> dict:
             for g in ms_parity["molscribe_groups"]
         },
         "operating_modes": op_modes["modes"],
+        "param_matched_24": {
+            "angles": pm_angles,
+            "models": [
+                {
+                    "id": "C+",
+                    "name": "Arm C+ · C8 steerable + 360° aug (18.0M enc, 46.2% ± 0.8%)",
+                    "color": "#10b981",
+                    "width": 3.4,
+                    "dash": [],
+                    **_pm_series("Cplus"),
+                },
+                {
+                    "id": "C",
+                    "name": "Arm C · C8 steerable, 0 rot aug (18.0M enc, 43.9% ± 0.9%)",
+                    "color": "#2dd4bf",
+                    "width": 3.0,
+                    "dash": [],
+                    **_pm_series("C"),
+                },
+                {
+                    "id": "D",
+                    "name": "Arm D · C8 lifted group attn, 0 rot aug (18.2M enc, 42.3% ± 0.8%)",
+                    "color": "#a78bfa",
+                    "width": 2.4,
+                    "dash": [4, 4],
+                    **_pm_series("D"),
+                },
+                {
+                    "id": "B",
+                    "name": "Arm B · Plain CNN + 360° aug (17.8M enc, 30.4% ± 0.9%)",
+                    "color": "#60a5fa",
+                    "width": 2.3,
+                    "dash": [7, 5],
+                    **_pm_series("B"),
+                },
+                {
+                    "id": "A",
+                    "name": "Arm A · Plain CNN, 0 rot aug (17.8M enc, 12.6% ± 0.3%)",
+                    "color": "#fb923c",
+                    "width": 2.3,
+                    "dash": [],
+                    **_pm_series("A"),
+                },
+            ],
+        },
+        "edge_rotated_uob": {
+            "angles": edge_angles,
+            "models": [
+                {
+                    "id": "C",
+                    "name": "edge-student-C-pure · 1-view pure-PyTorch C8 (75.5% mean, 3.4 ms)",
+                    "color": "#b5d88e",
+                    "width": 3.4,
+                    "dash": [],
+                    **_edge_rot_series("edge_student_C_pure_greedy"),
+                },
+                {
+                    "id": "B",
+                    "name": "edge-student-A + rot4 TTA · 4 views (39.0% mean, 17.5 ms)",
+                    "color": "#91b6df",
+                    "width": 2.3,
+                    "dash": [7, 5],
+                    **_edge_rot_series("edge_student_A_rot4_tta"),
+                },
+                {
+                    "id": "A",
+                    "name": "edge-student-A · 1-view CNN student (17.1% mean, 3.2 ms)",
+                    "color": "#d97757",
+                    "width": 2.3,
+                    "dash": [],
+                    **_edge_rot_series("edge_student_A_greedy"),
+                },
+            ],
+        },
     }
 
 

@@ -528,3 +528,41 @@ def test_trainer_init_checkpoint_allows_longer_max_len_and_new_stereo_head(
     bad_arch["model"]["decoder"]["n_layers"] = 2
     with pytest.raises(ValueError, match="Fine-tuning model config must match"):
         Trainer(bad_arch, tmp_path / "bad_arch")
+
+
+def test_committed_param_matched_and_handdrawn_adaptation_receipts():
+    import json
+
+    pm_path = ROOT / "benchmarks" / "param-matched-ablation" / "summary.json"
+    assert pm_path.is_file()
+    pm = json.loads(pm_path.read_text(encoding="utf-8"))
+    assert set(pm["arms"]) == {"A", "B", "C", "Cplus", "D"}
+    encs = [pm["arms"][k]["params"]["encoder_trainable"] for k in ("A", "B", "C", "Cplus", "D")]
+    assert (max(encs) - min(encs)) / min(encs) < 0.025
+    # Parameter-matched C and C+ beat plain CNN A even at upright 0 deg, and beat B across 24 angles
+    assert (
+        pm["arms"]["C"]["sweep_24_angles"]["upright_0_exact"]["mean"]
+        > pm["arms"]["A"]["sweep_24_angles"]["upright_0_exact"]["mean"] + 0.05
+    )
+    assert (
+        pm["arms"]["C"]["sweep_24_angles"]["mean_24_angles_exact"]["mean"]
+        > pm["arms"]["B"]["sweep_24_angles"]["mean_24_angles_exact"]["mean"] + 0.10
+    )
+    assert (
+        pm["arms"]["Cplus"]["sweep_24_angles"]["mean_24_angles_exact"]["mean"]
+        >= pm["arms"]["C"]["sweep_24_angles"]["mean_24_angles_exact"]["mean"]
+    )
+    assert (
+        pm["arms"]["D"]["sweep_24_angles"]["mean_24_angles_exact"]["mean"]
+        > pm["arms"]["B"]["sweep_24_angles"]["mean_24_angles_exact"]["mean"] + 0.08
+    )
+
+    hd_path = ROOT / "benchmarks" / "handdrawn-decimer" / "adaptation_summary.json"
+    assert hd_path.is_file()
+    hd = json.loads(hd_path.read_text(encoding="utf-8"))
+    tiers = hd["controlled_tiers_exact_preprocessing"]["decimer_handdrawn_200_exact_no_ink_crop"]
+    assert tiers["disjoint_real_hd_AC_beam5_ttapad"]["exact"] > 0.15
+    assert (
+        tiers["disjoint_real_hd_AC_beam5_ttapad"]["exact"]
+        > tiers["v2_pmc_only_AC_beam5_ttapad"]["exact"] + 0.10
+    )

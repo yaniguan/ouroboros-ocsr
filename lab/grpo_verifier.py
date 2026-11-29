@@ -155,7 +155,7 @@ class OCSRVerifier:
                 device=self.device, dtype=self.input_dtype
             )
             with nvtx_range("ocsr_verifier/encode", enabled=self.nvtx):
-                enc = m.encoder(batch)
+                enc = m.encode(batch)
             with nvtx_range("ocsr_verifier/decode", enabled=self.nvtx):
                 out_ids = m.decoder.greedy(
                     enc.tokens, tok.bos_id, tok.eos_id, padding_mask=enc.padding_mask

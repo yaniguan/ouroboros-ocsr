@@ -76,12 +76,12 @@
     <section class="wrap" aria-label="Measured results">
       <div class="metric-grid">
         <a class="metric-card" href="#benchmarks">
-          <span class="small-label">Rotated Real &amp; Synthetic</span>
+          <span class="small-label">Rotated Real &amp; Fair Ablation</span>
           <div class="metric-big">
-            <span>39.0%</span>
-            <span class="sub">vs 1.0% CNN @ 90°</span>
+            <span>75.5%</span>
+            <span class="sub">vs 17.1% CNN · rot UOB</span>
           </div>
-          <p>On rotated real UOB scans (90°/180°/270°), pure-PyTorch C8 holds 39.0% (vs 33.3% rot-aug B, 1.0% A @ 90°); 65.8% across 24 synthetic angles.</p>
+          <p>Distilled pure-PyTorch C8 student holds 75.5% across 8 real UOB angles (vs 17.1% A, 39.0% A+rot4); param-matched 3-seed C/C+ hits 43.9%–46.2% vs 30.4% B.</p>
         </a>
         <a class="metric-card" href="#benchmarks">
           <span class="small-label">Untouched Holdout (v2)</span>
@@ -393,9 +393,11 @@
               <label class="ctrl-group" for="core-view-select">
                 <span>View</span>
                 <select id="core-view-select" aria-label="Select OCSR benchmark view">
-                  <option value="rot_real_uob">Rotated real UOB figures · 8 angles (0°–315°)</option>
-                  <option value="rot_exact">24-angle synthetic rotation · Exact match (with stereo)</option>
-                  <option value="frozen_vs_dev">Real figures · frozen-test-v2 holdout vs subset100 dev-test</option>
+                  <option value="param_matched_24">Parameter-matched 3-seed ablation · 5 arms A–D (~18M enc, 24 angles)</option>
+                  <option value="edge_rot_uob">Distilled edge students on rotated real UOB · C-pure (75.5%) vs A / A+rot4</option>
+                  <option value="rot_real_uob">Rotated real UOB figures (v0.1.0-alpha) · 8 angles (0°–315°)</option>
+                  <option value="rot_exact">24-angle synthetic rotation (v0.1.0-alpha) · Exact match (with stereo)</option>
+                  <option value="frozen_vs_dev">Real &amp; hand-drawn · frozen-test-v2, subset100 &amp; DECIMER Hand-drawn (4.5% → 20.5%)</option>
                   <option value="real_subsets">Real dev-test breakdown · ALL, UOB, ACS, USPTO</option>
                   <option value="rot_stereo">24-angle rotation · Stereo-only subset</option>
                   <option value="rot_tanimoto">24-angle rotation · Mean Tanimoto similarity</option>

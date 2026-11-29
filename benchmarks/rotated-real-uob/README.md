@@ -46,3 +46,13 @@ python scripts/ingest_real.py --manifest real_data/subset100_uob/manifest.csv --
 python scripts/bench_rotated_real.py --shards real/subset100_uob \
     --out benchmarks/rotated-real-uob/summary.json --md benchmarks/rotated-real-uob/README.md
 ```
+
+## Real-data distilled edge students (`edge-student-A` vs `edge-student-C-pure`, `NVIDIA L40S`)
+
+After real-figure fine-tuning and teacher distillation ([`benchmarks/edge-distill/edge_student_C_summary.json`](../edge-distill/edge_student_C_summary.json)), the off-grid advantage of single-pass pure-PyTorch `C8` widens to **`+74.25 pp`** over single-view `A` and **`+75.00 pp`** over 4-view `A_rot4`:
+
+| Distilled student (`n = 100` real `UOB`) | `0°` | `45°` | `90°` | `135°` | `180°` | `225°` | `270°` | `315°` | **8-angle mean** | GPU `ms/img` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `edge-student-A` (1 view) | **84.0%** | 3.0% | 1.0% | 2.0% | 44.0% | 0.0% | 1.0% | 2.0% | 17.1% | `3.21 ms` |
+| `edge-student-A + rot4` (4 views) | 77.0% | 1.0% | **77.0%** | 1.0% | **77.0%** | 1.0% | **77.0%** | 1.0% | 39.0% | `17.54 ms` |
+| **`edge-student-C-pure`** (1 view, zero `escnn`) | 75.0% | **76.0%** | 75.0% | **76.0%** | 75.0% | **76.0%** | 75.0% | **76.0%** | **75.5%** | **`3.42 ms`** |

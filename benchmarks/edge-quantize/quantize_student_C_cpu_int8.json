@@ -1,0 +1,45 @@
+{
+  "checkpoint": "edge-student-C-pure",
+  "split": "val",
+  "n": 963,
+  "device": "cpu",
+  "method": "int8-dynamic",
+  "fp32": {
+    "exact": 0.31568016614745587,
+    "exact_flat": 0.3364485981308411,
+    "inchikey": 0.31983385254413293,
+    "valid": 0.857736240913811,
+    "tanimoto": 0.5980301090727891,
+    "has_stereo_n": 259,
+    "has_stereo_exact": 0.10810810810810811,
+    "no_stereo_n": 704,
+    "no_stereo_exact": 0.39204545454545453,
+    "seconds": 136.833,
+    "ms_per_image": 142.09,
+    "img_per_s": 7.04
+  },
+  "quantized": {
+    "exact": 0.3177570093457944,
+    "exact_flat": 0.3364485981308411,
+    "inchikey": 0.32191069574247144,
+    "valid": 0.8566978193146417,
+    "tanimoto": 0.5987295661690178,
+    "has_stereo_n": 259,
+    "has_stereo_exact": 0.12355212355212356,
+    "no_stereo_n": 704,
+    "no_stereo_exact": 0.38920454545454547,
+    "seconds": 108.192,
+    "ms_per_image": 112.35,
+    "img_per_s": 8.9
+  },
+  "exact_drop": -0.002077,
+  "has_stereo_exact_drop": -0.015444,
+  "raw_smiles_agreement": 0.877466,
+  "canonical_smiles_agreement": 0.92108,
+  "speedup": 1.265,
+  "artifact": {
+    "filename": "edge-student-C-pure-int8.pt",
+    "bytes": 160815195,
+    "sha256": "1bf320be90cb8de85055f461a759bd0e2303040a3365b56001292a2f9279b1bd"
+  }
+}
