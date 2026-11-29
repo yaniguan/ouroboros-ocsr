@@ -91,6 +91,7 @@ def peak_memory(device):
 def main(argv=None):
     # Imported lazily so the notebook kernel (which lacks the ouroboros venv) can load the
     # nvidia-smi helpers from this file without importing the package.
+    from ouroboros.data.loader import rotate_batch
     from ouroboros.train.trainer import Trainer
 
     ap = argparse.ArgumentParser(description=__doc__)
@@ -132,20 +133,23 @@ def main(argv=None):
                     loader = iter(tr.loader())
                     return next(loader)
             batch = timed('data_loading', fetch)
-            images, ids = timed(
-                'host_to_device',
-                lambda: (
-                    batch['image'].to(tr.dev, non_blocking=True),
-                    batch['ids'].to(tr.dev, non_blocking=True),
-                ),
-            )
+            def to_device():
+                st = sv = None
+                if tr.model.stereo_head is not None and 'stereo_targets' in batch:
+                    st = batch['stereo_targets'].to(tr.dev, non_blocking=True)
+                    sv = batch['stereo_valid'].to(tr.dev, non_blocking=True)
+                return (batch['image'].to(tr.dev, non_blocking=True),
+                        batch['ids'].to(tr.dev, non_blocking=True), st, sv)
+            images, ids, stereo_targets, stereo_valid = timed('host_to_device', to_device)
             def forward():
                 augmented, angles = tr.augment_with_angles(images)
+                st = stereo_targets
+                if st is not None and angles is not None:
+                    st = rotate_batch(st, angles)
                 with torch.autocast(tr.dev.type, dtype=torch.bfloat16,
                                     enabled=cfg['train'].get('amp', 'bf16') == 'bf16'):
-                    loss = tr.model.loss(augmented, ids, cfg['train'].get('label_smoothing', 0.0))
-                    if hasattr(tr.model.encoder, 'prior_loss'):
-                        loss = loss + tr.model.encoder.prior_loss(angles)
+                    # same loss as Trainer.train_step (token + stereo head + optional prior)
+                    loss, _, _ = tr._loss_step(augmented, ids, angles, st, stereo_valid)
                 return loss
             loss = timed('forward', forward)
             def backward():

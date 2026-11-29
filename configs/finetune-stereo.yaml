@@ -1,0 +1,23 @@
+# Fine-tune a fine-tuned v2 (or released) checkpoint with the 2D stereo head switched on.
+# Same data recipe as colab/finetune_v2.ipynb (real PMC + real-style synthetic, no rotation aug);
+# colab/finetune_stereo.ipynb fills in paths and the checkpoint.
+#
+#  * model.stereo_head: a fresh head is added on top of the pretrained encoder. Its heatmap loss
+#    is only applied to synthetic rows (real figures have no 2D atom positions), so with
+#    real_fraction 0.7 about 30% of each batch carries stereo targets.
+#  * train.stereo_token_weight: up-weights @, @@, / and \ in the token loss. This is the term that
+#    acts on the SMILES the decoder writes; the head only shapes shared encoder features.
+#  * train.stereo_probe_samples: fixed synthetic val rows used to log a held-out stereo loss
+#    at every log step (the real val split has no stereo targets).
+base: finetune-real-pmc.yaml
+model:
+  stereo_head:
+    enabled: true
+    hidden: 128
+    out_channels: 4
+    pos_weight: 8.0
+    loss_weight: 0.5
+train:
+  stereo_token_weight: 2.5
+  stereo_probe_samples: 256
+  stereo_probe_batch_size: 32

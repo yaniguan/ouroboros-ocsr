@@ -319,6 +319,23 @@ class Trainer:
             "synthetic": self.synth.identity(),
             "real": [ds.identity() for ds in self.real.datasets] if self.real else [],
         }
+        self.last_loss_parts = {"token_loss": 0.0, "stereo_loss": 0.0, "stereo_rows": 0}
+        self.stereo_probe = None
+        self._stereo_probe_batches = None
+        n_probe = int(t.get("stereo_probe_samples", 0) or 0)
+        if n_probe > 0:
+            if self.model.stereo_head is None:
+                raise ValueError("train.stereo_probe_samples needs model.stereo_head.enabled")
+            # Fixed synthetic val rows: real figures have no 2D stereo targets, so the
+            # held-out stereo loss is measured on rendered images whose atom positions are known.
+            self.stereo_probe = ShardDataset(
+                t.get("stereo_probe_root") or cfg["data"]["synthetic_root"],
+                "val",
+                tokenizer=self.tok,
+                image_size=cfg["data"]["image_size"],
+                max_samples=n_probe,
+                stereo_targets=True,
+            )
         self.validation = None
         self.early_stop = None
         self.validation_cfg = cfg.get("validation", {})
@@ -530,18 +547,20 @@ class Trainer:
         angles: torch.Tensor | None,
         stereo_targets: torch.Tensor | None = None,
         stereo_valid: torch.Tensor | None = None,
-    ) -> torch.Tensor:
-        loss = self.model.loss(
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return ``(total_loss, token_loss, stereo_loss)``; the last two are for logging."""
+        loss, token_loss, stereo_loss = self.model.loss(
             images,
             ids,
             self.cfg["train"].get("label_smoothing", 0.0),
             stereo_targets=stereo_targets,
             stereo_mask=stereo_valid,
             stereo_token_weight=float(self.cfg["train"].get("stereo_token_weight", 1.0)),
+            return_parts=True,
         )
         if hasattr(self.model.encoder, "prior_loss"):  # arm E: canonicalization prior
             loss = loss + self.model.encoder.prior_loss(angles)
-        return loss
+        return loss, token_loss, stereo_loss
 
     def train_step(self, batch: dict) -> float:
         t = self.cfg["train"]
@@ -561,7 +580,16 @@ class Trainer:
         amp = t.get("amp", "bf16") == "bf16"
         loss_fn = self._compiled_loss if self._compiled_loss is not None else self._loss_step
         with torch.autocast(self.dev.type, dtype=torch.bfloat16, enabled=amp):
-            loss = loss_fn(images, ids, angles, stereo_targets, stereo_valid)
+            loss, token_loss, stereo_loss = loss_fn(
+                images, ids, angles, stereo_targets, stereo_valid
+            )
+        self.last_loss_parts = {
+            "token_loss": float(token_loss.detach()),
+            "stereo_loss": float(stereo_loss.detach()),
+            "stereo_rows": int(stereo_valid.sum()) if stereo_valid is not None else (
+                int(stereo_targets.shape[0]) if stereo_targets is not None else 0
+            ),
+        }
         self.opt.zero_grad(set_to_none=True)
         loss.backward()
         if t.get("grad_clip"):
@@ -570,6 +598,62 @@ class Trainer:
         self.sched.step()
         self.step += 1
         return float(loss.detach())
+
+    @torch.no_grad()
+    def stereo_probe_metrics(self) -> dict:
+        """Held-out stereo heatmap loss and peak hit rate on the fixed synthetic probe rows.
+
+        ``stereo_probe_hit`` is the fraction of target peaks (cells with target >= 0.5) whose
+        predicted probability is >= 0.5. Does not consume training RNG."""
+        rng, was_training = rng_state(), self.model.training
+        loss_sum, n_rows, hits, peaks = 0.0, 0, 0, 0
+        if self._stereo_probe_batches is None:  # draw the fixed rows and targets once
+            loader = DataLoader(
+                self.stereo_probe,
+                batch_size=int(self.cfg["train"].get("stereo_probe_batch_size", 32)),
+                shuffle=False,
+                num_workers=0,
+                collate_fn=functools.partial(collate, pad_id=self.tok.pad_id),
+            )
+            self._stereo_probe_batches = [
+                (b["image"][b["stereo_valid"]], b["stereo_targets"][b["stereo_valid"]])
+                for b in loader
+                if bool(b["stereo_valid"].any())
+            ]
+            set_rng_state(rng)
+        try:
+            self.model.eval()
+            for cpu_images, cpu_targets in self._stereo_probe_batches:
+                images = cpu_images.to(self.dev)
+                targets = cpu_targets.to(self.dev)
+                if self.channels_last:
+                    images = images.contiguous(memory_format=torch.channels_last)
+                with torch.autocast(
+                    self.dev.type,
+                    dtype=torch.bfloat16,
+                    enabled=self.cfg["train"].get("amp", "bf16") == "bf16",
+                ):
+                    spatial = self.model.encoder(images).spatial
+                    head = self.model.stereo_head
+                    loss = head.loss(spatial, targets)
+                    probs = head.predict_probs(spatial).float()
+                if targets.shape[-2:] != probs.shape[-2:]:
+                    targets = torch.nn.functional.interpolate(
+                        targets, size=probs.shape[-2:], mode="bilinear", align_corners=False
+                    )
+                peak = targets >= 0.5
+                hits += int((probs[peak] >= 0.5).sum())
+                peaks += int(peak.sum())
+                loss_sum += float(loss) * images.shape[0]
+                n_rows += images.shape[0]
+        finally:
+            self.model.train(was_training)
+            set_rng_state(rng)
+        return {
+            "stereo_probe_loss": loss_sum / n_rows if n_rows else None,
+            "stereo_probe_hit": hits / peaks if peaks else None,
+            "stereo_probe_rows": n_rows,
+        }
 
     def log(self, rec: dict) -> None:
         with open(self.out / "log.jsonl", "a") as f:
@@ -610,21 +694,37 @@ class Trainer:
                 return
         it = iter(self.loader())
         t0, n_img = time.perf_counter(), 0
+        window = {"token_loss": 0.0, "stereo_loss": 0.0, "n": 0, "stereo_n": 0}
         while self.step < end:
             batch = next(it)
             loss = self.train_step(batch)
             n_img += batch["image"].shape[0]
+            parts = self.last_loss_parts
+            window["token_loss"] += parts["token_loss"]
+            window["n"] += 1
+            if parts["stereo_rows"] > 0:
+                window["stereo_loss"] += parts["stereo_loss"]
+                window["stereo_n"] += 1
             if self.step % t.get("log_every", 50) == 0 or self.step == end:
                 dt = time.perf_counter() - t0
-                self.log(
-                    {
-                        "step": self.step,
-                        "loss": loss,
-                        "lr": self.sched.get_last_lr()[0],
-                        "img_per_s": n_img / max(dt, 1e-9),
-                    }
-                )
+                rec = {
+                    "step": self.step,
+                    "loss": loss,
+                    "lr": self.sched.get_last_lr()[0],
+                    "img_per_s": n_img / max(dt, 1e-9),
+                    # means over the steps since the last log line
+                    "token_loss": window["token_loss"] / max(window["n"], 1),
+                }
+                if self.model.stereo_head is not None:
+                    rec["stereo_loss"] = (
+                        window["stereo_loss"] / window["stereo_n"] if window["stereo_n"] else None
+                    )
+                    rec["stereo_steps"] = window["stereo_n"]
+                    if self.stereo_probe is not None:
+                        rec.update(self.stereo_probe_metrics())
+                self.log(rec)
                 t0, n_img = time.perf_counter(), 0
+                window = {"token_loss": 0.0, "stereo_loss": 0.0, "n": 0, "stereo_n": 0}
             if callback is not None:
                 callback(self, loss)
             if self.validation is not None and (

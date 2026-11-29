@@ -106,7 +106,12 @@ class OCSRModel(nn.Module):
         stereo_mask: torch.Tensor | None = None,
         stereo_loss_weight: float | None = None,
         stereo_token_weight: float = 1.0,
+        return_parts: bool = False,
     ):
+        """Token cross-entropy plus the optional weighted stereo heatmap loss.
+
+        With ``return_parts=True`` the result is ``(total, token_loss, stereo_loss)``, where
+        ``stereo_loss`` is the unweighted stereo head loss (zero when it was not applied)."""
         enc = self.encoder(images)
         logits = self.decoder(ids[:, :-1], enc.tokens, enc.padding_mask)
         weight = (
@@ -121,6 +126,8 @@ class OCSRModel(nn.Module):
             ignore_index=self.tokenizer.pad_id,
             label_smoothing=label_smoothing,
         )
+        token_loss = ce
+        stereo_loss = ce.new_zeros(())
         if self.stereo_head is not None and stereo_targets is not None:
             if enc.spatial is None:
                 raise ValueError("stereo_head requires an encoder emitting EncoderOutput.spatial")
@@ -136,7 +143,10 @@ class OCSRModel(nn.Module):
                     if stereo_loss_weight is None
                     else float(stereo_loss_weight)
                 )
-                ce = ce + aux_w * self.stereo_head.loss(spatial_sup, target_sup)
+                stereo_loss = self.stereo_head.loss(spatial_sup, target_sup)
+                ce = ce + aux_w * stereo_loss
+        if return_parts:
+            return ce, token_loss, stereo_loss
         return ce
 
     @torch.no_grad()
