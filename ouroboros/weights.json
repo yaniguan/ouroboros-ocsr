@@ -2,7 +2,7 @@
   "version": "0.1.0-alpha",
   "training_domain": "synthetic-pilot-200k (ZINC250k + MOSES RDKit renderings, no real journal/patent figures)",
   "license": "MIT",
-  "real_benchmark_note": "v0.1.0-alpha weights are synthetic-pilot checkpoints (65.8% across 24 synthetic angles; 16.8%-18.8% zero-shot on real subset100). Real-figure fine-tune v2 weights (46.7% frozen-test-v2 / 54.0% subset100) train on VERDICT-PMC (CC-BY-NC-4.0 non-commercial) via colab/finetune_v2.ipynb.",
+  "real_benchmark_note": "Default --arm A/B/C fetches MIT-licensed v0.1.0-alpha synthetic weights. Use --preset param-matched for MIT v0.2.0-mit (~18M matched encoders A/B/C/C+/D), or --preset {handdrawn,real-v2,stereo-v3,edge} for CC-BY-NC-4.0 real-document / hand-drawn / edge weights (v0.2.0).",
   "weights": {
     "A": {
       "filename": "ouroboros-A.pt",
@@ -36,6 +36,168 @@
         "requires_escnn": false,
         "source_checkpoint_sha256": "c889aea292756bf57fe2023089c53b9ec9fa4b37c080b291c7b7acdb96390a08"
       }
+    }
+  },
+  "presets": {
+    "param-matched": {
+      "version": "v0.2.0-mit",
+      "license": "MIT",
+      "training_domain": "synthetic-mirror-paired-zinc250k (~18.0M parameter-matched encoders + SpatialStereoHead)",
+      "note": "Pure-PyTorch inference weights (zero escnn needed) for parameter-matched Arms A, B, C, C+, and D.",
+      "files": [
+        {
+          "arm": "A",
+          "filename": "ouroboros-pm-A.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0-mit/ouroboros-pm-A.pt",
+          "bytes": 175451321,
+          "sha256": "7812ddc1338b8737ac5d90b2d2f804e690db0d0300d386f85be17036a4ea4cfd",
+          "requires_escnn": false
+        },
+        {
+          "arm": "B",
+          "filename": "ouroboros-pm-B.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0-mit/ouroboros-pm-B.pt",
+          "bytes": 175451321,
+          "sha256": "05de9f2d13c66d10441da6e33cd161cc11009016328d4e459253812d570ce4f2",
+          "requires_escnn": false
+        },
+        {
+          "arm": "C",
+          "filename": "ouroboros-pm-C-pure.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0-mit/ouroboros-pm-C-pure.pt",
+          "bytes": 268640573,
+          "sha256": "04c05efa2f2abb567f6a90b4a5e34d7ce6ff1a8865e54b4f4bb1a63eb3466d2d",
+          "requires_escnn": false
+        },
+        {
+          "arm": "C",
+          "filename": "ouroboros-pm-Cplus-pure.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0-mit/ouroboros-pm-Cplus-pure.pt",
+          "bytes": 268642005,
+          "sha256": "78f061baae856fcc4ce92027cde21231429648e24f82fb387a3e857b38412852",
+          "requires_escnn": false
+        },
+        {
+          "arm": "D",
+          "filename": "ouroboros-pm-D-pure.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0-mit/ouroboros-pm-D-pure.pt",
+          "bytes": 269308690,
+          "sha256": "e05257ab54707570b61035a0d0eab75d3cf7f84590d049a472b1b6ad1ad07828",
+          "requires_escnn": false
+        }
+      ]
+    },
+    "handdrawn": {
+      "version": "v0.2.0",
+      "license": "CC-BY-NC-4.0",
+      "training_domain": "DECIMER Hand-drawn disjoint (CC-BY-4.0) + VERDICT-PMC (CC-BY-NC-4.0) + synthetic",
+      "note": "Non-commercial (CC-BY-NC-4.0). Highest all-round ensemble: 45.6% PMC val, 20.5% DECIMER Hand-drawn (24.0% stereo-free), 52.7% subset100.",
+      "files": [
+        {
+          "arm": "A",
+          "filename": "ouroboros-hd-A.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/ouroboros-hd-A.pt",
+          "bytes": 176614844,
+          "sha256": "89096e6a33fb3f9ed3704823234d51563019ba017ba11453411ab56afeaac4d5",
+          "requires_escnn": false
+        },
+        {
+          "arm": "C",
+          "filename": "ouroboros-hd-C-pure.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/ouroboros-hd-C-pure.pt",
+          "bytes": 164406975,
+          "sha256": "3b4705198c92e0418a0f4f88afc3fabb2f9e983fb2436e392cbc08621aa5953f",
+          "requires_escnn": false
+        }
+      ]
+    },
+    "real-v2": {
+      "version": "v0.2.0",
+      "license": "CC-BY-NC-4.0",
+      "training_domain": "VERDICT-PMC real publication figures (CC-BY-NC-4.0) + 50k R-group synthetic",
+      "note": "Non-commercial (CC-BY-NC-4.0). Locked holdout pair: 46.7% strict / 48.0% MolScribe / 49.7% InChIKey on frozen-test-v2; 54.0% subset100.",
+      "files": [
+        {
+          "arm": "A",
+          "filename": "ouroboros-v2-A.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/ouroboros-v2-A.pt",
+          "bytes": 173186682,
+          "sha256": "f3e10a9b7ccc04e82219b2009e91d850e38d13814139bccf8a09ba6f4d3fcc45",
+          "requires_escnn": false
+        },
+        {
+          "arm": "C",
+          "filename": "ouroboros-v2-C-pure.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/ouroboros-v2-C-pure.pt",
+          "bytes": 160714731,
+          "sha256": "e21548d4aaa2a0de9b390af1f7f16a196d784b85c595d39d3cb512643ba0c2a8",
+          "requires_escnn": false
+        }
+      ]
+    },
+    "stereo-v3": {
+      "version": "v0.2.0",
+      "license": "CC-BY-NC-4.0",
+      "training_domain": "mirror-paired synthetic + VERDICT-PMC (CC-BY-NC-4.0) with SpatialStereoHead(feedback=True) & max_len=384",
+      "note": "Non-commercial (CC-BY-NC-4.0). 70.0% 2D (R)/(S) peak hit rate, 19.3% C4-invariant mirror consistency (--align-stereo), 54.4% subset100.",
+      "files": [
+        {
+          "arm": "A",
+          "filename": "ouroboros-v3-stereo-A.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/ouroboros-v3-stereo-A.pt",
+          "bytes": 176398299,
+          "sha256": "cb7918d976f35fb1c33923e67f176e0b9f4131f4ed28827befb91fbbb984097e",
+          "requires_escnn": false
+        },
+        {
+          "arm": "C",
+          "filename": "ouroboros-v3-stereo-C-pure.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/ouroboros-v3-stereo-C-pure.pt",
+          "bytes": 163973369,
+          "sha256": "aad4f5e8b2ee9130c37d88d958948c5e58cbdb55dd3b5a9517dd152f5ff29c95",
+          "requires_escnn": false
+        }
+      ]
+    },
+    "edge": {
+      "version": "v0.2.0",
+      "license": "CC-BY-NC-4.0",
+      "training_domain": "distilled from AC beam-5 teacher on pseudo-labeled patent/scan pool + VERDICT-PMC (CC-BY-NC-4.0)",
+      "note": "Non-commercial (CC-BY-NC-4.0). Single-model greedy edge students: edge-student-A (40.3% PMC val @ 162 img/s) & edge-student-C-pure (75.5% 8-angle rotated UOB @ 3.4 ms/img).",
+      "files": [
+        {
+          "arm": "A",
+          "filename": "edge-student-A.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/edge-student-A.pt",
+          "bytes": 173233297,
+          "sha256": "03f54b5c1a6ec29aa364efea71058466b00fe9b32a4c8ea3444d4e95ece15899",
+          "requires_escnn": false
+        },
+        {
+          "arm": "A",
+          "filename": "edge-student-A-fp16.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/edge-student-A-fp16.pt",
+          "bytes": 87004659,
+          "sha256": "6417a6fd14b047de4354efc2f3a529184f27542b9bf94cd4042f1384688dbf02",
+          "requires_escnn": false
+        },
+        {
+          "arm": "C",
+          "filename": "edge-student-C-pure.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/edge-student-C-pure.pt",
+          "bytes": 160809323,
+          "sha256": "3bb3f07e1b70a1894c70b8931dd7f811ae792a977aa6742aa671a58b32562b3d",
+          "requires_escnn": false
+        },
+        {
+          "arm": "C",
+          "filename": "edge-student-C-pure-fp16.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/edge-student-C-pure-fp16.pt",
+          "bytes": 80462427,
+          "sha256": "17bba2ed6fd9723b6aff1b8a32d00dda512999cef5266e3670a683df2a8c8798",
+          "requires_escnn": false
+        }
+      ]
     }
   }
 }

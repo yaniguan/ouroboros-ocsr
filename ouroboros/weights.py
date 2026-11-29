@@ -159,6 +159,9 @@ def fetch(entry: dict, directory: Path) -> Path:
         temporary.unlink(missing_ok=True)
 
 
+PRESETS = ("param-matched", "real-v2", "handdrawn", "stereo-v3", "edge")
+
+
 def load_manifest() -> dict:
     return json.loads(Path(__file__).with_name("weights.json").read_text(encoding="utf-8"))
 
@@ -167,7 +170,18 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="command", required=True)
     download = sub.add_parser("fetch", help="download published weights and verify SHA256")
-    download.add_argument("--arm", choices=("A", "B", "C", "C-pure", "all"), default="C")
+    download.add_argument(
+        "--arm",
+        choices=("A", "B", "C", "C-pure", "D", "all"),
+        default=None,
+        help="checkpoint arm to fetch (default: C, or all files in --preset)",
+    )
+    download.add_argument(
+        "--preset",
+        choices=PRESETS,
+        default=None,
+        help="named v0.2.0 bundle (MIT param-matched, or CC-BY-NC-4.0 real/handdrawn/stereo/edge)",
+    )
     download.add_argument("--out", type=Path, default=Path("checkpoints"))
     fmt = download.add_mutually_exclusive_group()
     fmt.add_argument(
@@ -238,12 +252,49 @@ def main(argv=None):
                 }
                 for arm, e in manifest["weights"].items()
             },
+            "presets": {
+                pname: {
+                    "version": p["version"],
+                    "license": p["license"],
+                    "training_domain": p["training_domain"],
+                    "files": [f["filename"] for f in p["files"]],
+                }
+                for pname, p in manifest.get("presets", {}).items()
+            },
         }
         print(json.dumps(info, indent=2))
+    elif args.preset is not None:
+        manifest = load_manifest()
+        preset = manifest.get("presets", {}).get(args.preset)
+        if preset is None:
+            raise SystemExit(f"Preset {args.preset!r} is not configured in weights.json")
+        print(
+            f"[ouroboros.weights] Preset {args.preset} ({preset['version']}) · "
+            f"{preset['training_domain']} · License: {preset['license']}",
+            file=sys.stderr,
+        )
+        if pnote := preset.get("note"):
+            print(f"[ouroboros.weights] Note: {pnote}", file=sys.stderr)
+        entries = list(preset["files"])
+        if args.arm and args.arm != "all":
+            target_arm = "C" if args.arm == "C-pure" else args.arm
+            entries = [e for e in entries if e.get("arm") == target_arm]
+            if not entries:
+                raise SystemExit(
+                    f"No arm {args.arm!r} checkpoint in preset {args.preset!r}"
+                )
+        for entry in entries:
+            print(fetch(entry, args.out))
     else:
         manifest = load_manifest()
         mode = "pure-torch" if args.pure_torch else ("escnn" if args.escnn else "auto")
-        arms = ("A", "B", "C") if args.arm == "all" else (args.arm,)
+        arm_sel = args.arm or "C"
+        if arm_sel == "D":
+            raise SystemExit(
+                "Arm D is part of the v0.2.0-mit suite; use: "
+                "python -m ouroboros.weights fetch --preset param-matched --arm D"
+            )
+        arms = ("A", "B", "C") if arm_sel == "all" else (arm_sel,)
         print(
             f"[ouroboros.weights] Release {manifest['version']} · "
             f"{manifest.get('training_domain', 'synthetic pilot')} · "
