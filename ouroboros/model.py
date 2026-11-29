@@ -176,8 +176,21 @@ class OCSRModel(nn.Module):
         return ce
 
     @torch.no_grad()
-    def generate(self, images: torch.Tensor, max_len: int | None = None) -> list[str]:
-        enc = self.encode(images)
+    def generate(
+        self,
+        images: torch.Tensor,
+        max_len: int | None = None,
+        *,
+        align_stereo: bool = False,
+    ) -> list[str]:
+        enc, head_logits = self._encode(images)
+        if (
+            align_stereo
+            and head_logits is None
+            and self.stereo_head is not None
+            and enc.spatial is not None
+        ):
+            head_logits = self.stereo_head(enc.spatial)
         out = self.decoder.greedy(
             enc.tokens,
             self.tokenizer.bos_id,
@@ -185,7 +198,12 @@ class OCSRModel(nn.Module):
             max_len=max_len,
             padding_mask=enc.padding_mask,
         )
-        return [self.tokenizer.decode(row.tolist()) for row in out]
+        decoded = [self.tokenizer.decode(row.tolist()) for row in out]
+        if align_stereo and head_logits is not None:
+            from ouroboros.decode.stereo_align import align_smiles_with_stereo_head
+
+            decoded = align_smiles_with_stereo_head(decoded, head_logits)
+        return decoded
 
     @torch.no_grad()
     def generate_with_logprob(
