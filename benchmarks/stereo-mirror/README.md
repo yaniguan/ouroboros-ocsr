@@ -15,6 +15,9 @@ Tests whether OCSR checkpoints read 2D wedge/hash bond direction on enantiomer p
 | **`v3-stereo-A` (`SpatialStereoHead` CIP-aligned)** | `0°` | **32.5%** (`130/400`) | **84.5%** (`338/400`) | 78.5% (`157/200`) | **12.7%** (`20/157`) | **5.7%** (`9/157`) | **77.1%** (`121/157`) |
 | **`v3-stereo-C-pure` (`SpatialStereoHead` CIP-aligned)** | `0°` | 29.2% (`117/400`) | 76.8% (`307/400`) | 67.5% (`135/200`) | **19.3%** (`26/135`) | **8.9%** (`12/135`) | **69.6%** (`94/135`) |
 | **`v3-stereo-C-pure` (`SpatialStereoHead` CIP-aligned)** | `90°` | 29.2% (`117/400`) | 76.8% (`307/400`) | 67.5% (`135/200`) | **19.3%** (`26/135`) | **8.9%** (`12/135`) | **69.6%** (`94/135`) |
+| **`v3-stereo-A` + `bipartite` (`v4` Part A, fp32)** | `0°` | 28.0% (`112/400`) | 81.8% (`327/400`) | 74.0% (`148/200`) | **41.2%** (`61/148`) | **16.2%** (`24/148`) | **50.0%** (`74/148`) |
+| **`v3-stereo-C-pure` + `bipartite` (`v4` Part A, fp32)** | `0°` | 28.7% (`115/400`) | 77.2% (`309/400`) | 68.0% (`136/200`) | **26.5%** (`36/136`) | **11.0%** (`15/136`) | **64.7%** (`88/136`) |
+| **`v3-stereo-C-pure` + `bipartite` (`v4` Part A, fp32)** | `90°` | 28.7% (`115/400`) | 77.2% (`309/400`) | 68.0% (`136/200`) | **26.5%** (`36/136`) | **11.0%** (`15/136`) | **64.7%** (`88/136`) |
 
 ## 2. What `v3` (`--mirror-pairs` + `SpatialStereoHead` + `max_len=384`) improved — and why chirality remains hard
 
@@ -42,4 +45,16 @@ python scripts/eval_mirror_pairs.py --ckpt all --n 200 \
     --out benchmarks/stereo-mirror/summary.json
 python scripts/eval_mirror_pairs.py --ckpt checkpoints/finetune-v3-stereo-C-last-pure.pt \
     --align-stereo --n 200
+python scripts/eval_mirror_pairs.py --ckpt checkpoints/ouroboros-v3-stereo-A.pt \
+    --align-stereo-mode bipartite --n 200
+python scripts/eval_mirror_pairs.py --ckpt checkpoints/ouroboros-v3-stereo-C-pure.pt \
+    --align-stereo-mode bipartite --n 200
 ```
+
+## 3. Wave 8 `v4` Atom-Level Multi-Center Stereo Assignment (`bipartite` + `TokenAtomCIPHead`)
+
+Full fp32 receipts on released `v0.2.0` `stereo-v3` checkpoints in [`v4_part_a_bipartite_eval.json`](v4_part_a_bipartite_eval.json):
+
+- **Spatial 2D graph-to-heatmap bipartite registration (`align_mode="bipartite"`, zero retraining):** registering RDKit 2D heavy-atom + bond skeletons onto image ink over `O(2)` and matching `K` stereocenters to sub-cell `(R)/(S)` peaks via Hungarian assignment lifts `v3-stereo-A` (`0°`, fp32) mirror consistency **`10.8% -> 19.6% (net_count) -> 41.2% (bipartite)`** (surpassing the `38.1%` stereoisomer chance ceiling) and `both_exact` **`4.7% -> 10.1% -> 16.2%`**, with multi-center (`K >= 2`) mirror consistency jumping **`0.0% -> 6.3% -> 30.2%`** (`19/63`) and zero-net-CIP (`n_R == n_S`, e.g. `(2R,3S)` vs `(2S,3R)`) `both_exact` rising **`0.0% (0/21) -> 19.1% (4/21)`** (`33.3%` mirror consistency).
+- **Exact `C_4` invariance preserved on `v3-stereo-C-pure`:** `bipartite` lifts `v3-stereo-C-pure` mirror consistency **`11.8% -> 18.4% (net_count) -> 26.5% (bipartite, 36/136)`** and `both_exact` **`7.3% -> 8.1% -> 11.0% (15/136)`** identically at `0°` and `90°`.
+- **Per-token CIP supervision (`TokenAtomCIPHead`, `align_mode="token_cip_fusion"`):** `ouroboros/encoder/atom_cip_head.py` predicts rotation-invariant, mirror-inverting per-token CIP `(none, R, S)` logits via achiral-bucket queries cross-attending to 2D spatial + `SpatialStereoHead` features (`scripts/train_atom_cip_v4_gpu.py`).

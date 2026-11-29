@@ -87,6 +87,7 @@ def main(argv=None) -> None:
 
     cfg = load_config(a.config)
     wanted_stereo = (cfg.get("model") or {}).get("stereo_head")
+    wanted_cip = (cfg.get("model") or {}).get("atom_cip_head")
     wanted_max_len = ((cfg.get("model") or {}).get("decoder") or {}).get("max_len")
     cfg["model"] = copy.deepcopy(state["config"]["model"])
     if wanted_stereo and wanted_stereo.get("enabled") and not (
@@ -94,6 +95,10 @@ def main(argv=None) -> None:
     ).get("enabled"):
         # a fine-tune config may switch on a fresh stereo head (Trainer allows this growth)
         cfg["model"]["stereo_head"] = copy.deepcopy(wanted_stereo)
+    if wanted_cip and wanted_cip.get("enabled") and not (
+        cfg["model"].get("atom_cip_head") or {}
+    ).get("enabled"):
+        cfg["model"]["atom_cip_head"] = copy.deepcopy(wanted_cip)
     if wanted_max_len is not None and int(wanted_max_len) > int(
         cfg["model"]["decoder"]["max_len"]
     ):

@@ -79,6 +79,8 @@ class OCSRModel(nn.Module):
         tokenizer: SmilesTokenizer,
         stereo_head: nn.Module | None = None,
         stereo_loss_weight: float = 0.5,
+        atom_cip_head: nn.Module | None = None,
+        atom_cip_loss_weight: float = 0.75,
     ):
         super().__init__()
         self.encoder = encoder
@@ -86,24 +88,42 @@ class OCSRModel(nn.Module):
         self.tokenizer = tokenizer
         self.stereo_head = stereo_head
         self.stereo_loss_weight = float(stereo_loss_weight)
+        self.atom_cip_head = atom_cip_head
+        self.atom_cip_loss_weight = float(atom_cip_loss_weight)
+        self.last_cip_stats: dict[str, float | int] = {
+            "cip_loss": 0.0,
+            "cip_rs_acc": 0.0,
+            "cip_centers": 0,
+        }
+
+    def _encode_full(
+        self, images: torch.Tensor
+    ) -> tuple[EncoderOutput, torch.Tensor | None, torch.Tensor | None]:
+        """Return ``(encoder_output, stereo_logits, stereo_hidden)``."""
+        enc = self.encoder(images)
+        head = self.stereo_head
+        need_stereo = head is not None and (
+            getattr(head, "feedback", None) is not None or self.atom_cip_head is not None
+        )
+        if not need_stereo:
+            return enc, None, None
+        if enc.spatial is None:
+            raise ValueError("stereo_head / atom_cip_head requires EncoderOutput.spatial")
+        logits, stereo_hidden, memory = head.forward_features(enc.spatial)
+        if memory is not None:
+            if memory.shape[1] != enc.tokens.shape[1]:
+                raise ValueError(
+                    f"stereo feedback has {memory.shape[1]} cells but encoder emits "
+                    f"{enc.tokens.shape[1]} tokens"
+                )
+            tokens = enc.tokens + memory.to(enc.tokens.dtype)
+            enc = EncoderOutput(tokens=tokens, padding_mask=enc.padding_mask, spatial=enc.spatial)
+        return enc, logits, stereo_hidden
 
     def _encode(self, images: torch.Tensor) -> tuple[EncoderOutput, torch.Tensor | None]:
         """Return decoder-facing encoder output plus optional stereo heatmap logits."""
-        enc = self.encoder(images)
-        head = self.stereo_head
-        if head is None or getattr(head, "feedback", None) is None:
-            return enc, None
-        if enc.spatial is None:
-            raise ValueError("stereo_head feedback needs an encoder emitting EncoderOutput.spatial")
-        logits, memory = head.forward_with_memory(enc.spatial)
-        if memory.shape[1] != enc.tokens.shape[1]:
-            raise ValueError(
-                f"stereo feedback has {memory.shape[1]} cells but encoder emits "
-                f"{enc.tokens.shape[1]} tokens"
-            )
-        tokens = enc.tokens + memory.to(enc.tokens.dtype)
-        merged = EncoderOutput(tokens=tokens, padding_mask=enc.padding_mask, spatial=enc.spatial)
-        return merged, logits
+        enc, logits, _ = self._encode_full(images)
+        return enc, logits
 
     def encode(self, images: torch.Tensor) -> EncoderOutput:
         """Decoder memory for ``images`` (includes stereo feedback when enabled)."""
@@ -136,14 +156,23 @@ class OCSRModel(nn.Module):
         stereo_mask: torch.Tensor | None = None,
         stereo_loss_weight: float | None = None,
         stereo_token_weight: float = 1.0,
+        cip_targets: torch.Tensor | None = None,
+        cip_loss_weight: float | None = None,
         return_parts: bool = False,
     ):
-        """Token cross-entropy plus the optional weighted stereo heatmap loss.
+        """Token cross-entropy plus optional spatial stereo heatmap and TokenAtomCIPHead losses.
 
         With ``return_parts=True`` the result is ``(total, token_loss, stereo_loss)``, where
-        ``stereo_loss`` is the unweighted stereo head loss (zero when it was not applied)."""
-        enc, head_logits = self._encode(images)
-        logits = self.decoder(ids[:, :-1], enc.tokens, enc.padding_mask)
+        ``stereo_loss`` is the unweighted stereo head loss; per-step ``TokenAtomCIPHead`` metrics
+        are recorded on ``self.last_cip_stats``."""
+        enc, head_logits, stereo_hidden = self._encode_full(images)
+        if self.atom_cip_head is not None:
+            logits, dec_hidden = self.decoder.forward_with_hidden(
+                ids[:, :-1], enc.tokens, enc.padding_mask
+            )
+        else:
+            logits = self.decoder(ids[:, :-1], enc.tokens, enc.padding_mask)
+            dec_hidden = None
         weight = (
             self._vocab_token_weights(stereo_token_weight, logits.device)
             if stereo_token_weight != 1.0
@@ -179,9 +208,63 @@ class OCSRModel(nn.Module):
                     else self.stereo_head.loss_from_logits(spatial_sup, target_sup)
                 )
                 ce = ce + aux_w * stereo_loss
+
+        if self.atom_cip_head is not None and dec_hidden is not None:
+            if enc.spatial is None:
+                raise ValueError("atom_cip_head requires an encoder emitting EncoderOutput.spatial")
+            if cip_targets is None:
+                from ouroboros.encoder.atom_cip_head import encode_batch_cip_targets
+
+                smiles_batch = [self.tokenizer.decode(row.tolist()) for row in ids[:, 1:]]
+                cip_targets = encode_batch_cip_targets(smiles_batch, ids, self.tokenizer)
+            else:
+                cip_targets = cip_targets.to(device=ids.device, dtype=torch.long)
+                want_len = ids.shape[1] - 1
+                if cip_targets.shape[1] > want_len:
+                    cip_targets = cip_targets[:, :want_len]
+                elif cip_targets.shape[1] < want_len:
+                    pad_tail = torch.full(
+                        (cip_targets.shape[0], want_len - cip_targets.shape[1]),
+                        -100,
+                        dtype=torch.long,
+                        device=ids.device,
+                    )
+                    cip_targets = torch.cat([cip_targets, pad_tail], dim=1)
+            cip_logits = self.atom_cip_head(
+                dec_hidden,
+                ids[:, 1:],
+                enc_tokens=enc.tokens,
+                enc_spatial=enc.spatial,
+                stereo_hidden=stereo_hidden,
+                stereo_logits=head_logits,
+                padding_mask=enc.padding_mask,
+                vocab=self.tokenizer.itos,
+            )
+            cip_loss, cip_stats = self.atom_cip_head.loss(cip_logits, cip_targets)
+            self.last_cip_stats = cip_stats
+            cip_w = (
+                self.atom_cip_loss_weight if cip_loss_weight is None else float(cip_loss_weight)
+            )
+            ce = ce + cip_w * cip_loss
+        else:
+            self.last_cip_stats = {"cip_loss": 0.0, "cip_rs_acc": 0.0, "cip_centers": 0}
+
         if return_parts:
             return ce, token_loss, stereo_loss
         return ce
+
+    def _resolve_align_mode(
+        self, align_stereo: bool, align_mode: str | None
+    ) -> str | None:
+        if align_mode == "none":
+            return None
+        if align_mode is not None:
+            return align_mode
+        if align_stereo:
+            return "token_cip_fusion" if self.atom_cip_head is not None else "net_count"
+        if self.atom_cip_head is not None and getattr(self.atom_cip_head, "decode_align", False):
+            return "token_cip_fusion"
+        return None
 
     @torch.no_grad()
     def generate(
@@ -190,27 +273,68 @@ class OCSRModel(nn.Module):
         max_len: int | None = None,
         *,
         align_stereo: bool = False,
+        align_mode: str | None = None,
     ) -> list[str]:
-        enc, head_logits = self._encode(images)
+        eff_mode = self._resolve_align_mode(align_stereo, align_mode)
+        enc, head_logits, stereo_hidden = self._encode_full(images)
         if (
-            align_stereo
+            eff_mode is not None
             and head_logits is None
             and self.stereo_head is not None
             and enc.spatial is not None
         ):
-            head_logits = self.stereo_head(enc.spatial)
-        out = self.decoder.greedy(
-            enc.tokens,
-            self.tokenizer.bos_id,
-            self.tokenizer.eos_id,
-            max_len=max_len,
-            padding_mask=enc.padding_mask,
-        )
+            head_logits, stereo_hidden, _ = self.stereo_head.forward_features(enc.spatial)
+
+        use_tok_cip = eff_mode == "token_cip_fusion" and self.atom_cip_head is not None
+        if use_tok_cip:
+            out, dec_hidden = self.decoder.greedy(
+                enc.tokens,
+                self.tokenizer.bos_id,
+                self.tokenizer.eos_id,
+                max_len=max_len,
+                padding_mask=enc.padding_mask,
+                return_hidden=True,
+            )
+        else:
+            out = self.decoder.greedy(
+                enc.tokens,
+                self.tokenizer.bos_id,
+                self.tokenizer.eos_id,
+                max_len=max_len,
+                padding_mask=enc.padding_mask,
+            )
+            dec_hidden = None
+
         decoded = [self.tokenizer.decode(row.tolist()) for row in out]
-        if align_stereo and head_logits is not None:
+        if eff_mode is not None:
             from ouroboros.decode.stereo_align import align_smiles_with_stereo_head
 
-            decoded = align_smiles_with_stereo_head(decoded, head_logits)
+            if use_tok_cip and dec_hidden is not None and enc.spatial is not None:
+                tok_cip_logits = self.atom_cip_head(
+                    dec_hidden,
+                    out,
+                    enc_tokens=enc.tokens,
+                    enc_spatial=enc.spatial,
+                    stereo_hidden=stereo_hidden,
+                    stereo_logits=head_logits,
+                    padding_mask=enc.padding_mask,
+                    vocab=self.tokenizer.itos,
+                )
+                decoded = align_smiles_with_stereo_head(
+                    decoded,
+                    head_logits,
+                    images=images,
+                    align_mode="token_cip_fusion",
+                    token_cip_logits=tok_cip_logits,
+                    token_ids=out,
+                    tokenizer=self.tokenizer,
+                    token_fusion_weight=float(getattr(self.atom_cip_head, "fusion_weight", 0.65)),
+                )
+            elif head_logits is not None:
+                fallback_mode = "bipartite" if eff_mode == "token_cip_fusion" else eff_mode
+                decoded = align_smiles_with_stereo_head(
+                    decoded, head_logits, images=images, align_mode=fallback_mode
+                )
         return decoded
 
     @torch.no_grad()
@@ -238,11 +362,25 @@ class OCSRModel(nn.Module):
 
     @torch.no_grad()
     def generate_nbest(
-        self, images: torch.Tensor, beam_size: int = 5, max_len: int | None = None
+        self,
+        images: torch.Tensor,
+        beam_size: int = 5,
+        max_len: int | None = None,
+        *,
+        align_stereo: bool = False,
+        align_mode: str | None = None,
     ) -> list[list[tuple[str, float]]]:
         """Beam search: per image, up to ``beam_size`` ``(smiles, sum_logprob)``, best first
         (by length-normalized log probability)."""
-        enc = self.encode(images)
+        eff_mode = self._resolve_align_mode(align_stereo, align_mode)
+        enc, head_logits, stereo_hidden = self._encode_full(images)
+        if (
+            eff_mode is not None
+            and head_logits is None
+            and self.stereo_head is not None
+            and enc.spatial is not None
+        ):
+            head_logits, stereo_hidden, _ = self.stereo_head.forward_features(enc.spatial)
         beams = self.decoder.beam(
             enc.tokens,
             self.tokenizer.bos_id,
@@ -251,7 +389,104 @@ class OCSRModel(nn.Module):
             max_len=max_len,
             padding_mask=enc.padding_mask,
         )
-        return [[(self.tokenizer.decode(ids), lp) for ids, lp in hyps] for hyps in beams]
+        decoded_beams = [[(self.tokenizer.decode(ids), lp) for ids, lp in hyps] for hyps in beams]
+        if eff_mode is None:
+            return decoded_beams
+
+        from ouroboros.decode.stereo_align import align_smiles_with_stereo_head
+
+        use_tok_cip = (
+            eff_mode == "token_cip_fusion"
+            and self.atom_cip_head is not None
+            and enc.spatial is not None
+        )
+        aligned_all: list[list[tuple[str, float]]] = []
+        for b_idx, (hyps_raw, hyps_dec) in enumerate(zip(beams, decoded_beams, strict=True)):
+            chiral_pos = [
+                j for j, (smi, _) in enumerate(hyps_dec) if "@" in smi and len(hyps_raw[j][0]) > 0
+            ]
+            if not chiral_pos:
+                aligned_all.append(hyps_dec)
+                continue
+            sub_smis = [hyps_dec[j][0] for j in chiral_pos]
+            sub_imgs = images[b_idx : b_idx + 1].expand(len(chiral_pos), *images.shape[1:])
+            sub_head = (
+                head_logits[b_idx : b_idx + 1].expand(len(chiral_pos), *head_logits.shape[1:])
+                if head_logits is not None
+                else None
+            )
+            if use_tok_cip:
+                pad_id = self.tokenizer.pad_id
+                bos_id = self.tokenizer.bos_id
+                eos_id = self.tokenizer.eos_id
+                seqs = [[bos_id, *hyps_raw[j][0], eos_id] for j in chiral_pos]
+                t_max = max(len(s) for s in seqs)
+                batch_ids = torch.tensor(
+                    [s + [pad_id] * (t_max - len(s)) for s in seqs],
+                    dtype=torch.long,
+                    device=images.device,
+                )
+                sub_mem = enc.tokens[b_idx : b_idx + 1].expand(
+                    len(chiral_pos), *enc.tokens.shape[1:]
+                )
+                sub_mask = (
+                    enc.padding_mask[b_idx : b_idx + 1].expand(
+                        len(chiral_pos), *enc.padding_mask.shape[1:]
+                    )
+                    if enc.padding_mask is not None
+                    else None
+                )
+                _, sub_h = self.decoder.forward_with_hidden(batch_ids[:, :-1], sub_mem, sub_mask)
+                sub_sp = enc.spatial[b_idx : b_idx + 1].expand(
+                    len(chiral_pos), *enc.spatial.shape[1:]
+                )
+                sub_sh = (
+                    stereo_hidden[b_idx : b_idx + 1].expand(
+                        len(chiral_pos), *stereo_hidden.shape[1:]
+                    )
+                    if stereo_hidden is not None
+                    else None
+                )
+                tok_cip = self.atom_cip_head(
+                    sub_h,
+                    batch_ids[:, 1:],
+                    enc_tokens=sub_mem,
+                    enc_spatial=sub_sp,
+                    stereo_hidden=sub_sh,
+                    stereo_logits=sub_head,
+                    padding_mask=sub_mask,
+                    vocab=self.tokenizer.itos,
+                )
+                aligned_sub = align_smiles_with_stereo_head(
+                    sub_smis,
+                    sub_head,
+                    images=sub_imgs,
+                    align_mode="token_cip_fusion",
+                    token_cip_logits=tok_cip,
+                    token_ids=batch_ids[:, 1:],
+                    tokenizer=self.tokenizer,
+                    token_fusion_weight=float(getattr(self.atom_cip_head, "fusion_weight", 0.65)),
+                )
+            elif sub_head is not None:
+                fallback_mode = "bipartite" if eff_mode == "token_cip_fusion" else eff_mode
+                aligned_sub = align_smiles_with_stereo_head(
+                    sub_smis, sub_head, images=sub_imgs, align_mode=fallback_mode
+                )
+            else:
+                aligned_sub = sub_smis
+
+            updated = list(hyps_dec)
+            for pos_in_sub, j in enumerate(chiral_pos):
+                updated[j] = (aligned_sub[pos_in_sub], hyps_dec[j][1])
+            # Deduplicate hypotheses that converged to the identical SMILES (keep first/best rank)
+            deduped: list[tuple[str, float]] = []
+            seen_s: set[str] = set()
+            for smi_cand, lp_cand in updated:
+                if smi_cand not in seen_s:
+                    seen_s.add(smi_cand)
+                    deduped.append((smi_cand, lp_cand))
+            aligned_all.append(deduped)
+        return aligned_all
 
     def _score_ids(self, smiles: str) -> list[int] | None:
         """Token ids (BOS ... EOS) of a SMILES the decoder could emit, else None."""
@@ -307,19 +542,45 @@ def build_model(cfg: dict, tokenizer: SmilesTokenizer) -> OCSRModel:
     stereo_cfg = m.get("stereo_head") or {}
     stereo_head = None
     loss_w = 0.5
+    stereo_hidden_dim = int(stereo_cfg.get("hidden", 128))
+    stereo_out_ch = int(stereo_cfg.get("out_channels", 4))
     if stereo_cfg.get("enabled", False):
         from ouroboros.encoder.stereo_head import SpatialStereoHead
 
         stereo_head = SpatialStereoHead(
             d_model=dec.d_model,
-            hidden=int(stereo_cfg.get("hidden", 128)),
-            out_channels=int(stereo_cfg.get("out_channels", 4)),
+            hidden=stereo_hidden_dim,
+            out_channels=stereo_out_ch,
             pos_weight=float(stereo_cfg.get("pos_weight", 8.0)),
             feedback_dim=dec.d_model if stereo_cfg.get("feedback", False) else None,
             feedback_detach=bool(stereo_cfg.get("feedback_detach", False)),
         )
         loss_w = float(stereo_cfg.get("loss_weight", 0.5))
-    model = OCSRModel(encoder, SmilesDecoder(dec), tokenizer, stereo_head, loss_w)
+
+    cip_cfg = m.get("atom_cip_head") or {}
+    atom_cip_head = None
+    cip_loss_w = 0.75
+    if cip_cfg.get("enabled", False):
+        from ouroboros.encoder.atom_cip_head import TokenAtomCIPHead
+
+        atom_cip_head = TokenAtomCIPHead(
+            d_model=dec.d_model,
+            stereo_hidden_dim=stereo_hidden_dim,
+            stereo_out_channels=stereo_out_ch,
+            d_cip=int(cip_cfg.get("d_cip", 192)),
+            n_heads=int(cip_cfg.get("n_heads", 4)),
+            dropout=float(cip_cfg.get("dropout", 0.1)),
+            pos_weight=float(cip_cfg.get("pos_weight", 6.0)),
+            rs_loss_weight=float(cip_cfg.get("rs_loss_weight", 1.0)),
+            decode_align=bool(cip_cfg.get("decode_align", True)),
+            fusion_weight=float(cip_cfg.get("fusion_weight", 0.65)),
+            vocab=tokenizer.itos,
+        )
+        cip_loss_w = float(cip_cfg.get("loss_weight", 0.75))
+
+    model = OCSRModel(
+        encoder, SmilesDecoder(dec), tokenizer, stereo_head, loss_w, atom_cip_head, cip_loss_w
+    )
     if m["encoder"]["type"] in _ESCNN_ENCODERS:
         # escnn caches SingleBlockBasisExpansion globally per process; ensure shared
         # sampled_basis buffers match the newly constructed CPU parameters.
@@ -384,4 +645,9 @@ def initialize_finetune(model: OCSRModel, checkpoint: dict) -> None:
         for k, v in current.items():
             if k.startswith("stereo_head.") and k not in state:
                 state[k] = v
+    if model.atom_cip_head is not None:
+        for k, v in current.items():
+            if k.startswith("atom_cip_head.") and k not in state:
+                state[k] = v
+        model.atom_cip_head.set_vocab(model.tokenizer.itos)
     load_model_state(model, state)

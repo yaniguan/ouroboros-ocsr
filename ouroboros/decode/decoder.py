@@ -142,8 +142,10 @@ class SmilesDecoder(nn.Module):
         m = torch.zeros(padding_mask.shape, dtype=dtype, device=padding_mask.device)
         return m.masked_fill(padding_mask, float("-inf"))[:, None, None, :]
 
-    def forward(self, ids: torch.Tensor, memory: torch.Tensor, padding_mask=None) -> torch.Tensor:
-        """Teacher forcing: ids [B, T] -> logits [B, T, V]."""
+    def forward_with_hidden(
+        self, ids: torch.Tensor, memory: torch.Tensor, padding_mask=None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Teacher forcing returning ``(vocab_logits [B, T, V], pre_head_hidden [B, T, D])``."""
         T = ids.shape[1]
         if T > self.c.max_len:
             raise ValueError(f"sequence length {T} > max_len {self.c.max_len}")
@@ -152,7 +154,12 @@ class SmilesDecoder(nn.Module):
         mask = self._mem_mask(padding_mask, x.dtype)
         for layer in self.layers:
             x = layer(x, memory, mask)
-        return self.head(self.ln(x))
+        h = self.ln(x)
+        return self.head(h), h
+
+    def forward(self, ids: torch.Tensor, memory: torch.Tensor, padding_mask=None) -> torch.Tensor:
+        """Teacher forcing: ids [B, T] -> logits [B, T, V]."""
+        return self.forward_with_hidden(ids, memory, padding_mask)[0]
 
     def _precompute_cross_kv(
         self, memory: torch.Tensor, repeat: int = 1
@@ -177,9 +184,15 @@ class SmilesDecoder(nn.Module):
         padding_mask=None,
         *,
         return_logprob: bool = False,
-    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        return_hidden: bool = False,
+    ) -> (
+        torch.Tensor
+        | tuple[torch.Tensor, torch.Tensor]
+        | tuple[torch.Tensor, torch.Tensor, torch.Tensor]
+        | tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]
+    ):
         """Greedy decoding with static self-attention KV buffers and cached cross-attention K/V.
-        Returns ids [B, L] (no BOS), or ``(ids, sum_logprob, n_tokens)`` if ``return_logprob``."""
+        Returns ids [B, L] (no BOS), plus optional ``(sum_logprob, n_tokens)`` and ``hidden``."""
         B = memory.shape[0]
         if max_len is not None and max_len < 2:
             raise ValueError(f"max_len must be >= 2, got {max_len}")
@@ -190,6 +203,7 @@ class SmilesDecoder(nn.Module):
         mask = self._mem_mask(padding_mask, memory.dtype)
         cur = torch.full((B, 1), bos_id, dtype=torch.long, device=memory.device)
         out = []
+        h_steps = []
         done = torch.zeros(B, dtype=torch.bool, device=memory.device)
         sum_lp = torch.zeros(B, dtype=torch.float32, device=memory.device)
         n_tok = torch.zeros(B, dtype=torch.long, device=memory.device)
@@ -197,7 +211,10 @@ class SmilesDecoder(nn.Module):
             x = self.tok(cur) + self.pos.weight[t][None, None]
             for layer, cache, cross_kv in zip(self.layers, caches, cross_kvs, strict=True):
                 x = layer(x, memory, mask, cache=cache, cross_kv=cross_kv)
-            logits = self.head(self.ln(x))[:, -1]
+            h_last = self.ln(x)[:, -1]
+            if return_hidden:
+                h_steps.append(h_last)
+            logits = self.head(h_last)
             if return_logprob:
                 logp = F.log_softmax(logits.float(), dim=-1)
                 step_lp, nxt = logp.max(dim=-1)
@@ -213,8 +230,12 @@ class SmilesDecoder(nn.Module):
                 break
             cur = nxt[:, None]
         ids = torch.stack(out, dim=1)
+        if return_logprob and return_hidden:
+            return ids, sum_lp, n_tok, torch.stack(h_steps, dim=1)
         if return_logprob:
             return ids, sum_lp, n_tok
+        if return_hidden:
+            return ids, torch.stack(h_steps, dim=1)
         return ids
 
     @torch.no_grad()
