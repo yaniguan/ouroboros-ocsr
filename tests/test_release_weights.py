@@ -67,3 +67,45 @@ def test_release_manifest_complete():
         assert entry["filename"] == f"ouroboros-{arm}.pt"
         assert len(entry["sha256"]) == 64 and int(entry["sha256"], 16) > 0
         assert entry["bytes"] > 1_000_000
+
+    assert set(manifest["presets"]) == {
+        "param-matched",
+        "handdrawn",
+        "real-v2",
+        "stereo-v3",
+        "edge",
+    }
+    assert manifest["presets"]["param-matched"]["license"] == "MIT"
+    for nc_preset in ("handdrawn", "real-v2", "stereo-v3", "edge"):
+        assert manifest["presets"][nc_preset]["license"] == "CC-BY-NC-4.0"
+    for pdata in manifest["presets"].values():
+        assert len(pdata["files"]) >= 2
+        for fentry in pdata["files"]:
+            assert fentry["url"].startswith(
+                "https://github.com/yaniguan/ouroboros-ocsr/releases/download/"
+            )
+            assert len(fentry["sha256"]) == 64 and int(fentry["sha256"], 16) > 0
+            assert fentry["bytes"] > 50_000_000
+            assert fentry["requires_escnn"] is False
+
+
+def test_weights_cli_preset_fetch_and_arm_filter(tmp_path, monkeypatch, capsys):
+    from ouroboros.weights import main as weights_main
+
+    fetched = []
+
+    def _fake_fetch(entry, directory):
+        fetched.append(entry["filename"])
+        return directory / entry["filename"]
+
+    monkeypatch.setattr("ouroboros.weights.fetch", _fake_fetch)
+    weights_main(["fetch", "--preset", "handdrawn", "--out", str(tmp_path)])
+    err = capsys.readouterr().err
+    assert "CC-BY-NC-4.0" in err
+    assert fetched == ["ouroboros-hd-A.pt", "ouroboros-hd-C-pure.pt"]
+
+    fetched.clear()
+    weights_main(["fetch", "--preset", "param-matched", "--arm", "D", "--out", str(tmp_path)])
+    err_mit = capsys.readouterr().err
+    assert "MIT" in err_mit
+    assert fetched == ["ouroboros-pm-D-pure.pt"]
