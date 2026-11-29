@@ -171,7 +171,7 @@ class OCSRPredictor:
         x = self.to_tensor(img, ink_crop=ink_crop).to(device=param.device, dtype=param.dtype)
         t1 = time.perf_counter()
         m, tok = self.model, self.model.tokenizer
-        enc = m.encoder(x)
+        enc = m.encode(x)
         ids = m.decoder.greedy(enc.tokens, tok.bos_id, tok.eos_id,
                                padding_mask=enc.padding_mask)[0].tolist()
         if tok.eos_id in ids:

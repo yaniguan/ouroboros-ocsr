@@ -284,9 +284,16 @@ def sample_key(split: str, idx: int) -> str:
     return f"{split}_{idx:08d}"
 
 
-def render_row(row: dict, split: str, size: int, seed: int,
-               rgroup_probability: float = 0.0, real_style: bool = False,
-               max_tokens: int | None = None) -> tuple[str, bytes, dict] | str:
+def render_row(
+    row: dict,
+    split: str,
+    size: int,
+    seed: int,
+    rgroup_probability: float = 0.0,
+    real_style: bool = False,
+    max_tokens: int | None = None,
+    handdrawn_probability: float = 0.0,
+) -> tuple[str, bytes, dict] | str:
     """Render one manifest row. Returns (key, png, meta) or a drop reason."""
     key = sample_key(split, int(row["idx"]))
     mol = Chem.MolFromSmiles(row["smiles"])
@@ -294,6 +301,10 @@ def render_row(row: dict, split: str, size: int, seed: int,
         return "unparsable"
     style = sample_style(random.Random(_hash_int(key, f"style{seed}")))
     style.real_style = real_style
+    if handdrawn_probability > 0.0:
+        hd_rng = random.Random(_hash_int(key, f"handdrawn{seed}"))
+        if hd_rng.random() < handdrawn_probability:
+            style.handdrawn = True
     if rgroup_probability:
         from ouroboros.data.rgroups import substitute
         rng = random.Random(_hash_int(key, f"rgroup{seed}"))
@@ -324,6 +335,44 @@ def render_row(row: dict, split: str, size: int, seed: int,
     return key, encode_png(r.image), meta
 
 
+def _render_mirror_partner(
+    row: dict,
+    key: str,
+    normal_meta: dict,
+    size: int,
+    seed: int,
+    max_tokens: int | None,
+) -> tuple[str, bytes, dict] | None:
+    """Render the enantiomer mirror depiction when a stereo molecule is genuinely chiral."""
+    if int(row["stereo"]) <= 0:
+        return None
+    from ouroboros.labels import parse_labelled
+
+    mol = parse_labelled(normal_meta["smiles"])
+    if mol is None:
+        return None
+    style = rendering_module.RenderStyle(**normal_meta["style"])
+    mirr_seed = _hash_int(key, f"noise_mirror{seed}") % 2**32
+    r_mirr = render(mol, style, size=size, mirror=True, seed=mirr_seed, apply_postprocess=False)
+    if not r_mirr.label or r_mirr.label == normal_meta["smiles"]:
+        return None  # achiral E/Z-only or meso structure: reflection does not change stereoisomer
+    if max_tokens is not None:
+        from ouroboros.decode.tokenizer import tokenize
+
+        if len(tokenize(r_mirr.label)) + 1 > max_tokens:
+            return None
+    mirr_meta = {
+        "smiles": r_mirr.label,
+        "key14": row["key14"],
+        "stereo": int(row["stereo"]),
+        "mirror": True,
+        "style": normal_meta["style"],
+        "molblock": r_mirr.molblock,
+        "post": {"deferred": True, "seed": mirr_seed},
+    }
+    return f"{key}_m", encode_png(r_mirr.image), mirr_meta
+
+
 def _add(tar: tarfile.TarFile, name: str, data: bytes) -> None:
     info = tarfile.TarInfo(name)
     info.size = len(data)
@@ -333,17 +382,38 @@ def _add(tar: tarfile.TarFile, name: str, data: bytes) -> None:
 
 
 def _render_shard(args) -> dict:
-    rows, split, shard_path, size, seed, rgroup_probability, real_style, max_tokens = args
+    (
+        rows,
+        split,
+        shard_path,
+        size,
+        seed,
+        rgroup_probability,
+        real_style,
+        max_tokens,
+        mirror_pairs,
+        handdrawn_probability,
+    ) = args
     t0 = time.time()
     drops: Counter = Counter()
     n = 0
+    n_mirrored = 0
     shard_path = Path(shard_path)
     with tempfile.NamedTemporaryFile(dir=shard_path.parent, suffix=".part", delete=False) as f:
         tmp = Path(f.name)
     try:
         with tarfile.open(tmp, "w", format=tarfile.USTAR_FORMAT) as tar:
             for row in rows:
-                res = render_row(row, split, size, seed, rgroup_probability, real_style, max_tokens)
+                res = render_row(
+                    row,
+                    split,
+                    size,
+                    seed,
+                    rgroup_probability,
+                    real_style,
+                    max_tokens,
+                    handdrawn_probability=handdrawn_probability,
+                )
                 if isinstance(res, str):
                     drops[res] += 1
                     continue
@@ -351,13 +421,29 @@ def _render_shard(args) -> dict:
                 _add(tar, f"{key}.png", png)
                 _add(tar, f"{key}.json", json.dumps(meta).encode())
                 n += 1
+                if mirror_pairs:
+                    mirr = _render_mirror_partner(row, key, meta, size, seed, max_tokens)
+                    if mirr is not None:
+                        m_key, m_png, m_meta = mirr
+                        _add(tar, f"{m_key}.png", m_png)
+                        _add(tar, f"{m_key}.json", json.dumps(m_meta).encode())
+                        n += 1
+                        n_mirrored += 1
         receipt = {"sha256": file_sha256(tmp), "n": n, "drops": dict(drops)}
+        if mirror_pairs:
+            receipt["n_mirrored"] = n_mirrored
         atomic_json(shard_path.with_suffix(".receipt.json"), receipt)
         os.replace(tmp, shard_path)
         shard_path.with_suffix(".idx.json").unlink(missing_ok=True)
     finally:
         tmp.unlink(missing_ok=True)
-    return {"shard": shard_path.name, "n": n, "drops": dict(drops), "sec": time.time() - t0}
+    return {
+        "shard": shard_path.name,
+        "n": n,
+        "n_mirrored": n_mirrored,
+        "drops": dict(drops),
+        "sec": time.time() - t0,
+    }
 
 
 def render_shards(
@@ -372,6 +458,8 @@ def render_shards(
     rgroup_probability: float = 0.0,
     real_style: bool = False,
     max_tokens: int | None = None,
+    mirror_pairs: bool = False,
+    handdrawn_probability: float = 0.0,
 ) -> dict:
     """Resume only matching input/settings and checksum-verified completed shards.
 
@@ -382,6 +470,8 @@ def render_shards(
         raise ValueError("max_tokens must be at least 2")
     if not 0 <= rgroup_probability <= 1:
         raise ValueError("rgroup_probability must be in [0, 1]")
+    if not 0 <= handdrawn_probability <= 1:
+        raise ValueError("handdrawn_probability must be in [0, 1]")
     if shard_size < 1 or workers < 1:
         raise ValueError("shard_size and workers must be positive")
     out_dir = Path(out_dir)
@@ -414,6 +504,10 @@ def render_shards(
             name: _pkg_version(name) for name in ("rdkit", "pillow", "numpy", "matplotlib")
         },
     }
+    if mirror_pairs:
+        identity["mirror_pairs"] = True
+    if handdrawn_probability > 0.0:
+        identity["handdrawn_probability"] = handdrawn_probability
     metadata = out_dir / f"{split}.generation.json"
     existing = set(out_dir.glob(f"{split}-*.tar"))
     if metadata.exists():
@@ -438,8 +532,20 @@ def render_shards(
             ):
                 raise ValueError(f"Unverified or corrupt shard: {path}")
             continue
-        jobs.append((manifest[i : i + shard_size], split, path, size, seed,
-                     rgroup_probability, real_style, max_tokens))
+        jobs.append(
+            (
+                manifest[i : i + shard_size],
+                split,
+                path,
+                size,
+                seed,
+                rgroup_probability,
+                real_style,
+                max_tokens,
+                mirror_pairs,
+                handdrawn_probability,
+            )
+        )
     t0 = time.time()
     results = []
     if workers == 1:
@@ -458,6 +564,8 @@ def render_shards(
         "wall_sec": round(time.time() - t0, 1),
         "workers": workers,
     }
+    if mirror_pairs:
+        stats["mirrored_written"] = sum(r.get("n_mirrored", 0) for r in results)
     log = out_dir / f"{split}.render.jsonl"
     with open(log, "a") as f:
         f.write(json.dumps(stats) + "\n")

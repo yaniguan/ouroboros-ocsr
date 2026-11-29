@@ -83,6 +83,7 @@ class RenderStyle:
     noise_std: float = 0.0  # additive Gaussian noise, in [0, 1] intensity units
     salt_pepper: float = 0.0  # fraction of pixels flipped
     real_style: bool = False
+    handdrawn: bool = False
     jpeg_quality: int = 0  # 0 = no JPEG round-trip
 
     def to_dict(self) -> dict:
@@ -201,6 +202,18 @@ def postprocess(img: Image.Image, style: RenderStyle, rng: np.random.Generator) 
         from ouroboros.data.augment import scan_augment
         img = scan_augment(img, rng, morphology=int(rng.choice([-1, 0, 0, 0, 1])),
                            threshold=int(rng.integers(150, 220)) if rng.random() < .3 else 0)
+    if style.handdrawn:
+        from ouroboros.data.augment import handdrawn_augment
+        img = handdrawn_augment(
+            img,
+            rng,
+            wobble=float(rng.uniform(0.9, 2.0)),
+            jitter=float(rng.uniform(0.25, 0.55)),
+            width_var=float(rng.uniform(0.35, 0.65)),
+            ink_var=float(rng.uniform(0.15, 0.35)),
+            paper_noise=float(rng.uniform(3.0, 7.5)),
+            blur=float(rng.uniform(0.2, 0.55)),
+        )
     return img
 
 

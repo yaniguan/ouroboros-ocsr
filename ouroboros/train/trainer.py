@@ -29,7 +29,7 @@ import torch
 import yaml
 from torch.utils.data import ConcatDataset, DataLoader
 
-from ouroboros.data.loader import ShardDataset, collate, rotate_batch
+from ouroboros.data.loader import ShardDataset, StereoOversampled, collate, rotate_batch
 from ouroboros.data.mixture import MixtureSampler
 from ouroboros.decode.decoder import DecoderConfig
 from ouroboros.decode.tokenizer import SmilesTokenizer
@@ -94,6 +94,26 @@ def _compile_callable(fn, spec: dict):
     if spec["backend"] is not None:
         return torch.compile(fn, backend=spec["backend"], dynamic=spec["dynamic"])
     return torch.compile(fn, mode=spec["mode"], dynamic=spec["dynamic"])
+
+
+def _resolve_amp(train_config: dict, dev: torch.device) -> tuple[bool, torch.dtype, bool]:
+    """Return ``(enabled, autocast_dtype, use_grad_scaler)`` for ``train.amp``."""
+    raw = train_config.get("amp", "bf16")
+    if raw in (False, None, "none", "fp32", "off"):
+        return False, torch.float32, False
+    if raw == "auto":
+        if dev.type == "cuda":
+            if torch.cuda.is_bf16_supported():
+                return True, torch.bfloat16, False
+            return True, torch.float16, True
+        return False, torch.float32, False
+    if raw == "bf16":
+        if dev.type == "cuda" and not torch.cuda.is_bf16_supported():
+            return True, torch.float16, True
+        return True, torch.bfloat16, False
+    if raw == "fp16":
+        return dev.type == "cuda", torch.float16, dev.type == "cuda"
+    raise ValueError(f"train.amp must be 'bf16', 'fp16', 'auto', or 'none', got {raw!r}")
 
 
 def _device(cfg: dict) -> torch.device:
@@ -179,6 +199,11 @@ def build_datasets(cfg: dict, tok: SmilesTokenizer):
         )
         for r in d.get("real_roots", []) or []
     ]
+    oversample = int(d.get("real_stereo_oversample", 1))
+    if oversample < 1:
+        raise ValueError("data.real_stereo_oversample must be a positive integer")
+    if oversample > 1:
+        reals = [StereoOversampled(ds, oversample) for ds in reals]
     real = ConcatDataset(reals) if reals else None
     return synth, real
 
@@ -219,6 +244,11 @@ def _validate_finetune_model_config(pretrained_model: dict, target_model: dict) 
             "Fine-tuning model config must match the pretrained architecture "
             "(cannot disable pretrained stereo_head)"
         )
+    if old_on and bool(old_sh.get("feedback", False)) and not bool(new_sh.get("feedback", False)):
+        raise ValueError(
+            "Fine-tuning model config must match the pretrained architecture "
+            "(cannot disable pretrained stereo_head feedback)"
+        )
     if old_on and new_on:
         if int(old_sh.get("hidden", 128)) != int(new_sh.get("hidden", 128)) or int(
             old_sh.get("out_channels", 4)
@@ -234,6 +264,10 @@ def build_optimizer(model, train_config, device: torch.device | str | None = Non
         dev = first_param.device if first_param is not None else torch.device("cpu")
     use_fused = _resolve_fused_adamw(train_config, dev)
     decay, no_decay = [], []
+    head_decay, head_no_decay = [], []
+    head_mult = float(train_config.get("stereo_head_lr_mult", 1.0))
+    if head_mult <= 0:
+        raise ValueError("train.stereo_head_lr_mult must be positive")
     for name, parameter in model.named_parameters():
         # escnn convolutions store their filters as a flat (1-D) coefficient vector named
         # ``weights``; they are real kernels and must be decayed like ordinary conv weights.
@@ -241,13 +275,21 @@ def build_optimizer(model, train_config, device: torch.device | str | None = Non
         no_decay_param = (
             (parameter.ndim < 2 and not kernel) or name.endswith(".pos") or "norm" in name
         )
-        (no_decay if no_decay_param else decay).append(parameter)
+        if head_mult != 1.0 and name.startswith("stereo_head."):
+            (head_no_decay if no_decay_param else head_decay).append(parameter)
+        else:
+            (no_decay if no_decay_param else decay).append(parameter)
     extra = {"fused": True} if use_fused else {}
+    wd = train_config.get("weight_decay", 0.05)
+    groups = [{"params": decay, "weight_decay": wd}, {"params": no_decay, "weight_decay": 0.0}]
+    if head_decay or head_no_decay:
+        lr = train_config["lr"] * head_mult
+        groups += [
+            {"params": head_decay, "weight_decay": wd, "lr": lr},
+            {"params": head_no_decay, "weight_decay": 0.0, "lr": lr},
+        ]
     return torch.optim.AdamW(
-        [
-            {"params": decay, "weight_decay": train_config.get("weight_decay", 0.05)},
-            {"params": no_decay, "weight_decay": 0.0},
-        ],
+        groups,
         lr=train_config["lr"],
         betas=(0.9, 0.98),
         **extra,
@@ -284,6 +326,8 @@ class Trainer:
         self.channels_last = _parse_channels_last(t)
         self.compile_spec = _parse_compile_config(t)
         _resolve_fused_adamw(t, self.dev)
+        self.amp_enabled, self.amp_dtype, use_scaler = _resolve_amp(t, self.dev)
+        self.scaler = torch.amp.GradScaler("cuda") if use_scaler else None
         self.seed = int(cfg.get("seed", 0))
         random.seed(self.seed)
         np.random.seed(self.seed)
@@ -378,7 +422,7 @@ class Trainer:
 
     # ------------------------------------------------------------------ state
     def state(self) -> dict:
-        return {
+        out = {
             "schema": 1,
             "identity": self.identity,
             "model": self.model.state_dict(),
@@ -391,6 +435,9 @@ class Trainer:
             "vocab": self.tok.itos,
             "early_stop": copy.deepcopy(self.early_stop),
         }
+        if self.scaler is not None:
+            out["scaler"] = self.scaler.state_dict()
+        return out
 
     def _resume(self, st: dict) -> None:
         if st["identity"] != self.identity:
@@ -409,6 +456,8 @@ class Trainer:
             self.model.to(memory_format=torch.channels_last)
         self.opt.load_state_dict(st["opt"])
         self.sched.load_state_dict(st["sched"])
+        if self.scaler is not None and "scaler" in st:
+            self.scaler.load_state_dict(st["scaler"])
         self.step = st["step"]
         set_rng_state(st["rng"])
         log = self.out / "log.jsonl"
@@ -454,8 +503,8 @@ class Trainer:
                     images = images.contiguous(memory_format=torch.channels_last)
                 with torch.autocast(
                     self.dev.type,
-                    dtype=torch.bfloat16,
-                    enabled=self.cfg["train"].get("amp", "bf16") == "bf16",
+                    dtype=self.amp_dtype,
+                    enabled=self.amp_enabled,
                 ):
                     predictions = self.model.generate(images)
                 if len(predictions) != len(images):
@@ -577,9 +626,8 @@ class Trainer:
                 stereo_targets = rotate_batch(stereo_targets, angles)
             if "stereo_valid" in batch:
                 stereo_valid = batch["stereo_valid"].to(self.dev, non_blocking=True)
-        amp = t.get("amp", "bf16") == "bf16"
         loss_fn = self._compiled_loss if self._compiled_loss is not None else self._loss_step
-        with torch.autocast(self.dev.type, dtype=torch.bfloat16, enabled=amp):
+        with torch.autocast(self.dev.type, dtype=self.amp_dtype, enabled=self.amp_enabled):
             loss, token_loss, stereo_loss = loss_fn(
                 images, ids, angles, stereo_targets, stereo_valid
             )
@@ -591,10 +639,18 @@ class Trainer:
             ),
         }
         self.opt.zero_grad(set_to_none=True)
-        loss.backward()
-        if t.get("grad_clip"):
-            torch.nn.utils.clip_grad_norm_(self.model.parameters(), t["grad_clip"])
-        self.opt.step()
+        if self.scaler is not None:
+            self.scaler.scale(loss).backward()
+            if t.get("grad_clip"):
+                self.scaler.unscale_(self.opt)
+                torch.nn.utils.clip_grad_norm_(self.model.parameters(), t["grad_clip"])
+            self.scaler.step(self.opt)
+            self.scaler.update()
+        else:
+            loss.backward()
+            if t.get("grad_clip"):
+                torch.nn.utils.clip_grad_norm_(self.model.parameters(), t["grad_clip"])
+            self.opt.step()
         self.sched.step()
         self.step += 1
         return float(loss.detach())
@@ -630,8 +686,8 @@ class Trainer:
                     images = images.contiguous(memory_format=torch.channels_last)
                 with torch.autocast(
                     self.dev.type,
-                    dtype=torch.bfloat16,
-                    enabled=self.cfg["train"].get("amp", "bf16") == "bf16",
+                    dtype=self.amp_dtype,
+                    enabled=self.amp_enabled,
                 ):
                     spatial = self.model.encoder(images).spatial
                     head = self.model.stereo_head

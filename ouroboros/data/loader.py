@@ -257,6 +257,35 @@ class ResumableSampler(Sampler[int]):
         return self.n
 
 
+def has_stereo_label(smiles: str) -> bool:
+    """True when a label SMILES carries tetrahedral (@, @@) or double-bond (/, \\) stereo."""
+    return any(c in smiles for c in ("@", "/", "\\"))
+
+
+class StereoOversampled(Dataset):
+    """``base`` with every row whose label has stereo listed ``factor`` times in total."""
+
+    def __init__(self, base: ShardDataset, factor: int):
+        if factor < 1:
+            raise ValueError("factor must be a positive integer")
+        self.base, self.factor = base, int(factor)
+        stereo = [i for i in range(len(base)) if has_stereo_label(base.meta(i)["smiles"])]
+        self.n_stereo = len(stereo)
+        self.index = list(range(len(base))) + stereo * (self.factor - 1)
+
+    def identity(self) -> dict:
+        return {**self.base.identity(), "stereo_oversample": self.factor, "count": len(self)}
+
+    def __len__(self) -> int:
+        return len(self.index)
+
+    def __getitem__(self, i: int) -> dict:
+        return self.base[self.index[i]]
+
+    def meta(self, i: int) -> dict:
+        return self.base.meta(self.index[i])
+
+
 def collate(batch: list[dict], pad_id: int = 0) -> dict:
     images = torch.stack([b["image"] for b in batch])
     out = {

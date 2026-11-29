@@ -12,7 +12,7 @@ from torch import nn
 
 from ouroboros.decode.decoder import DecoderConfig, SmilesDecoder
 from ouroboros.decode.tokenizer import SmilesTokenizer
-from ouroboros.encoder.base import ImageEncoder
+from ouroboros.encoder.base import EncoderOutput, ImageEncoder
 
 ENCODERS = {}
 
@@ -87,6 +87,28 @@ class OCSRModel(nn.Module):
         self.stereo_head = stereo_head
         self.stereo_loss_weight = float(stereo_loss_weight)
 
+    def _encode(self, images: torch.Tensor) -> tuple[EncoderOutput, torch.Tensor | None]:
+        """Return decoder-facing encoder output plus optional stereo heatmap logits."""
+        enc = self.encoder(images)
+        head = self.stereo_head
+        if head is None or getattr(head, "feedback", None) is None:
+            return enc, None
+        if enc.spatial is None:
+            raise ValueError("stereo_head feedback needs an encoder emitting EncoderOutput.spatial")
+        logits, memory = head.forward_with_memory(enc.spatial)
+        if memory.shape[1] != enc.tokens.shape[1]:
+            raise ValueError(
+                f"stereo feedback has {memory.shape[1]} cells but encoder emits "
+                f"{enc.tokens.shape[1]} tokens"
+            )
+        tokens = enc.tokens + memory.to(enc.tokens.dtype)
+        merged = EncoderOutput(tokens=tokens, padding_mask=enc.padding_mask, spatial=enc.spatial)
+        return merged, logits
+
+    def encode(self, images: torch.Tensor) -> EncoderOutput:
+        """Decoder memory for ``images`` (includes stereo feedback when enabled)."""
+        return self._encode(images)[0]
+
     def _vocab_token_weights(
         self, stereo_token_weight: float, device: torch.device
     ) -> torch.Tensor:
@@ -112,7 +134,7 @@ class OCSRModel(nn.Module):
 
         With ``return_parts=True`` the result is ``(total, token_loss, stereo_loss)``, where
         ``stereo_loss`` is the unweighted stereo head loss (zero when it was not applied)."""
-        enc = self.encoder(images)
+        enc, head_logits = self._encode(images)
         logits = self.decoder(ids[:, :-1], enc.tokens, enc.padding_mask)
         weight = (
             self._vocab_token_weights(stereo_token_weight, logits.device)
@@ -131,7 +153,7 @@ class OCSRModel(nn.Module):
         if self.stereo_head is not None and stereo_targets is not None:
             if enc.spatial is None:
                 raise ValueError("stereo_head requires an encoder emitting EncoderOutput.spatial")
-            spatial_sup = enc.spatial
+            spatial_sup = enc.spatial if head_logits is None else head_logits
             target_sup = stereo_targets
             if stereo_mask is not None:
                 mask = stereo_mask.to(device=spatial_sup.device, dtype=torch.bool)
@@ -143,7 +165,11 @@ class OCSRModel(nn.Module):
                     if stereo_loss_weight is None
                     else float(stereo_loss_weight)
                 )
-                stereo_loss = self.stereo_head.loss(spatial_sup, target_sup)
+                stereo_loss = (
+                    self.stereo_head.loss(spatial_sup, target_sup)
+                    if head_logits is None
+                    else self.stereo_head.loss_from_logits(spatial_sup, target_sup)
+                )
                 ce = ce + aux_w * stereo_loss
         if return_parts:
             return ce, token_loss, stereo_loss
@@ -151,7 +177,7 @@ class OCSRModel(nn.Module):
 
     @torch.no_grad()
     def generate(self, images: torch.Tensor, max_len: int | None = None) -> list[str]:
-        enc = self.encoder(images)
+        enc = self.encode(images)
         out = self.decoder.greedy(
             enc.tokens,
             self.tokenizer.bos_id,
@@ -169,7 +195,7 @@ class OCSRModel(nn.Module):
         length_penalty: float = 1.0,
     ) -> list[tuple[str, float, float]]:
         """Greedy decode returning ``(smiles, sum_logprob, norm_logprob)`` per image."""
-        enc = self.encoder(images)
+        enc = self.encode(images)
         ids, sum_lp, n_tok = self.decoder.greedy(
             enc.tokens,
             self.tokenizer.bos_id,
@@ -190,7 +216,7 @@ class OCSRModel(nn.Module):
     ) -> list[list[tuple[str, float]]]:
         """Beam search: per image, up to ``beam_size`` ``(smiles, sum_logprob)``, best first
         (by length-normalized log probability)."""
-        enc = self.encoder(images)
+        enc = self.encode(images)
         beams = self.decoder.beam(
             enc.tokens,
             self.tokenizer.bos_id,
@@ -234,7 +260,7 @@ class OCSRModel(nn.Module):
         if not keep:
             return out
         dev = images.device
-        enc = self.encoder(images)
+        enc = self.encode(images)
         sel = torch.tensor([image_index[i] for i in keep], dtype=torch.long, device=dev)
         memory = enc.tokens.index_select(0, sel)
         pad_mask = None if enc.padding_mask is None else enc.padding_mask.index_select(0, sel)
@@ -263,6 +289,8 @@ def build_model(cfg: dict, tokenizer: SmilesTokenizer) -> OCSRModel:
             hidden=int(stereo_cfg.get("hidden", 128)),
             out_channels=int(stereo_cfg.get("out_channels", 4)),
             pos_weight=float(stereo_cfg.get("pos_weight", 8.0)),
+            feedback_dim=dec.d_model if stereo_cfg.get("feedback", False) else None,
+            feedback_detach=bool(stereo_cfg.get("feedback_detach", False)),
         )
         loss_w = float(stereo_cfg.get("loss_weight", 0.5))
     return OCSRModel(encoder, SmilesDecoder(dec), tokenizer, stereo_head, loss_w)

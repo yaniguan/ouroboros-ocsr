@@ -209,7 +209,7 @@ def _logits(model, image_size: int, seed: int = 0) -> torch.Tensor:
     g = torch.Generator().manual_seed(seed)
     images = torch.rand(1, 1, image_size, image_size, generator=g)
     prefix = torch.tensor([[model.tokenizer.bos_id, 4, 5, 6]]) % len(model.tokenizer)
-    enc = model.encoder(images)
+    enc = model.encode(images)
     return model.decoder(prefix, enc.tokens, enc.padding_mask)
 
 

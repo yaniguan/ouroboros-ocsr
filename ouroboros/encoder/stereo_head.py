@@ -40,6 +40,8 @@ class StereoHeadConfig:
     out_channels: int = 4
     pos_weight: float = 8.0
     loss_weight: float = 0.5
+    feedback: bool = False
+    feedback_detach: bool = False
 
 
 class _Rot90SymmetricConv3(nn.Conv2d):
@@ -75,7 +77,12 @@ class SpatialStereoHead(nn.Module):
         out_channels: int = 4,
         pos_weight: float = 8.0,
         orbit_size: int = 1,
+        feedback_dim: int | None = None,
+        feedback_detach: bool = False,
     ):
+        """When ``feedback_dim`` is set, ``forward_with_memory`` returns a zero-initialized
+        ``[B, H_g * W_g, feedback_dim]`` residual token projection so the decoder can read
+        predicted 2D stereo evidence directly via cross-attention."""
         super().__init__()
         if orbit_size < 1 or d_model % orbit_size != 0:
             raise ValueError(f"orbit_size={orbit_size} must be >= 1 and divide d_model={d_model}")
@@ -91,8 +98,14 @@ class SpatialStereoHead(nn.Module):
         )
         # Prior bias around -2.2 (~0.10 foreground probability) stabilizes early sparse heatmap loss
         nn.init.constant_(self.net[-1].bias, -2.2)
+        self.feedback = None
+        self.feedback_detach = bool(feedback_detach)
+        if feedback_dim:
+            self.feedback = nn.Conv2d(hidden + out_channels, int(feedback_dim), kernel_size=1)
+            nn.init.zeros_(self.feedback.weight)
+            nn.init.zeros_(self.feedback.bias)
 
-    def forward(self, spatial: torch.Tensor) -> torch.Tensor:
+    def _grid_input(self, spatial: torch.Tensor) -> torch.Tensor:
         if spatial.ndim != 4:
             raise ValueError(
                 f"Expected 4D spatial map [B, D, H, W], got shape {tuple(spatial.shape)}"
@@ -102,11 +115,30 @@ class SpatialStereoHead(nn.Module):
             if c != self.d_model:
                 raise ValueError(f"Expected {self.d_model} channels, got {c}")
             spatial = spatial.view(b, c // self.orbit_size, self.orbit_size, h, w).mean(dim=2)
-        return self.net(spatial)
+        return spatial
+
+    def forward(self, spatial: torch.Tensor) -> torch.Tensor:
+        return self.net(self._grid_input(spatial))
+
+    def forward_with_memory(
+        self, spatial: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor | None]:
+        """Return ``(heatmap_logits, memory_tokens)``; memory is None when feedback is off."""
+        hidden = self.net[1](self.net[0](self._grid_input(spatial)))
+        logits = self.net[2](hidden)
+        if self.feedback is None:
+            return logits, None
+        feats = torch.cat([hidden, torch.sigmoid(logits.float()).to(hidden.dtype)], dim=1)
+        if self.feedback_detach:
+            feats = feats.detach()
+        return logits, self.feedback(feats).flatten(2).transpose(1, 2)
 
     def loss(self, spatial: torch.Tensor, target_heatmaps: torch.Tensor) -> torch.Tensor:
         """Positive-weighted binary cross-entropy against soft target heatmaps in ``[0, 1]``."""
-        logits = self.forward(spatial).float()
+        return self.loss_from_logits(self.forward(spatial), target_heatmaps)
+
+    def loss_from_logits(self, logits: torch.Tensor, target_heatmaps: torch.Tensor) -> torch.Tensor:
+        logits = logits.float()
         targets = target_heatmaps.to(device=logits.device, dtype=torch.float32)
         if targets.shape[-2:] != logits.shape[-2:]:
             targets = F.interpolate(

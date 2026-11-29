@@ -87,10 +87,17 @@ def main(argv=None) -> None:
 
     cfg = load_config(a.config)
     wanted_stereo = (cfg.get("model") or {}).get("stereo_head")
+    wanted_max_len = ((cfg.get("model") or {}).get("decoder") or {}).get("max_len")
     cfg["model"] = copy.deepcopy(state["config"]["model"])
-    if wanted_stereo and wanted_stereo.get("enabled") and "stereo_head" not in cfg["model"]:
+    if wanted_stereo and wanted_stereo.get("enabled") and not (
+        cfg["model"].get("stereo_head") or {}
+    ).get("enabled"):
         # a fine-tune config may switch on a fresh stereo head (Trainer allows this growth)
         cfg["model"]["stereo_head"] = copy.deepcopy(wanted_stereo)
+    if wanted_max_len is not None and int(wanted_max_len) > int(
+        cfg["model"]["decoder"]["max_len"]
+    ):
+        cfg["model"]["decoder"]["max_len"] = int(wanted_max_len)
     cfg["data"].update(
         vocab=str(vocab_path),
         synthetic_root=str(a.synthetic_root),
@@ -101,7 +108,9 @@ def main(argv=None) -> None:
         cfg["data"]["exclude_keys"] = a.exclude_keys
     cfg["train"]["init_checkpoint"] = str(ckpt)
     cfg["train"]["amp"] = (
-        "bf16" if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else "none"
+        "bf16"
+        if torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+        else ("fp16" if torch.cuda.is_available() else "none")
     )
     cfg["validation"]["root"] = str(a.real_root)
     if a.max_len is not None:

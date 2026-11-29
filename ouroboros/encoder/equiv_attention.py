@@ -73,7 +73,12 @@ class EquivAttentionEncoder(ImageEncoder):
 
     def forward(self, images: torch.Tensor) -> EncoderOutput:
         out = self.head(self.features(images))
-        return EncoderOutput(tokens=self.proj(out.tokens))
+        tok = self.proj(out.tokens)
+        h, w = out.spatial.shape[-2:]
+        return EncoderOutput(
+            tokens=tok,
+            spatial=tok.transpose(1, 2).reshape(tok.shape[0], self.d_model, h, w),
+        )
 
     def export(self) -> ExportedEquivAttentionEncoder:
         self.eval()

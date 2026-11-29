@@ -319,7 +319,7 @@ class GroupAttentionHead(nn.Module):
         for layer in self.layers:
             x = layer(x, coords, scale)  # equivariant (permutation of tokens)
         x = self.ln(x).view(B, H * W, self.N, -1).mean(dim=2)  # INVARIANT per location
-        return EncoderOutput(tokens=x)
+        return EncoderOutput(tokens=x, spatial=x.transpose(1, 2).reshape(B, -1, H, W))
 
 
 # ----------------------------------------------------------------------- exported encoders
@@ -404,7 +404,13 @@ class ExportedEquivAttentionEncoder(ImageEncoder):
         return cls(trunk, head, proj, config=c)
 
     def forward(self, images: torch.Tensor) -> EncoderOutput:
-        return EncoderOutput(tokens=self.proj(self.head(self.trunk(images)).tokens))
+        out = self.head(self.trunk(images))
+        tok = self.proj(out.tokens)
+        h, w = out.spatial.shape[-2:]
+        return EncoderOutput(
+            tokens=tok,
+            spatial=tok.transpose(1, 2).reshape(tok.shape[0], self.d_model, h, w),
+        )
 
 
 @register_encoder("exported_steerable")
