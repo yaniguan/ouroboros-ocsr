@@ -117,6 +117,19 @@ def test_committed_edge_and_grpo_benchmark_receipts():
     assert q_int8["n"] == 963 and q_fp16["n"] == 963
     assert q_fp16["exact_drop"] == 0.0
 
+    edge_c = json.loads(
+        (repo / "benchmarks/edge-distill/edge_student_C_summary.json").read_text("utf-8")
+    )
+    qc_fp16 = json.loads(
+        (repo / "benchmarks/edge-quantize/quantize_student_C_gpu_fp16.json").read_text("utf-8")
+    )
+    assert qc_fp16["n"] == 963 and qc_fp16["exact_drop"] == 0.0
+    uob = edge_c["uob_rotated_8_angles"]
+    assert (
+        uob["edge_student_C_pure_greedy"]["mean_8_angles_exact"]
+        > uob["edge_student_A_rot4_tta"]["mean_8_angles_exact"] + 0.30
+    )
+
     shared = json.loads(
         (repo / "benchmarks/grpo-verifier/grpo_verifier_shared24gb.json").read_text("utf-8")
     )

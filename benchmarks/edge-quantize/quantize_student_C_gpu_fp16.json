@@ -1,0 +1,45 @@
+{
+  "checkpoint": "edge-student-C-pure",
+  "split": "val",
+  "n": 963,
+  "device": "cuda",
+  "method": "fp16",
+  "fp32": {
+    "exact": 0.3146417445482866,
+    "exact_flat": 0.3354101765316719,
+    "inchikey": 0.31879543094496365,
+    "valid": 0.8556593977154725,
+    "tanimoto": 0.5963789889637252,
+    "has_stereo_n": 259,
+    "has_stereo_exact": 0.10810810810810811,
+    "no_stereo_n": 704,
+    "no_stereo_exact": 0.390625,
+    "seconds": 6.117,
+    "ms_per_image": 6.35,
+    "img_per_s": 157.43
+  },
+  "quantized": {
+    "exact": 0.3146417445482866,
+    "exact_flat": 0.3354101765316719,
+    "inchikey": 0.31879543094496365,
+    "valid": 0.8566978193146417,
+    "tanimoto": 0.5968131303943214,
+    "has_stereo_n": 259,
+    "has_stereo_exact": 0.10810810810810811,
+    "no_stereo_n": 704,
+    "no_stereo_exact": 0.390625,
+    "seconds": 8.306,
+    "ms_per_image": 8.63,
+    "img_per_s": 115.94
+  },
+  "exact_drop": 0.0,
+  "has_stereo_exact_drop": 0.0,
+  "raw_smiles_agreement": 0.987539,
+  "canonical_smiles_agreement": 0.991693,
+  "speedup": 0.736,
+  "artifact": {
+    "filename": "edge-student-C-pure-fp16.pt",
+    "bytes": 80462363,
+    "sha256": "ab929f7ab57a8b06d8218a131e57d73798fc89ddd9a143d31a5c4d3816d769cc"
+  }
+}

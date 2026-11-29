@@ -34,3 +34,17 @@ Full harness reports in [`pmc_val_distill_comparison.json`](pmc_val_distill_comp
 | **Distilled student (`edge-student-A`)** | **1 model x 1 view, greedy** | **40.29%** | `[37.18%, 43.41%]` | **11.20%** | **50.99%** | **42.26%** | **40.71%** | **86.50%** | **0.6542** | **`161.66`** (`6.19 ms`) | **`11.58x`** |
 
 - **Target check:** student-vs-teacher exact-match gap is **`4.26 pp`** (`<= 5.0 pp` target **PASSED**), improving over the pre-distillation `A` greedy baseline on strict exact match (`+0.21 pp`), stereo-free exact match (`43.61%` vs `43.09%`, `+0.52 pp`), RDKit validity (`86.50%` vs `84.53%`, `+1.97 pp`), and mean Tanimoto (`0.6542` vs `0.6444`), while running **`11.58x` faster** (`>= 4.0x` target **PASSED**).
+
+## 5. Rotation-robust pure-PyTorch student (`edge-student-C-pure.pt`, zero `escnn`)
+
+To complement upright-strong `edge-student-A` with an orientation-invariant edge student that needs **zero `escnn` / Fortran at inference**, we distilled `finetune-v2-C.pt` on the identical leakage-gated `pseudo` (`277` rows) + `PMC train` + `synth-aug` mixture (`4,000` steps, `lr=8e-6`, `NVIDIA L40S`) and exported pure-PyTorch `Conv2d` filters (`edge-student-C-pure.pt`, `160.8 MB`, `SHA-256: 3bb3f07e...`; full receipt in [`edge_student_C_summary.json`](edge_student_C_summary.json)):
+
+| Distilled edge model (`NVIDIA L40S`) | `PMC val` exact (`n=963`) | `UOB` `0°` (`n=100`) | `UOB` `90°/180°/270°` | `UOB` off-grid (`45°` steps) | **`UOB` 8-angle mean** | GPU `ms/img` |
+|---|---:|---:|---:|---:|---:|---:|
+| **`edge-student-A`** (1-view greedy) | **40.29%** | **84.00%** | 15.33% | 1.75% | 17.13% | **`3.21 ms`** (`1.0x`) |
+| **`edge-student-A + rot4` TTA** (4 views) | — | 77.00% | **77.00%** | 1.00% | 39.00% | `17.54 ms` (`5.5x`) |
+| Pre-distillation `finetune-v2-C` (1-view) | 31.05% | 74.00% | 74.00% | 75.00% | 74.50% | `3.43 ms` (`1.1x`) |
+| **`edge-student-C-pure`** (1-view greedy, `fp32`) | **31.46%** (`31.78%` CPU `int8`) | **75.00%** | **75.00%** | **76.00%** | **75.50%** | **`3.42 ms`** (`1.1x`) |
+| **`edge-student-C-pure-fp16`** (`80.5 MB`, 1-view) | **31.46%** (`0.00 pp` drop) | **75.00%** | **75.00%** | **76.00%** | **75.50%** | `4.71 ms` (`1.5x`) |
+
+- **When to deploy `edge-student-A` vs `edge-student-C-pure`:** for upright literature PDFs, `edge-student-A` leads (`40.29%` vs `31.46%` on `PMC val`); for camera/benchtop scans at arbitrary angles (`0°–315°`), single-pass `edge-student-C-pure` beats `edge-student-A` by **`+58.37 pp`** (`75.50%` vs `17.13%`) and beats 4-pass `edge-student-A + rot4` by **`+36.50 pp`** (`75.50%` vs `39.00%`, **`76.00%` vs `1.00%` off-grid**) while running **`5.1x` faster** (`3.42 ms` vs `17.54 ms`).

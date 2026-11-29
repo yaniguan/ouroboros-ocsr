@@ -52,3 +52,14 @@ From [`single_image_latency.json`](single_image_latency.json):
 
 - **Rented 24 GB GPU (RTX 4090 / L4 class):** at `batch=32`, `edge-student-A-fp16.pt` peaks at **`0.43 GiB` allocated (`0.53 GiB` reserved, `2.2%` of 24 GiB)** and decodes **`208.3 img/s`**, leaving `> 23 GiB` free for co-hosted vision/LLM services.
 - **Jetson Orin Nano Super (8 GB unified LPDDR5, 67 sparse INT8 TOPS / ~33.5 dense FP16 TFLOPS, 102 GB/s):** under an enforced `8.0 GiB` CUDA cap, `fp16` inference uses **`130.6 MB` (`0.13 GiB`) at `batch=1`** and **`187.8 MB` allocated (`220.2 MB` reserved, `2.7%` of 8 GiB) at `batch=8`**, leaving `> 7.5 GB` unified memory for Ubuntu/JetPack, camera capture, and robot control processes. Even CPU-only `int8-dynamic` (`123 ms` p50 at 4 threads, `220 ms` p50 at 1 thread) is fast enough for interactive single-reagent label checks without a discrete GPU.
+
+## 5. Pure-PyTorch `edge-student-C-pure` quantization (`quantize_student_C_*.json`)
+
+Quantizing the pure-PyTorch `C8` student (`edge-student-C-pure.pt`, zero `escnn` dependency; see [`quantize_student_C_cpu_int8.json`](quantize_student_C_cpu_int8.json) and [`quantize_student_C_gpu_fp16.json`](quantize_student_C_gpu_fp16.json)) preserves accuracy on both CPU and GPU:
+
+| Device & method | Artifact (`bytes`, `SHA-256` prefix) | `PMC val` exact (`n=963`) | `has_stereo` (`n=259`) | Exact drop vs `fp32` | Canonical SMILES agreement | Shard `img/s` (`ms/img`) |
+|---|---|---:|---:|---:|---:|---:|
+| CPU `fp32` (8 threads, `bs=16`) | `edge-student-C-pure.pt` (`160.8 MB`, `3bb3f07e...`) | `31.57%` | `10.81%` | — | — | `7.04` (`142.09 ms`) |
+| **CPU `int8-dynamic`** (decoder `Linear`) | `edge-student-C-pure-int8.pt` (`160.8 MB`, `1bf320be...`) | **31.78%** | **12.36%** | **`-0.21 pp` (+2 imgs)** | **92.11%** | **`8.90`** (`112.35 ms`, **`1.27x`**) |
+| GPU `fp32` (`L40S`, `bs=32`) | `edge-student-C-pure.pt` (`160.8 MB`, `3bb3f07e...`) | `31.46%` | `10.81%` | — | — | `157.43` (`6.35 ms`) |
+| **GPU `fp16`** (`L40S`, `bs=32`) | `edge-student-C-pure-fp16.pt` (**`80.5 MB`**, `ab929f7a...`) | **31.46%** | **10.81%** | **`0.00 pp`** | **99.17%** | `115.94` (`8.63 ms`) |

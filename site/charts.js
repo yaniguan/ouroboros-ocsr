@@ -196,11 +196,12 @@
       const series = [
         { key: 'frozen', name: 'frozen-test-v2 (n = 300, untouched single-shot)', color: pal.cArmC },
         { key: 'dev', name: 'subset100 (n = 298, dev-test)', color: pal.cArmB },
-        { key: 'handdrawn', name: 'DECIMER Hand-drawn (n = 200, zero HD training)', color: pal.cArmA },
+        { key: 'handdrawn_adapted', name: 'DECIMER Hand-drawn (n = 200, disjoint real HD adapt: 20.5%)', color: '#8b5cf6' },
+        { key: 'handdrawn', name: 'DECIMER Hand-drawn (n = 200, zero HD training: 4.5%)', color: pal.cArmA },
       ];
       renderLegend(series.map(s => ({ name: s.name, color: s.color, width: 5, dash: [] })));
       caption.textContent =
-        'Comparison of the A + C ensemble (beam 5 + pad TTA, locked strictly on PMC val at 44.6%) across the untouched 300-image frozen-test-v2 holdout, the 298-image subset100 dev-test set, and the 200-image DECIMER Hand-drawn benchmark.';
+        'Comparison of the A + C ensemble (beam 5 + pad TTA) across untouched frozen-test-v2 (46.7%), subset100 dev-test (54.0%), and DECIMER Hand-drawn (lifting from 4.5% zero-HD to 20.5% under molecule-disjoint real hand-drawn adaptation with 0 connectivity overlap, while simultaneously raising PMC val from 44.6% to 45.6%).';
 
       const svg = el('svg', { viewBox: '0 0 1000 450', role: 'img', 'aria-label': 'Frozen holdout vs dev-test exact match' });
       svg.append(el('rect', { width: 1000, height: 450, rx: 10, fill: pal.bg }));
@@ -222,12 +223,13 @@
         svg.append(el('text', { x: plot.x - 14, y: gy + groupH / 2, fill: pal.text, 'font-size': 14.5, 'font-weight': 600, 'text-anchor': 'end', 'dominant-baseline': 'middle' }, g.label));
 
         const present = series.filter(s => g[s.key] !== undefined && g[s.key] !== null);
-        const barH = 14;
-        const totalH = present.length * barH + (present.length - 1) * 5;
+        const barH = present.length >= 4 ? 11 : 14;
+        const gap = present.length >= 4 ? 3.5 : 5;
+        const totalH = present.length * barH + (present.length - 1) * gap;
         const y0 = gy + (groupH - totalH) / 2;
         present.forEach((s, si) => {
           const item = g[s.key];
-          const by = y0 + si * (barH + 5);
+          const by = y0 + si * (barH + gap);
           const bw = Math.max(2, sx(item.exact) - plot.x);
           svg.append(el('rect', { x: plot.x, y: by, width: bw, height: barH, rx: 3, fill: s.color }));
           if (showCI && item.ci) {
@@ -299,7 +301,25 @@
 
     function render() {
       const v = select.value;
-      if (v === 'rot_exact') {
+      if (v === 'param_matched_24' && data.param_matched_24) {
+        renderRotationSweep(
+          'exact',
+          'Exact match (3-seed mean, %)',
+          60,
+          0,
+          'Fair parameter-matched 3-seed benchmark (15 runs: 5 arms × seeds 0, 1, 2; ~18.0M encoder params each, 36,342 mirror-paired depictions). C8 steerable Arm C (43.9% ± 0.9%) and Arm C+ (46.2% ± 0.8%) beat plain CNN Arm A even at 0° (+8.4 pp) and outperform 360°-augmented Arm B (30.4% ± 0.9%) by +13.5 to +15.8 pp; shaded bands show 3-seed min–max.',
+          data.param_matched_24
+        );
+      } else if (v === 'edge_rot_uob' && data.edge_rotated_uob) {
+        renderRotationSweep(
+          'exact',
+          'Real UOB exact match (%)',
+          100,
+          0,
+          'Distilled single-model edge students on rotated real UOB scans (n = 100, 8 angles 0°–315°). Single-pass pure-PyTorch edge-student-C-pure holds 75.5% mean at 3.4 ms/img (zero escnn), beating 1-view edge-student-A (17.1%) and 4-view edge-student-A + rot4 TTA (39.0%, 1.0% off-grid, 17.5 ms/img).',
+          data.edge_rotated_uob
+        );
+      } else if (v === 'rot_exact') {
         renderRotationSweep(
           'exact',
           'Exact match (%)',

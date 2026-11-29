@@ -1,0 +1,720 @@
+{
+  "track": "track4_edge_student_C",
+  "hardware": {
+    "hostname": "g19",
+    "slurm_job_id": "3441753",
+    "slurm_partition": "pi_sautet",
+    "gpu_name": "NVIDIA L40S",
+    "vram_gib": 44.39,
+    "compute_capability": "8.9",
+    "bf16_supported": true,
+    "torch_version": "2.10.0+cu128"
+  },
+  "init_checkpoint": {
+    "name": "finetune-v2-C.pt",
+    "sha256": "288c9e5d38a5169478d237a7e1d4f04988d45cd7ab3e336d2a25ce5f2b00aa5a"
+  },
+  "pure_export": {
+    "arm": "C",
+    "filename": "edge-student-C-pure.pt",
+    "bytes": 160809323,
+    "sha256": "3bb3f07e1b70a1894c70b8931dd7f811ae792a977aa6742aa671a58b32562b3d",
+    "step": 1000,
+    "source_checkpoint_sha256": "99dfcf1b8e744bec59d5adc4e92889605b35ebf0a78c4359ea2d17c8ba6d0103"
+  },
+  "quantized_artifacts": {
+    "int8": {
+      "name": "edge-student-C-pure-int8.pt",
+      "bytes": 160815195,
+      "sha256": "1bf320be90cb8de85055f461a759bd0e2303040a3365b56001292a2f9279b1bd"
+    },
+    "fp16": {
+      "name": "edge-student-C-pure-fp16.pt",
+      "bytes": 80462363,
+      "sha256": "ab929f7ab57a8b06d8218a131e57d73798fc89ddd9a143d31a5c4d3816d769cc"
+    }
+  },
+  "pmc_val_963": {
+    "pre_distill_v2_C_greedy": {
+      "n": 963,
+      "exact": 0.3105,
+      "exact_ci95": [
+        0.2814,
+        0.3385
+      ],
+      "exact_flat": 0.3292,
+      "inchikey": 0.3146,
+      "valid": 0.8525,
+      "tanimoto": 0.5933,
+      "has_stereo": {
+        "n": 259,
+        "exact": 0.0965,
+        "exact_ci95": [
+          0.0618,
+          0.1351
+        ],
+        "exact_flat": 0.166,
+        "inchikey": 0.1004,
+        "valid": 0.8108,
+        "tanimoto": 0.4806,
+        "stereo_only_acc": 0.5814
+      },
+      "no_stereo": {
+        "n": 704,
+        "exact": 0.3892,
+        "exact_ci95": [
+          0.3523,
+          0.4248
+        ],
+        "exact_flat": 0.3892,
+        "inchikey": 0.3935,
+        "valid": 0.8679,
+        "tanimoto": 0.6348,
+        "stereo_only_acc": 1.0
+      },
+      "by_source": {
+        "PMC": {
+          "n": 963,
+          "exact": 0.3105,
+          "exact_ci95": [
+            0.2814,
+            0.3385
+          ],
+          "exact_flat": 0.3292,
+          "inchikey": 0.3146,
+          "valid": 0.8525,
+          "tanimoto": 0.5933,
+          "stereo_only_acc": 0.9432
+        }
+      },
+      "elapsed_sec": 5.329,
+      "img_per_s": 180.69,
+      "ms_per_img": 5.53
+    },
+    "edge_student_A_greedy": {
+      "n": 963,
+      "exact": 0.4029,
+      "exact_ci95": [
+        0.3718,
+        0.4341
+      ],
+      "exact_flat": 0.4361,
+      "inchikey": 0.4226,
+      "valid": 0.865,
+      "tanimoto": 0.6542,
+      "has_stereo": {
+        "n": 259,
+        "exact": 0.112,
+        "exact_ci95": [
+          0.0771,
+          0.1506
+        ],
+        "exact_flat": 0.2278,
+        "inchikey": 0.1197,
+        "valid": 0.8378,
+        "tanimoto": 0.5427,
+        "stereo_only_acc": 0.4915
+      },
+      "no_stereo": {
+        "n": 704,
+        "exact": 0.5099,
+        "exact_ci95": [
+          0.4744,
+          0.544
+        ],
+        "exact_flat": 0.5128,
+        "inchikey": 0.5341,
+        "valid": 0.875,
+        "tanimoto": 0.6952,
+        "stereo_only_acc": 0.9945
+      },
+      "by_source": {
+        "PMC": {
+          "n": 963,
+          "exact": 0.4029,
+          "exact_ci95": [
+            0.3718,
+            0.4341
+          ],
+          "exact_flat": 0.4361,
+          "inchikey": 0.4226,
+          "valid": 0.865,
+          "tanimoto": 0.6542,
+          "stereo_only_acc": 0.9238
+        }
+      },
+      "elapsed_sec": 5.254,
+      "img_per_s": 183.3,
+      "ms_per_img": 5.46
+    },
+    "edge_student_C_pure_fp32_greedy": {
+      "n": 963,
+      "exact": 0.3146,
+      "exact_ci95": [
+        0.2845,
+        0.3427
+      ],
+      "exact_flat": 0.3354,
+      "inchikey": 0.3188,
+      "valid": 0.8557,
+      "tanimoto": 0.5964,
+      "has_stereo": {
+        "n": 259,
+        "exact": 0.1081,
+        "exact_ci95": [
+          0.0734,
+          0.1467
+        ],
+        "exact_flat": 0.1853,
+        "inchikey": 0.1081,
+        "valid": 0.8108,
+        "tanimoto": 0.4953,
+        "stereo_only_acc": 0.5833
+      },
+      "no_stereo": {
+        "n": 704,
+        "exact": 0.3906,
+        "exact_ci95": [
+          0.3551,
+          0.4276
+        ],
+        "exact_flat": 0.3906,
+        "inchikey": 0.3963,
+        "valid": 0.8722,
+        "tanimoto": 0.6336,
+        "stereo_only_acc": 1.0
+      },
+      "by_source": {
+        "PMC": {
+          "n": 963,
+          "exact": 0.3146,
+          "exact_ci95": [
+            0.2845,
+            0.3427
+          ],
+          "exact_flat": 0.3354,
+          "inchikey": 0.3188,
+          "valid": 0.8557,
+          "tanimoto": 0.5964,
+          "stereo_only_acc": 0.9381
+        }
+      },
+      "elapsed_sec": 5.323,
+      "img_per_s": 180.9,
+      "ms_per_img": 5.53
+    },
+    "edge_student_C_pure_fp16_greedy": {
+      "n": 963,
+      "exact": 0.3146,
+      "exact_ci95": [
+        0.2845,
+        0.3417
+      ],
+      "exact_flat": 0.3354,
+      "inchikey": 0.3188,
+      "valid": 0.8567,
+      "tanimoto": 0.5968,
+      "has_stereo": {
+        "n": 259,
+        "exact": 0.1081,
+        "exact_ci95": [
+          0.0734,
+          0.1467
+        ],
+        "exact_flat": 0.1853,
+        "inchikey": 0.1081,
+        "valid": 0.8108,
+        "tanimoto": 0.4954,
+        "stereo_only_acc": 0.5833
+      },
+      "no_stereo": {
+        "n": 704,
+        "exact": 0.3906,
+        "exact_ci95": [
+          0.3551,
+          0.4276
+        ],
+        "exact_flat": 0.3906,
+        "inchikey": 0.3963,
+        "valid": 0.8736,
+        "tanimoto": 0.6341,
+        "stereo_only_acc": 1.0
+      },
+      "by_source": {
+        "PMC": {
+          "n": 963,
+          "exact": 0.3146,
+          "exact_ci95": [
+            0.2845,
+            0.3417
+          ],
+          "exact_flat": 0.3354,
+          "inchikey": 0.3188,
+          "valid": 0.8567,
+          "tanimoto": 0.5968,
+          "stereo_only_acc": 0.9381
+        }
+      },
+      "elapsed_sec": 7.573,
+      "img_per_s": 127.15,
+      "ms_per_img": 7.86
+    }
+  },
+  "uob_rotated_8_angles": {
+    "edge_student_A_greedy": {
+      "n_uob": 100,
+      "tta": "none",
+      "upright_0_exact": 0.84,
+      "rotated_90_180_270_mean_exact": 0.1533,
+      "off_grid_45_step_mean_exact": 0.0175,
+      "mean_8_angles_exact": 0.1713,
+      "ms_per_image": 3.21,
+      "by_angle": {
+        "0": {
+          "angle": 0,
+          "exact": 0.84,
+          "exact_ci95": [
+            0.7698,
+            0.91
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.9183
+        },
+        "45": {
+          "angle": 45,
+          "exact": 0.01,
+          "exact_ci95": [
+            0.0,
+            0.03
+          ],
+          "valid": 0.84,
+          "tanimoto": 0.3307
+        },
+        "90": {
+          "angle": 90,
+          "exact": 0.02,
+          "exact_ci95": [
+            0.0,
+            0.05
+          ],
+          "valid": 0.89,
+          "tanimoto": 0.2971
+        },
+        "135": {
+          "angle": 135,
+          "exact": 0.02,
+          "exact_ci95": [
+            0.0,
+            0.05
+          ],
+          "valid": 0.87,
+          "tanimoto": 0.2784
+        },
+        "180": {
+          "angle": 180,
+          "exact": 0.43,
+          "exact_ci95": [
+            0.3398,
+            0.53
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.7452
+        },
+        "225": {
+          "angle": 225,
+          "exact": 0.02,
+          "exact_ci95": [
+            0.0,
+            0.05
+          ],
+          "valid": 0.84,
+          "tanimoto": 0.3178
+        },
+        "270": {
+          "angle": 270,
+          "exact": 0.01,
+          "exact_ci95": [
+            0.0,
+            0.03
+          ],
+          "valid": 0.87,
+          "tanimoto": 0.285
+        },
+        "315": {
+          "angle": 315,
+          "exact": 0.02,
+          "exact_ci95": [
+            0.0,
+            0.05
+          ],
+          "valid": 0.89,
+          "tanimoto": 0.3083
+        }
+      }
+    },
+    "edge_student_A_rot4_tta": {
+      "n_uob": 100,
+      "tta": "rot4",
+      "upright_0_exact": 0.77,
+      "rotated_90_180_270_mean_exact": 0.77,
+      "off_grid_45_step_mean_exact": 0.01,
+      "mean_8_angles_exact": 0.39,
+      "ms_per_image": 17.54,
+      "by_angle": {
+        "0": {
+          "angle": 0,
+          "exact": 0.77,
+          "exact_ci95": [
+            0.69,
+            0.8402
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8908
+        },
+        "45": {
+          "angle": 45,
+          "exact": 0.01,
+          "exact_ci95": [
+            0.0,
+            0.03
+          ],
+          "valid": 0.83,
+          "tanimoto": 0.307
+        },
+        "90": {
+          "angle": 90,
+          "exact": 0.77,
+          "exact_ci95": [
+            0.69,
+            0.8402
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8908
+        },
+        "135": {
+          "angle": 135,
+          "exact": 0.01,
+          "exact_ci95": [
+            0.0,
+            0.03
+          ],
+          "valid": 0.83,
+          "tanimoto": 0.307
+        },
+        "180": {
+          "angle": 180,
+          "exact": 0.77,
+          "exact_ci95": [
+            0.69,
+            0.8402
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8908
+        },
+        "225": {
+          "angle": 225,
+          "exact": 0.01,
+          "exact_ci95": [
+            0.0,
+            0.03
+          ],
+          "valid": 0.83,
+          "tanimoto": 0.307
+        },
+        "270": {
+          "angle": 270,
+          "exact": 0.77,
+          "exact_ci95": [
+            0.69,
+            0.8402
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8908
+        },
+        "315": {
+          "angle": 315,
+          "exact": 0.01,
+          "exact_ci95": [
+            0.0,
+            0.03
+          ],
+          "valid": 0.83,
+          "tanimoto": 0.307
+        }
+      }
+    },
+    "pre_distill_v2_C_greedy": {
+      "n_uob": 100,
+      "tta": "none",
+      "upright_0_exact": 0.74,
+      "rotated_90_180_270_mean_exact": 0.74,
+      "off_grid_45_step_mean_exact": 0.75,
+      "mean_8_angles_exact": 0.745,
+      "ms_per_image": 3.43,
+      "by_angle": {
+        "0": {
+          "angle": 0,
+          "exact": 0.74,
+          "exact_ci95": [
+            0.65,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8775
+        },
+        "45": {
+          "angle": 45,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.8302
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8907
+        },
+        "90": {
+          "angle": 90,
+          "exact": 0.74,
+          "exact_ci95": [
+            0.65,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8775
+        },
+        "135": {
+          "angle": 135,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.8302
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8907
+        },
+        "180": {
+          "angle": 180,
+          "exact": 0.74,
+          "exact_ci95": [
+            0.65,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8775
+        },
+        "225": {
+          "angle": 225,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.8302
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8907
+        },
+        "270": {
+          "angle": 270,
+          "exact": 0.74,
+          "exact_ci95": [
+            0.65,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8775
+        },
+        "315": {
+          "angle": 315,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.8302
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8907
+        }
+      }
+    },
+    "edge_student_C_pure_greedy": {
+      "n_uob": 100,
+      "tta": "none",
+      "upright_0_exact": 0.75,
+      "rotated_90_180_270_mean_exact": 0.75,
+      "off_grid_45_step_mean_exact": 0.76,
+      "mean_8_angles_exact": 0.755,
+      "ms_per_image": 3.42,
+      "by_angle": {
+        "0": {
+          "angle": 0,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8854
+        },
+        "45": {
+          "angle": 45,
+          "exact": 0.76,
+          "exact_ci95": [
+            0.68,
+            0.85
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8961
+        },
+        "90": {
+          "angle": 90,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8854
+        },
+        "135": {
+          "angle": 135,
+          "exact": 0.76,
+          "exact_ci95": [
+            0.68,
+            0.85
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8961
+        },
+        "180": {
+          "angle": 180,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8854
+        },
+        "225": {
+          "angle": 225,
+          "exact": 0.76,
+          "exact_ci95": [
+            0.68,
+            0.85
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8961
+        },
+        "270": {
+          "angle": 270,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8854
+        },
+        "315": {
+          "angle": 315,
+          "exact": 0.76,
+          "exact_ci95": [
+            0.68,
+            0.85
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8961
+        }
+      }
+    },
+    "edge_student_C_pure_fp16_greedy": {
+      "n_uob": 100,
+      "tta": "none",
+      "upright_0_exact": 0.75,
+      "rotated_90_180_270_mean_exact": 0.75,
+      "off_grid_45_step_mean_exact": 0.76,
+      "mean_8_angles_exact": 0.755,
+      "ms_per_image": 4.71,
+      "by_angle": {
+        "0": {
+          "angle": 0,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8854
+        },
+        "45": {
+          "angle": 45,
+          "exact": 0.76,
+          "exact_ci95": [
+            0.68,
+            0.85
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8961
+        },
+        "90": {
+          "angle": 90,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8854
+        },
+        "135": {
+          "angle": 135,
+          "exact": 0.76,
+          "exact_ci95": [
+            0.68,
+            0.85
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8961
+        },
+        "180": {
+          "angle": 180,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8854
+        },
+        "225": {
+          "angle": 225,
+          "exact": 0.76,
+          "exact_ci95": [
+            0.68,
+            0.85
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8961
+        },
+        "270": {
+          "angle": 270,
+          "exact": 0.75,
+          "exact_ci95": [
+            0.67,
+            0.83
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8854
+        },
+        "315": {
+          "angle": 315,
+          "exact": 0.76,
+          "exact_ci95": [
+            0.68,
+            0.85
+          ],
+          "valid": 1.0,
+          "tanimoto": 0.8961
+        }
+      }
+    }
+  }
+}
