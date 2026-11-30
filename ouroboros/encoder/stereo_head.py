@@ -120,18 +120,25 @@ class SpatialStereoHead(nn.Module):
     def forward(self, spatial: torch.Tensor) -> torch.Tensor:
         return self.net(self._grid_input(spatial))
 
+    def forward_features(
+        self, spatial: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
+        """Return ``(heatmap_logits, stereo_hidden, memory_tokens)``."""
+        hidden = self.net[1](self.net[0](self._grid_input(spatial)))
+        logits = self.net[2](hidden)
+        if self.feedback is None:
+            return logits, hidden, None
+        feats = torch.cat([hidden, torch.sigmoid(logits.float()).to(hidden.dtype)], dim=1)
+        if self.feedback_detach:
+            feats = feats.detach()
+        return logits, hidden, self.feedback(feats).flatten(2).transpose(1, 2)
+
     def forward_with_memory(
         self, spatial: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor | None]:
         """Return ``(heatmap_logits, memory_tokens)``; memory is None when feedback is off."""
-        hidden = self.net[1](self.net[0](self._grid_input(spatial)))
-        logits = self.net[2](hidden)
-        if self.feedback is None:
-            return logits, None
-        feats = torch.cat([hidden, torch.sigmoid(logits.float()).to(hidden.dtype)], dim=1)
-        if self.feedback_detach:
-            feats = feats.detach()
-        return logits, self.feedback(feats).flatten(2).transpose(1, 2)
+        logits, _, memory = self.forward_features(spatial)
+        return logits, memory
 
     def loss(self, spatial: torch.Tensor, target_heatmaps: torch.Tensor) -> torch.Tensor:
         """Positive-weighted binary cross-entropy against soft target heatmaps in ``[0, 1]``."""

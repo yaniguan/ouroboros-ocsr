@@ -82,7 +82,7 @@ def _clean(value):
         return [_clean(v) for v in value]
     if isinstance(value, float) and not math.isfinite(value):
         return None
-    if isinstance(value, str) and os.path.isabs(value):
+    if isinstance(value, str) and (os.path.isabs(value) or value.startswith("/")):
         return Path(value).name
     return value
 

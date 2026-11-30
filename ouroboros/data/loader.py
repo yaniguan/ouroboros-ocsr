@@ -92,6 +92,7 @@ class ShardDataset(Dataset):
         labeled: bool = True,
         stereo_targets: bool = False,
         stereo_grid_size: int | None = None,
+        cip_targets: bool = False,
     ):
         """``exclude_key14``: InChIKey connectivity blocks to skip at load time (leakage control
         when shards were rendered before the real eval sets were known). The prefix of length
@@ -100,13 +101,18 @@ class ShardDataset(Dataset):
         ``labeled=False``: the shards may have no ``smiles`` metadata (images only). Samples then
         get ``smiles = ""``; leakage keys and target tokens need a label, so ``exclude_key14``
         and ``tokenizer`` are not allowed."""
-        if not labeled and (exclude_key14 or tokenizer is not None or stereo_targets):
+        if not labeled and (
+            exclude_key14 or tokenizer is not None or stereo_targets or cip_targets
+        ):
             raise ValueError(
-                "labeled=False cannot use exclude_key14, a tokenizer, or stereo_targets"
+                "labeled=False cannot use exclude_key14, tokenizer, stereo_targets, or cip_targets"
             )
+        if cip_targets and tokenizer is None:
+            raise ValueError("cip_targets=True requires a tokenizer")
         self.labeled = labeled
         self.stereo_targets = bool(stereo_targets)
         self.stereo_grid_size = stereo_grid_size
+        self.cip_targets = bool(cip_targets)
         self.entries: list[tuple[Path, dict]] = []
         self._fh: dict[Path, io.BufferedReader] = {}
         self._fh_pid: int | None = os.getpid()
@@ -215,6 +221,12 @@ class ShardDataset(Dataset):
         out = {"image": ink[None], "smiles": smiles, "key": s["key"], "index": i}
         if self.tokenizer is not None:
             out["ids"] = torch.tensor(self.tokenizer.encode(meta["smiles"]), dtype=torch.long)
+            if getattr(self, "cip_targets", False):
+                from ouroboros.decode.stereo_align import token_cip_labels
+
+                _, cip_seq = token_cip_labels(meta["smiles"])
+                # Align with out["ids"][1:] = [*tokens, <eos>]
+                out["cip_targets"] = torch.tensor([*cip_seq, 0], dtype=torch.long)
         if getattr(self, "stereo_targets", False):
             eff_size = self.image_size if self.image_size is not None else raw_size
             g_size = self.stereo_grid_size or max(1, eff_size // 32)
@@ -299,6 +311,12 @@ def collate(batch: list[dict], pad_id: int = 0) -> dict:
         for k, b in enumerate(batch):
             ids[k, : len(b["ids"])] = b["ids"]
         out["ids"] = ids
+    if "cip_targets" in batch[0]:
+        L_cip = max(len(b["cip_targets"]) for b in batch)
+        cip = torch.full((len(batch), L_cip), -100, dtype=torch.long)
+        for k, b in enumerate(batch):
+            cip[k, : len(b["cip_targets"])] = b["cip_targets"]
+        out["cip_targets"] = cip
     if "stereo_targets" in batch[0]:
         out["stereo_targets"] = torch.stack([b["stereo_targets"] for b in batch])
         out["stereo_valid"] = torch.tensor(

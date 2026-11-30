@@ -179,6 +179,7 @@ def build_datasets(cfg: dict, tok: SmilesTokenizer):
     if d.get("exclude_keys"):
         excl = frozenset(k[:14] for k in Path(d["exclude_keys"]).read_text().split())
     want_stereo = bool((cfg.get("model", {}).get("stereo_head") or {}).get("enabled", False))
+    want_cip = bool((cfg.get("model", {}).get("atom_cip_head") or {}).get("enabled", False))
     synth = ShardDataset(
         d["synthetic_root"],
         "train",
@@ -187,6 +188,7 @@ def build_datasets(cfg: dict, tok: SmilesTokenizer):
         image_size=d["image_size"],
         exclude_key14=excl,
         stereo_targets=want_stereo,
+        cip_targets=want_cip,
     )
     reals = [
         ShardDataset(
@@ -196,6 +198,7 @@ def build_datasets(cfg: dict, tok: SmilesTokenizer):
             image_size=d["image_size"],
             exclude_key14=excl,
             stereo_targets=want_stereo,
+            cip_targets=want_cip,
         )
         for r in d.get("real_roots", []) or []
     ]
@@ -210,8 +213,8 @@ def build_datasets(cfg: dict, tok: SmilesTokenizer):
 
 def _validate_finetune_model_config(pretrained_model: dict, target_model: dict) -> None:
     """Allow documented ``initialize_finetune`` growth (larger ``max_len``, newly enabled
-    ``stereo_head``) while rejecting incompatible encoder/decoder architecture changes."""
-    allowed_keys = {"encoder", "decoder", "stereo_head"}
+    ``stereo_head`` / ``atom_cip_head``) while rejecting incompatible architecture changes."""
+    allowed_keys = {"encoder", "decoder", "stereo_head", "atom_cip_head"}
     if (set(pretrained_model) | set(target_model)) - allowed_keys:
         raise ValueError("Fine-tuning model config must match the pretrained architecture")
     if pretrained_model.get("encoder") != target_model.get("encoder"):
@@ -254,6 +257,18 @@ def _validate_finetune_model_config(pretrained_model: dict, target_model: dict) 
             old_sh.get("out_channels", 4)
         ) != int(new_sh.get("out_channels", 4)):
             raise ValueError("Fine-tuning model config must match the pretrained architecture")
+    old_cip = pretrained_model.get("atom_cip_head") or {}
+    new_cip = target_model.get("atom_cip_head") or {}
+    if bool(old_cip.get("enabled", False)) and not bool(new_cip.get("enabled", False)):
+        raise ValueError(
+            "Fine-tuning model config must match the pretrained architecture "
+            "(cannot disable pretrained atom_cip_head)"
+        )
+    if bool(old_cip.get("enabled", False)) and bool(new_cip.get("enabled", False)):
+        if int(old_cip.get("d_cip", 192)) != int(new_cip.get("d_cip", 192)) or int(
+            old_cip.get("n_heads", 4)
+        ) != int(new_cip.get("n_heads", 4)):
+            raise ValueError("Fine-tuning model config must match the pretrained architecture")
 
 
 def build_optimizer(model, train_config, device: torch.device | str | None = None):
@@ -265,9 +280,11 @@ def build_optimizer(model, train_config, device: torch.device | str | None = Non
     use_fused = _resolve_fused_adamw(train_config, dev)
     decay, no_decay = [], []
     head_decay, head_no_decay = [], []
+    cip_decay, cip_no_decay = [], []
     head_mult = float(train_config.get("stereo_head_lr_mult", 1.0))
-    if head_mult <= 0:
-        raise ValueError("train.stereo_head_lr_mult must be positive")
+    cip_mult = float(train_config.get("atom_cip_head_lr_mult", head_mult))
+    if head_mult <= 0 or cip_mult <= 0:
+        raise ValueError("train.stereo_head_lr_mult and atom_cip_head_lr_mult must be positive")
     for name, parameter in model.named_parameters():
         # escnn convolutions store their filters as a flat (1-D) coefficient vector named
         # ``weights``; they are real kernels and must be decayed like ordinary conv weights.
@@ -277,6 +294,8 @@ def build_optimizer(model, train_config, device: torch.device | str | None = Non
         )
         if head_mult != 1.0 and name.startswith("stereo_head."):
             (head_no_decay if no_decay_param else head_decay).append(parameter)
+        elif cip_mult != 1.0 and name.startswith("atom_cip_head."):
+            (cip_no_decay if no_decay_param else cip_decay).append(parameter)
         else:
             (no_decay if no_decay_param else decay).append(parameter)
     extra = {"fused": True} if use_fused else {}
@@ -287,6 +306,12 @@ def build_optimizer(model, train_config, device: torch.device | str | None = Non
         groups += [
             {"params": head_decay, "weight_decay": wd, "lr": lr},
             {"params": head_no_decay, "weight_decay": 0.0, "lr": lr},
+        ]
+    if cip_decay or cip_no_decay:
+        lr_cip = train_config["lr"] * cip_mult
+        groups += [
+            {"params": cip_decay, "weight_decay": wd, "lr": lr_cip},
+            {"params": cip_no_decay, "weight_decay": 0.0, "lr": lr_cip},
         ]
     return torch.optim.AdamW(
         groups,
@@ -596,6 +621,7 @@ class Trainer:
         angles: torch.Tensor | None,
         stereo_targets: torch.Tensor | None = None,
         stereo_valid: torch.Tensor | None = None,
+        cip_targets: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Return ``(total_loss, token_loss, stereo_loss)``; the last two are for logging."""
         loss, token_loss, stereo_loss = self.model.loss(
@@ -605,6 +631,7 @@ class Trainer:
             stereo_targets=stereo_targets,
             stereo_mask=stereo_valid,
             stereo_token_weight=float(self.cfg["train"].get("stereo_token_weight", 1.0)),
+            cip_targets=cip_targets,
             return_parts=True,
         )
         if hasattr(self.model.encoder, "prior_loss"):  # arm E: canonicalization prior
@@ -626,17 +653,31 @@ class Trainer:
                 stereo_targets = rotate_batch(stereo_targets, angles)
             if "stereo_valid" in batch:
                 stereo_valid = batch["stereo_valid"].to(self.dev, non_blocking=True)
+        cip_targets = (
+            batch["cip_targets"].to(self.dev, non_blocking=True)
+            if self.model.atom_cip_head is not None and "cip_targets" in batch
+            else None
+        )
         loss_fn = self._compiled_loss if self._compiled_loss is not None else self._loss_step
         with torch.autocast(self.dev.type, dtype=self.amp_dtype, enabled=self.amp_enabled):
-            loss, token_loss, stereo_loss = loss_fn(
-                images, ids, angles, stereo_targets, stereo_valid
-            )
+            if cip_targets is not None:
+                loss, token_loss, stereo_loss = loss_fn(
+                    images, ids, angles, stereo_targets, stereo_valid, cip_targets
+                )
+            else:
+                loss, token_loss, stereo_loss = loss_fn(
+                    images, ids, angles, stereo_targets, stereo_valid
+                )
+        cip_stats = getattr(self.model, "last_cip_stats", None) or {}
         self.last_loss_parts = {
             "token_loss": float(token_loss.detach()),
             "stereo_loss": float(stereo_loss.detach()),
             "stereo_rows": int(stereo_valid.sum()) if stereo_valid is not None else (
                 int(stereo_targets.shape[0]) if stereo_targets is not None else 0
             ),
+            "cip_loss": float(cip_stats.get("cip_loss", 0.0)),
+            "cip_rs_acc": float(cip_stats.get("cip_rs_acc", 0.0)),
+            "cip_centers": int(cip_stats.get("cip_centers", 0)),
         }
         self.opt.zero_grad(set_to_none=True)
         if self.scaler is not None:
@@ -750,7 +791,15 @@ class Trainer:
                 return
         it = iter(self.loader())
         t0, n_img = time.perf_counter(), 0
-        window = {"token_loss": 0.0, "stereo_loss": 0.0, "n": 0, "stereo_n": 0}
+        window = {
+            "token_loss": 0.0,
+            "stereo_loss": 0.0,
+            "cip_loss": 0.0,
+            "cip_rs_acc": 0.0,
+            "n": 0,
+            "stereo_n": 0,
+            "cip_n": 0,
+        }
         while self.step < end:
             batch = next(it)
             loss = self.train_step(batch)
@@ -761,6 +810,10 @@ class Trainer:
             if parts["stereo_rows"] > 0:
                 window["stereo_loss"] += parts["stereo_loss"]
                 window["stereo_n"] += 1
+            if parts.get("cip_centers", 0) > 0:
+                window["cip_loss"] += parts["cip_loss"]
+                window["cip_rs_acc"] += parts["cip_rs_acc"]
+                window["cip_n"] += 1
             if self.step % t.get("log_every", 50) == 0 or self.step == end:
                 dt = time.perf_counter() - t0
                 rec = {
@@ -778,9 +831,25 @@ class Trainer:
                     rec["stereo_steps"] = window["stereo_n"]
                     if self.stereo_probe is not None:
                         rec.update(self.stereo_probe_metrics())
+                if self.model.atom_cip_head is not None:
+                    rec["cip_loss"] = (
+                        window["cip_loss"] / window["cip_n"] if window["cip_n"] else None
+                    )
+                    rec["cip_rs_acc"] = (
+                        window["cip_rs_acc"] / window["cip_n"] if window["cip_n"] else None
+                    )
+                    rec["cip_steps"] = window["cip_n"]
                 self.log(rec)
                 t0, n_img = time.perf_counter(), 0
-                window = {"token_loss": 0.0, "stereo_loss": 0.0, "n": 0, "stereo_n": 0}
+                window = {
+                    "token_loss": 0.0,
+                    "stereo_loss": 0.0,
+                    "cip_loss": 0.0,
+                    "cip_rs_acc": 0.0,
+                    "n": 0,
+                    "stereo_n": 0,
+                    "cip_n": 0,
+                }
             if callback is not None:
                 callback(self, loss)
             if self.validation is not None and (

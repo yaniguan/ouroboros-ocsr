@@ -588,7 +588,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument(
         "--align-stereo",
         action="store_true",
-        help="reconcile decoded SMILES net CIP handedness with SpatialStereoHead (R)/(S) heatmaps",
+        help="reconcile decoded SMILES stereochemistry with SpatialStereoHead / TokenAtomCIPHead",
+    )
+    ap.add_argument(
+        "--align-stereo-mode",
+        choices=("none", "net_count", "bipartite", "token_cip_fusion"),
+        default=None,
+        help="explicit stereo alignment mode (overrides --align-stereo default)",
     )
     ap.add_argument("--threads", type=int, default=min(8, os.cpu_count() or 4))
     ap.add_argument("--out", type=Path, default=None)
@@ -624,11 +630,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     for arm_name, ckpt_path in expanded:
         model, _ = load_checkpoint(ckpt_path, device="cpu", apply_int8=True)
         model.eval()
-        pred_fn = (
-            (lambda imgs, m=model: m.generate(imgs, align_stereo=True))
-            if args.align_stereo
-            else model.generate
-        )
+        if args.align_stereo_mode is not None:
+            pred_fn = lambda imgs, m=model, mode=args.align_stereo_mode: m.generate(
+                imgs, align_stereo=(mode != "none"), align_mode=mode
+            )
+        elif args.align_stereo:
+            pred_fn = lambda imgs, m=model: m.generate(imgs, align_stereo=True)
+        else:
+            pred_fn = model.generate
         res = evaluate_mirror_pairs(
             items,
             pred_fn,

@@ -1,0 +1,32 @@
+# Wave 8 v4 atom-level stereochemistry fine-tune:
+# SpatialStereoHead(feedback=True) + TokenAtomCIPHead(decode_align=True) + max_len=384.
+base: finetune-stereo-feedback.yaml
+model:
+  decoder:
+    max_len: 384
+  stereo_head:
+    enabled: true
+    hidden: 128
+    out_channels: 4
+    pos_weight: 8.0
+    loss_weight: 0.8
+    feedback: true
+  atom_cip_head:
+    enabled: true
+    d_cip: 192
+    n_heads: 4
+    dropout: 0.1
+    pos_weight: 6.0
+    rs_loss_weight: 1.0
+    loss_weight: 0.75
+    decode_align: true
+    fusion_weight: 0.65
+train:
+  stereo_head_lr_mult: 5.0
+  atom_cip_head_lr_mult: 10.0
+  stereo_token_weight: 2.5
+  stereo_probe_samples: 256
+  stereo_probe_batch_size: 32
+data:
+  real_fraction: 0.40
+  real_stereo_oversample: 2
