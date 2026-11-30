@@ -7,14 +7,14 @@ Modes:
 
   2. Immediate Part A evaluation (`bipartite` vs `net_count` vs `none`) on `v3-stereo-{A,C-pure}`:
        python scripts/train_atom_cip_v4_gpu.py --eval-v3-bipartite \
-           --ocsr-work /u/scratch/y/yaniguan/autolab_gpu/ocsr_work \
+           --ocsr-work $SCRATCH/ocsr_work \
            --out-dir benchmarks/stereo-mirror
 
   3. Full 3-seed GPU training & evaluation of `v4` (`Arms A & C`, `seeds 0,1,2`):
        python scripts/train_atom_cip_v4_gpu.py --train-v4 \
-           --ocsr-work /u/scratch/y/yaniguan/autolab_gpu/ocsr_work \
-           --work-dir /u/scratch/y/yaniguan/autolab_gpu/wave8/ouroboros_ocsr/work \
-           --out-dir /u/scratch/y/yaniguan/autolab_gpu/wave8/ouroboros_ocsr/results
+           --ocsr-work $SCRATCH/ocsr_work \
+           --work-dir $SCRATCH/wave8/ouroboros_ocsr/work \
+           --out-dir $SCRATCH/wave8/ouroboros_ocsr/results
 
 Strict benchmark rule (`DATA.md`):
   `frozen-test-v2` is NEVER loaded or evaluated by this script. Only `chiral_200.tsv`,
@@ -1184,7 +1184,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--train-v4", action="store_true", help="run 3-seed GPU training & eval of v4")
     ap.add_argument(
-        "--ocsr-work", type=Path, default=Path("/u/scratch/y/yaniguan/autolab_gpu/ocsr_work")
+        "--ocsr-work", type=Path, default=Path(os.environ.get("OCSR_WORK", "ocsr_work"))
     )
     ap.add_argument("--work-dir", type=Path, default=Path("runs/wave8_ocsr_v4"))
     ap.add_argument("--ckpt-dir", type=Path, default=Path("checkpoints"))
