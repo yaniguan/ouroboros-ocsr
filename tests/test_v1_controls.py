@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import io
-from pathlib import Path
 
 import pytest
 import torch
@@ -60,17 +59,6 @@ def test_escnn_filter_coefficients_are_weight_decayed():
     assert undecayed / total < 0.02  # biases, norms and positions only
 
 
-def test_grid_is_complete_and_stable():
-    from scripts.hpc.v1_grid import ARMS, BUDGETS, SEEDS, grid
-
-    tasks = grid()
-    assert len(tasks) == len(ARMS) * len(BUDGETS) * len(SEEDS) == 36
-    assert [t["id"] for t in tasks] == list(range(1, 37))
-    assert len({t["run_id"] for t in tasks}) == 36
-    assert all((t["fraction"] > 0) == (t["budget"] > 0) for t in tasks)
-    assert len({t["fraction"] for t in tasks if t["budget"]}) == 1  # same mixing ratio
-
-
 def _parquet_row(i, pmcid, smiles, key):
     from PIL import Image
 
@@ -91,33 +79,3 @@ def _parquet_row(i, pmcid, smiles, key):
     }
 
 
-def test_real_splits_scope_overlap_and_nested_pools(tmp_path, monkeypatch):
-    pq = pytest.importorskip("pyarrow.parquet")
-    pa = pytest.importorskip("pyarrow")
-    import scripts.make_real_splits as splits
-
-    monkeypatch.setattr(splits, "POOLS", (2, 4))
-    smiles = ["CCO", "CCN", "CCC", "CCCl", "CCBr", "CCF", "CCS", "CCCC", "CCCO", "CCCN"]
-    train = [_parquet_row(i, f"PMC{i % 5}", s, f"{s}AAAAAAAAAAAAAAA") for i, s in enumerate(smiles)]
-    train.append(_parquet_row(20, "PMC9", "CC[O]", "BADBADBADBADBAD"))  # out of vocabulary
-    train.append(_parquet_row(21, "PMC9", "C" * 200, "LONGLONGLONGLON"))  # over length
-    test = [_parquet_row(0, "PMC100", "CCO", "CCOAAAAAAAAAAAAAAA")]  # same molecule as a train row
-    (tmp_path / "hf/data").mkdir(parents=True)
-    pq.write_table(pa.Table.from_pylist(train), tmp_path / "hf/data/train-00000-of-00001.parquet")
-    pq.write_table(
-        pa.Table.from_pylist(test), tmp_path / "hf/data/validation-00000-of-00001.parquet"
-    )
-    stats = splits.build(tmp_path / "hf", tmp_path / "out", Path("configs/vocab.json"), 128, 2)
-    assert stats["dropped_by_scope"]["train_published"] == {
-        "out_of_vocabulary": 1,
-        "over_length": 1,
-    }
-    assert len((tmp_path / "out/eval_keys.txt").read_text().split()) == 1  # CCO only
-    pool_rows = {
-        k: [ln for ln in (tmp_path / f"out/manifest_pool{k}.csv").read_text().splitlines()[1:]]
-        for k in (2, 4)
-    }
-    assert pool_rows[2] == pool_rows[4][:2]  # nested
-    manifest = (tmp_path / "out/manifest_eval.csv").read_text()
-    assert "PMC100" in manifest
-    assert not any(",CCO," in ln for ln in pool_rows[4])  # train copy of a test molecule removed

@@ -43,19 +43,3 @@ def test_ingestion_shared_policy(tmp_path):
         assert np.array_equal(got, fit_to_canvas(image, 64, ink_crop=True))
 
 
-def test_image_inference_uses_same_policy(tmp_path, monkeypatch):
-    import torch
-
-    from scripts import image_to_forcefield as ff
-    image = Image.new('RGBA', (130, 80), 'white')
-    image.paste('black', (40, 30, 60, 45))
-    path = tmp_path / 'drawing.png'
-    image.save(path)
-    class Model:
-        def generate(self, tensor):
-            expected = 1 - np.asarray(fit_to_canvas(image, 64, ink_crop=True), dtype=np.float32)/255
-            np.testing.assert_allclose(tensor[0, 0].cpu().numpy(), expected)
-            return ['CC']
-    monkeypatch.setattr(ff, 'load_model', lambda *args: (Model(), 64))
-    monkeypatch.setattr(torch.cuda, 'is_available', lambda: False)
-    assert list(ff.rows_from_images([path], path, 1, 1, ink_crop=True))[0]['smiles'] == 'CC'

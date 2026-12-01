@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import copy
 import csv
 import io
 import json
@@ -12,7 +11,6 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from lab import edge_plan as ep
 from lab import molecule_context as mc
 from scripts.predict_real import _row_id
 
@@ -31,23 +29,6 @@ def _write_unlabeled_shard(root: Path, split: str, items: list[tuple[str, tuple[
                 ti = tarfile.TarInfo(f"{key}.{ext}")
                 ti.size = len(payload)
                 tf.addfile(ti, io.BytesIO(payload))
-
-
-def test_edge_plan_wires_eval_keys_val_leakage_and_quantized_ckpt() -> None:
-    cfg = ep.load_config(ep.DEFAULT_CONFIG)
-    steps = {s["step"]: s["cmd"] for s in ep.plan(cfg)}
-
-    assert "val=real/pmc:val" in steps[4]
-    assert "--dump-eval-keys runs/ocsr-edge-v0/eval_keys.txt" in steps[4]
-    assert "--exclude-keys runs/ocsr-edge-v0/eval_keys.txt" in steps[5]
-    assert "--out runs/ocsr-edge-v0/student_quantized.pt" in steps[7]
-    assert "--ckpt runs/ocsr-edge-v0/student_quantized.pt" in steps[8]
-
-    # Scratch-training branch (no init checkpoint) also overrides data.exclude_keys
-    cfg_no_init = copy.deepcopy(cfg)
-    cfg_no_init["student"].pop("init", None)
-    steps_no_init = {s["step"]: s["cmd"] for s in ep.plan(cfg_no_init)}
-    assert "data.exclude_keys=runs/ocsr-edge-v0/eval_keys.txt" in steps_no_init[5]
 
 
 def test_from_json_dict_enforces_strict_boolean_usable_invariant() -> None:

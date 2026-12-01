@@ -63,7 +63,6 @@ def test_site_and_ui_plain_english_no_cjk():
         *SITE.rglob("*.css"),
         *SITE.rglob("*.js"),
         *SITE.rglob("*.svg"),
-        ROOT / "ouroboros/ui/index.html",
         ROOT / "README.md",
     ]
     for path in targets:
@@ -71,14 +70,9 @@ def test_site_and_ui_plain_english_no_cjk():
         assert not cjk.search(text), f"Non-English CJK characters found in {path}"
 
 
-def test_ui_html_metric_bindings_and_browser_lab_smiles_parser():
+def test_browser_lab_smiles_parser():
     import shutil
     import subprocess
-
-    ui_html = (ROOT / "ouroboros" / "ui" / "index.html").read_text(encoding="utf-8")
-    assert "stereo_elem_acc_strict" in ui_html
-    assert "agg.stereo_accuracy" not in ui_html
-    assert 'id="ocsrRef" class="mono" value=""' in ui_html
 
     node = shutil.which("node")
     if node is None:

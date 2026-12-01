@@ -13,7 +13,6 @@ from PIL import Image
 from rdkit import Chem
 from rdkit.Chem import AllChem
 
-from ouroboros.data.hf_manifest import _safe_name, write_manifests
 from ouroboros.data.loader import ShardDataset, rotate_images
 from ouroboros.decode.confidence import confidence
 from ouroboros.decode.decoder import DecoderConfig, SmilesDecoder
@@ -23,22 +22,7 @@ from ouroboros.eval.standardize import leakage_key, standardize
 from ouroboros.geometry.conformers import stereo_matches
 from ouroboros.geometry.propagation import categorize, mirror_smiles, same_formula
 from ouroboros.hf import CHECKSUMS_FILE, verify_checksums
-from ouroboros.labvision.decode import decode
-from ouroboros.labvision.geometry import otsu
-from ouroboros.labvision.keypoints import kp_from_pixels
-from ouroboros.labvision.render import render as render_plate
-from ouroboros.labvision.spec import RectSpec
-from ouroboros.labvision.wellstate import fit_centroids, patch_features
 from ouroboros.provenance import implementation_identity
-
-
-def test_hf_manifest_rejects_dotdot_and_bad_split_map(tmp_path):
-    assert _safe_name("..") == "real"
-    assert _safe_name(".") == "real"
-    snap = tmp_path / "snap"
-    snap.mkdir()
-    with pytest.raises(ValueError, match="split_map"):
-        write_manifests(snap, tmp_path / "out", split_map={"val": "../escape"})
 
 
 def test_provenance_posix_paths_and_checksum_traversal_guard(tmp_path):
@@ -184,26 +168,3 @@ def test_shard_dataset_nonsquare_resize_close_and_fp16_rotate(tmp_path):
     assert rot.dtype == torch.float16 and rot.shape == imgs.shape
 
 
-def test_labvision_uniform_otsu_missing_class_and_mirrored_rect():
-    assert 0.0 <= otsu(np.ones((16, 16))) <= 1.0
-    assert 0.0 <= otsu(np.zeros((16, 16))) <= 1.0
-    with pytest.raises(ValueError, match="fewer than 4"):
-        kp_from_pixels(np.zeros((32, 32)), "rect")
-    with pytest.raises(ValueError, match="radius"):
-        patch_features(np.zeros((16, 16)), [[8.0, 8.0]], radius=-1.0)
-    with pytest.raises(ValueError, match="missing training samples"):
-        fit_centroids(np.zeros((4, 2)), np.array([0, 0, 1, 1]), n_classes=4)
-
-    spec = RectSpec()
-    scene = render_plate(
-        "rect",
-        np.random.default_rng(11),
-        rot_deg=35,
-        persp=0.0,
-        occlude=False,
-        glare=False,
-        mirror=True,
-        spec=spec,
-    )
-    dec = decode(scene.image, kp_from_pixels(scene.image, "rect"), spec)
-    assert dec.mirrored and dec.ambiguous

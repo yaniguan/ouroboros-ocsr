@@ -7,40 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.run_external_baseline import (
-    _classify_discrepancy,
-    _ensure_onmt_py311_shim,
-    collect_eval_items,
-)
-
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def test_onmt_shim_and_discrepancy_classifier(tmp_path):
-    _ensure_onmt_py311_shim()
-    assert (
-        _classify_discrepancy("C.Cl", "C", g_ok=True, p_ok=True)
-        == "salt_or_counterion_stripped_by_charge_parent_in_molscribe_parity"
-    )
-    assert (
-        _classify_discrepancy("[R1]c1ccccc1", "*c1ccccc1", g_ok=True, p_ok=True)
-        == "numbered_rgroup_kept_as_isotope_dummy_in_upstream_vs_collapsed_star_in_parity"
-    )
-    assert (
-        _classify_discrepancy("c1ccc([OMe])cc1", "COc1ccccc1", g_ok=True, p_ok=True)
-        == "abbreviation_token_expanded_in_parity_vs_collapsed_to_star_in_upstream_eval"
-    )
-
-    manifest = tmp_path / "manifest.csv"
-    manifest.write_text(
-        "image,smiles,source,split,id\n"
-        "images/UOB/1.png,CCO,UOB,test,uob_1\n"
-        "images/USPTO/bad.png,not_a_smiles(,USPTO,test,bad_1\n",
-        encoding="utf-8",
-    )
-    items = collect_eval_items(manifest, None)
-    assert len(items) == 1
-    assert items[0]["id"] == "uob_1" and items[0]["gold"] == "CCO"
 
 
 def test_committed_external_molscribe_receipt_if_present():

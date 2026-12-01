@@ -7,7 +7,7 @@ import pytest
 from PIL import Image
 
 from ouroboros.infer import DEFAULT_CKPT, InputError, OCSRPredictor
-from ouroboros.ui.backend import _build_small_probe_model
+from ouroboros.probe import _build_small_probe_model
 
 KEYS = {"smiles", "canonical_smiles", "valid", "confidence", "low_confidence", "reasons", "model",
         "decode", "timing_ms"}

@@ -420,7 +420,7 @@ def make_profile_workload(
             nvtx=True,
         )
     else:
-        from ouroboros.ui.backend import _build_small_probe_model
+        from ouroboros.probe import _build_small_probe_model
 
         probe_model, probe_cfg = _build_small_probe_model("baseline", size=64)
         verifier = OCSRVerifier(

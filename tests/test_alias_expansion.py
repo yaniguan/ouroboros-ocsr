@@ -1,4 +1,3 @@
-import json
 import random
 
 import pytest
@@ -37,15 +36,3 @@ def test_reject_undefined_or_unsafe(source):
         expand_aliases(source)
 
 
-def test_export_opt_in(tmp_path):
-    from scripts.image_to_forcefield import main
-    path = tmp_path / 'p.csv'
-    path.write_text('id,pred\n1,CC[OMe]\n2,CC[R]\n')
-    out = tmp_path / 'ff.extxyz'
-    result = main(['--predictions', str(path), '--out', str(out), '--expand-aliases',
-                   '--mace-model', 'none', '--n-conf', '1'])
-    rows = [json.loads(s) for s in out.with_suffix('.manifest.jsonl').read_text().splitlines()]
-    assert result['frames_written'] == 1
-    assert rows[0]['recognized_smiles'] != rows[0]['expanded_smiles']
-    assert rows[0]['smiles'] == canon('CCOC')
-    assert rows[1]['status'].startswith('unsupported_alias')

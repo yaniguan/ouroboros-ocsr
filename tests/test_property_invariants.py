@@ -39,7 +39,6 @@ from ouroboros.eval import smiles as S
 from ouroboros.eval.metrics import score_pair
 from ouroboros.eval.standardize import flat_smiles, leakage_key, standardize
 from ouroboros.geometry.propagation import categorize, mirror_smiles
-from ouroboros.geometry.splits import NAMES, assign_split
 from ouroboros.labels import ISOTOPE_LABELS, normalize_labels
 from ouroboros.model import OCSRModel
 
@@ -294,48 +293,6 @@ def _with_pool_index(idx, rng):
         if a.GetAtomicNum() == 0 and a.GetIsotope() in ISOTOPE_LABELS:
             a.SetProp("atomLabel", ISOTOPE_LABELS[a.GetIsotope()])
     return out
-
-
-def test_split_assignment_keeps_stereoisomers_and_writings_together():
-    """Bug class: train/test leakage through stereoisomers or different SMILES writings
-    (PR #23 connectivity groups, issue #143 leakage checks).
-
-    Rule: assign_split depends only on the stereo-free constitution and the seed: every
-    stereoisomer, random writing and salt form of a molecule lands in the same split; the
-    result is one of train/val/test; bad fractions (wrong count, negative, NaN, not summing
-    to 1) raise ValueError; molecules made only of pseudo-atoms raise ValueError.
-    Inputs: random pool molecules, random stereo, random writings, random seeds 0-10^6,
-    random valid fractions and random invalid fraction tuples.
-    """
-    for label, rng in cases("split_assignment"):
-        mol = random_molecule(rng)
-        seed = int(rng.integers(0, 10**6))
-        f = rng.dirichlet([1.0, 1.0, 1.0])
-        fr = (float(f[0]), float(f[1]), 1.0 - float(f[0]) - float(f[1]))
-        canon = _public(Chem.MolToSmiles(mol))
-        std = standardize(canon)
-        if any(a.GetAtomicNum() == 0 for a in std.mol.GetAtoms()):
-            with pytest.raises(ValueError):
-                assign_split(canon, fr, seed)
-            continue
-        want = assign_split(canon, fr, seed)
-        assert want in NAMES, label
-        flat = Chem.Mol(mol)
-        Chem.RemoveStereochemistry(flat)
-        others = random_writings(mol, rng, 2) + [Chem.MolToSmiles(flat)]
-        other_iso = assign_random_stereo(flat, random.Random(int(rng.integers(1 << 31))), True)
-        others.append(Chem.MolToSmiles(other_iso))
-        for s in others:
-            assert assign_split(s, fr, seed) == want, f"{label}: {s} moved split"
-        bad = [
-            (0.5, 0.5),
-            (0.8, 0.3, -0.1),
-            (float("nan"), 0.5, 0.5),
-            (0.5, 0.2, 0.2),
-            (0.4, 0.3, 0.2, 0.1),
-        ]
-        with pytest.raises(ValueError):
-            assign_split(canon, bad[int(rng.integers(len(bad)))], seed)
 
 
 def test_mirror_is_an_involution_and_categorize_is_consistent():
@@ -603,44 +560,6 @@ def test_stereo_head_is_c4_equivariant_and_gets_gradient_from_targets():
             fresh = SpatialStereoHead(d_model, hidden=hidden, orbit_size=orbit, feedback_dim=fb)
             _, mem = fresh.forward_with_memory(x)
             assert mem.shape == (b, g * g, fb) and torch.count_nonzero(mem) == 0, label
-
-
-def test_safe_name_never_allows_path_traversal():
-    """Bug class: dot-segment and path traversal in manifest names (commit cee33cd, hf_manifest).
-
-    Rule: _safe_name() output is never empty, only uses [A-Za-z0-9._-], never starts or ends
-    with '.', and is never '.' or '..'.
-    Inputs: random strings mixing '../', '/', '\\', NUL, unicode, spaces and dots, up to 60
-    characters, including only dots and only separators.
-    """
-    from ouroboros.data.hf_manifest import _safe_name
-
-    parts = [
-        "..",
-        ".",
-        "/",
-        "\\",
-        "\x00",
-        " ",
-        "\u00e9",
-        "\u202e",
-        "a",
-        "B",
-        "9",
-        "_",
-        "-",
-        "../",
-        "~",
-        ":",
-        "*",
-    ]
-    for label, rng in cases("safe_name", n=N_EXAMPLES * 4):
-        s = "".join(str(rng.choice(parts)) for _ in range(int(rng.integers(0, 30))))
-        out = _safe_name(s)
-        assert out and re.fullmatch(r"[A-Za-z0-9._-]+", out), f"{label}: {s!r} -> {out!r}"
-        assert not out.startswith(".") and not out.endswith(".") and out not in (".", ".."), (
-            f"{label}: {out!r}"
-        )
 
 
 def test_compose_splits_are_disjoint_and_respect_exclusions(tiny_dataset, tmp_path):

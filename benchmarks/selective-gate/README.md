@@ -1,6 +1,6 @@
 # Selective Confidence Gate (`PMC val` selection & `frozen-test-v2` check)
 
-Thresholds chosen strictly on `PMC val` (`963` images) with `scripts/predict_real.py --nbest-out` and `scripts/eval_selective.py` (`AC-ensemble-beam5-ttapad` teacher), recorded in [`lab/configs/edge_distill.json`](../../lab/configs/edge_distill.json), and then evaluated **once** on `frozen-test-v2` (`300` images).
+Thresholds chosen strictly on `PMC val` (`963` images) with `scripts/predict_real.py --nbest-out` and `scripts/eval_selective.py` (`AC-ensemble-beam5-ttapad` teacher), recorded in [`lab/configs/edge_distill.json`](https://github.com/yaniguan/ouroboros-ocsr/blob/archive/pre-slim-2026-12/lab/configs/edge_distill.json), and then evaluated **once** on `frozen-test-v2` (`300` images).
 
 ## 1. Validation selection (`PMC val`, `n = 963`, ungated exact = `44.55%`)
 
@@ -33,4 +33,4 @@ Passing the gated CSV through `lab/molecule_context.py` yields `85` `status=ok` 
 ## 3. Coverage skew & CPU latency cost (`operating_modes.json`)
 
 - **Coverage is concentrated on clean achiral molecules:** `70/90` accepted predictions (`77.8%` of accepted items) come from `UOB` (`70.0%` subset coverage), whereas harder `ACS` journal figures (`R`-groups/abbreviations) and `USPTO` patent structures (long sequences + stereo) each have **`10.0%` coverage** (`90%` routed to human review).
-- **Compute trade-off vs. single-arm `int8` greedy API:** the `97.78%` selective gate runs 2 models × 2 TTA views (`4` encoder passes + `20` beams + cross-rescoring), which takes **`~9.5x` the single-thread CPU wall time** of single-arm `A` `int8` greedy (`4,074 ms` vs `429 ms` p50 on local Windows CPU; see [`benchmarks/cpu-api/operating_modes.json`](../cpu-api/operating_modes.json)). Distilling this ensemble teacher into a single greedy student is tracked in [`lab/edge_plan.py`](../../lab/edge_plan.py) (`#80`).
+- **Compute trade-off vs. single-arm `int8` greedy API:** the `97.78%` selective gate runs 2 models × 2 TTA views (`4` encoder passes + `20` beams + cross-rescoring), which takes **`~9.5x` the single-thread CPU wall time** of single-arm `A` `int8` greedy (`4,074 ms` vs `429 ms` p50 on local Windows CPU; see [`benchmarks/cpu-api/operating_modes.json`](../cpu-api/operating_modes.json)). Distilling this ensemble teacher into a single greedy student is tracked in [`lab/edge_plan.py`](https://github.com/yaniguan/ouroboros-ocsr/blob/archive/pre-slim-2026-12/lab/edge_plan.py) (`#80`).

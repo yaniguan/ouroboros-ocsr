@@ -33,8 +33,6 @@ full = ["escnn", "mace-torch", "webdataset", "matplotlib", "fastapi", "uvicorn",
 [tool.setuptools.package-data]
 "ouroboros" = ["weights.json"]
 "ouroboros.demo" = ["index.html"]
-"ouroboros.ui" = ["index.html"]
-"lab.configs" = ["*.json"]
 
 [tool.setuptools.packages.find]
 include = ["ouroboros*", "lab*"]
@@ -62,10 +60,3 @@ extend-exclude = ["notebooks", "colab"]
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["E731"]
 
-[tool.ruff.lint.per-file-ignores]
-# notebook and SMILES catalog generators embed literal source/SMILES lines
-"scripts/build_molecule_catalog.py" = ["E501"]
-"scripts/make_colab_nbs.py" = ["E501"]
-"scripts/make_finetune_v2_nb.py" = ["E501"]
-"scripts/make_real_pmc_nb.py" = ["E501"]
-"scripts/make_stereo_finetune_nb.py" = ["E501"]

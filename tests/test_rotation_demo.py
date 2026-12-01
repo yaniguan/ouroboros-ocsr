@@ -1,13 +1,11 @@
 """Exercise actual rotation, checkpoint restoration, scoring and the notebook API contract."""
 
 import errno
-import importlib.util
 import io
 import json
 import threading
 import urllib.error
 import urllib.request
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -201,17 +199,3 @@ def test_http_handler_without_network(lab):
     assert status == 200 and b"Turn the image" in response
 
 
-def test_notebook_is_reproducible_and_has_no_saved_outputs():
-    root = Path(__file__).resolve().parents[1]
-    spec = importlib.util.spec_from_file_location(
-        "demo_notebook", root / "scripts/make_rotation_demo_nb.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    notebook = json.loads((root / "notebooks/05_rotation_demo.ipynb").read_text())
-    assert notebook == module.notebook()
-    for cell in notebook["cells"]:
-        if cell["cell_type"] == "code":
-            assert cell["execution_count"] is None
-            assert cell["outputs"] == []
-            compile("".join(cell["source"]), "rotation_demo_notebook", "exec")

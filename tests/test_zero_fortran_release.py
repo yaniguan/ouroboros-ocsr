@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -77,23 +76,6 @@ def test_weights_info_cli_prints_domain_and_license(capsys):
     assert info["arms"]["C"]["pure_torch_filename"] == "ouroboros-C-pure.pt"
 
 
-def test_prepare_inference_succeeds_without_escnn(monkeypatch, capsys):
-    spec = importlib.util.spec_from_file_location(
-        "prepare_inference", ROOT / "scripts" / "prepare_inference.py"
-    )
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    monkeypatch.setattr(
-        importlib.util,
-        "find_spec",
-        lambda name: None if name in ("escnn", "lie_learn") else True,
-    )
-    assert mod.main([]) == 0
-    assert "Pure-PyTorch inference dependencies ready" in capsys.readouterr().out
-    with pytest.raises(RuntimeError, match="escnn"):
-        mod.main(["--require-escnn"])
-
-
 def test_rotation_lab_random_runs_with_exact_c4_equivariance_without_escnn(monkeypatch):
     monkeypatch.setitem(sys.modules, "escnn", None)
     lab = RotationLab.random(order=4)
@@ -118,17 +100,6 @@ def test_exported_pure_c_checkpoint_if_present_locally(monkeypatch):
     r90 = lab.evaluate("CC(=O)Oc1ccccc1C(=O)O", angle=90)
     assert r90["rotated_prediction"]["smiles"] == "CC(=O)Oc1ccccc1C(=O)O"
     assert r90["feature_error"] < 1e-5
-
-
-def test_ui_engine_finds_pure_c_checkpoint_when_only_pure_is_downloaded(tmp_path, monkeypatch):
-    from ouroboros.ui import backend
-
-    monkeypatch.setattr(backend, "CKPT_DIR", tmp_path)
-    (tmp_path / "ouroboros-A.pt").write_bytes(b"stub")
-    pure_file = tmp_path / "ouroboros-C-pure.pt"
-    pure_file.write_bytes(b"stub")
-    found = backend.WorkbenchEngine(device="cpu").available_checkpoints()
-    assert found == {"A": str(tmp_path / "ouroboros-A.pt"), "C": str(pure_file)}
 
 
 def _build_tiny_c4_pure_checkpoint(path: Path) -> None:
@@ -193,45 +164,6 @@ def test_weights_export_pure_torch_writes_pure_filename_and_receipt(tmp_path, mo
     assert receipt["filename"] == "ouroboros-C-pure.pt"
     saved = torch.load(pure_out, map_location="cpu", weights_only=True)
     assert saved["pure_torch"] is True
-
-
-def test_workbench_loads_c_pure_and_reports_equivariance_panel_metrics(tmp_path, monkeypatch):
-    import math
-
-    from ouroboros.ui import backend
-
-    monkeypatch.setitem(sys.modules, "escnn", None)
-    monkeypatch.setattr(backend, "CKPT_DIR", tmp_path)
-    _build_tiny_c4_pure_checkpoint(tmp_path / "ouroboros-C-pure.pt")
-
-    eng = backend.WorkbenchEngine(device="cpu")
-    assert eng.available_checkpoints() == {"C": str(tmp_path / "ouroboros-C-pure.pt")}
-    st = eng.status()
-    assert st["checkpoints_found"] == ["C"]
-    assert any(m["id"] == "C" for m in st["ocsr_models"])
-
-    res = eng.run_2d_equivariance(
-        {
-            "mode": "checkpoint",
-            "checkpoint_id": "C",
-            "smiles": "CC(=O)Oc1ccccc1C(=O)O",
-            "angle_deg": 90.0,
-        }
-    )
-    assert res["has_checkpoint"] is True
-    assert res["encoder_type"] == "exported_steerable"
-    assert res["group_order"] == 4
-    assert res["focus_feature_error"] is not None
-    assert math.isfinite(res["focus_feature_error"]) and res["focus_feature_error"] < 1e-4
-    assert res["feature_maps"] is not None
-    assert res["symmetry_verdict"]["exact_c4_grid_equivariant"] is True
-    assert res["symmetry_verdict"]["max_grid90_feature_err"] is not None
-    assert res["symmetry_verdict"]["max_grid90_feature_err"] < 1e-4
-    by_angle = {row["angle_deg"]: row for row in res["sweep"]}
-    assert by_angle[90.0]["on_group"] is True and by_angle[90.0]["on_grid90"] is True
-    assert by_angle[90.0]["feature_rel_error"] is not None
-    assert math.isfinite(by_angle[90.0]["feature_rel_error"])
-    assert by_angle[90.0]["feature_rel_error"] < 1e-4
 
 
 def test_fp32_rot90_greedy_identity_on_exported_steerable_fixture(tmp_path, monkeypatch):

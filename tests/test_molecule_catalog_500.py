@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 
 from ouroboros.eval.standardize import standard_inchikey, standardize
-from ouroboros.ui.compliance import PRESET_MOLECULES
 from scripts.check_no_data import violations
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,29 +41,6 @@ SAMPLE_PUBCHEM_3D_SDF = """7303
 M  END
 $$$$
 """
-
-
-def test_featured_presets_and_ui_dropdowns_have_zero_fail_or_warn_entries() -> None:
-    presets = json.loads(
-        (ROOT / "site" / "assets" / "lab-presets.json").read_text(encoding="utf-8")
-    )
-    comp = presets["compliance"]
-    assert len(comp) >= 15
-    for item in comp:
-        label = item["label"].lower()
-        assert "(fail)" not in label and "(warn)" not in label, item["label"]
-        assert item["clash"] is False
-        assert item["result"]["overall_status"] == "pass", item["key"]
-        assert all(g["status"] == "pass" for g in item["result"]["gates"]), item["key"]
-
-    for group_name, entries in PRESET_MOLECULES.items():
-        assert "breaker" not in group_name.lower()
-        for entry in entries:
-            low = entry["name"].lower()
-            assert "(fail" not in low and "(warn" not in low
-
-    ui_html = (ROOT / "ouroboros" / "ui" / "index.html").read_text(encoding="utf-8")
-    assert "(fail)" not in ui_html and "(warn)" not in ui_html
 
 
 def test_500_molecule_bio_and_electrolyte_catalog_integrity() -> None:

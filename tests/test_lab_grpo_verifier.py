@@ -8,7 +8,7 @@ import torch
 from PIL import Image
 
 from lab import grpo_verifier as gv
-from ouroboros.ui.backend import _build_small_probe_model
+from ouroboros.probe import _build_small_probe_model
 
 
 def _sample_png(shade: int = 240) -> bytes:

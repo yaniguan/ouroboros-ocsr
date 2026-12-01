@@ -1,12 +1,9 @@
 import json
-from types import SimpleNamespace
 
 import pytest
 import torch
 
 from ouroboros.eval.evaluate import run_eval
-from ouroboros.geometry.cache import calculator_weights_sha256
-from ouroboros.provenance import JsonCache
 
 
 class Dataset:
@@ -70,69 +67,3 @@ def test_evaluation_recovers_completed_batches_and_rejects_changed_identity(tmp_
         run_eval(resumed, **{**kwargs, "identity": {"checkpoint": "two"}})
 
 
-def test_cache_rejects_corruption_and_weight_identity_changes(tmp_path):
-    cache = JsonCache(tmp_path)
-    cache.get({"job": 1}, lambda: {"energy": -1})
-    file = next(tmp_path.glob("*.json"))
-    record = json.loads(file.read_text())
-    record["result"]["energy"] = -100
-    file.write_text(json.dumps(record))
-    with pytest.raises(ValueError, match="Corrupt cache"):
-        cache.get({"job": 1}, lambda: pytest.fail("must not recompute corrupt result"))
-    calc = SimpleNamespace(models=[torch.nn.Linear(1, 1)])
-    before = calculator_weights_sha256(calc)
-    with torch.no_grad():
-        calc.models[0].weight.add_(1)
-    assert calculator_weights_sha256(calc) != before
-
-
-def test_energy_cli_persists_search_and_mirror_jobs(tmp_path, monkeypatch):
-    import importlib.util
-    from pathlib import Path
-
-    import numpy as np
-
-    from ouroboros.geometry.conformers import GeometryResult, Relaxed, embed
-
-    spec = importlib.util.spec_from_file_location(
-        "energy_cli", Path("scripts/error_propagation.py")
-    )
-    cli = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(cli)
-
-    calc = SimpleNamespace(models=[torch.nn.Linear(1, 1)], device="cpu")
-    monkeypatch.setattr(cli, "mace_calculator", lambda model: calc)
-    searches, mirrors = [], []
-
-    def search(smi, **kwargs):
-        searches.append(smi)
-        mol, _ = embed(smi, n_conf=1)
-        return GeometryResult(
-            smi,
-            "ok",
-            energy=-1.0,
-            converged=True,
-            symbols=[a.GetSymbol() for a in mol.GetAtoms()],
-            positions=mol.GetConformer().GetPositions(),
-        )
-
-    def relax(atoms, calculator):
-        mirrors.append(True)
-        return Relaxed(-1.0, np.zeros_like(atoms.positions), atoms.positions, True, 1, 0.01, 0.0)
-
-    monkeypatch.setattr(cli, "lowest_energy_conformer", search)
-    monkeypatch.setattr(cli, "relax", relax)
-    pairs = tmp_path / "pairs.tsv"
-    pairs.write_text("pred\tref\nC[C@@H](N)C(=O)O\tC[C@H](N)C(=O)O\nCCN\tCCO\n")
-    out = tmp_path / "out"
-    args = ["--pairs-tsv", str(pairs), "--out", str(out)]
-    cli.main(args)
-    first = (out / "pairs.jsonl").read_bytes()
-    records = [json.loads(line) for line in first.splitlines()]
-    assert records[0]["dE"] == 0 and records[0]["converged"]
-    assert records[0]["pred_energy_method"] == "mirrored truth geometry"
-    assert not records[1]["isomer"] and np.isnan(records[1]["dE"])
-    counts = len(searches), len(mirrors)
-    cli.main(args)
-    assert (len(searches), len(mirrors)) == counts
-    assert (out / "pairs.jsonl").read_bytes() == first

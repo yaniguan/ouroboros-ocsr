@@ -1,4 +1,3 @@
-import json
 
 import pytest
 
@@ -30,17 +29,3 @@ def test_report():
     assert out[2]['overall']['precision'] is None
 
 
-def test_rejected_export_without_embedding(tmp_path, monkeypatch):
-    from scripts import image_to_forcefield as ff
-    path = tmp_path / 'pred.csv'
-    path.write_text('id,pred,accepted,rejection_reason\n1,CC,False,low_margin\n')
-    def forbidden(*args, **kwargs):
-        raise AssertionError('rejected row reached embedding')
-    monkeypatch.setattr(ff, 'embed', forbidden)
-    out = tmp_path / 'data.extxyz'
-    summary = ff.main(['--predictions', str(path), '--out', str(out), '--mace-model', 'none',
-                       '--respect-confidence'])
-    assert summary['frames_written'] == 0
-    rec = json.loads(out.with_suffix('.manifest.jsonl').read_text())
-    assert rec['status'] == 'confidence_rejected' and rec['rejection_reason'] == 'low_margin'
-    assert not out.exists()

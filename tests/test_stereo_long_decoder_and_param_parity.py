@@ -3,7 +3,6 @@ and parameter-matched C8 equivariant configs (#132)."""
 
 from __future__ import annotations
 
-import importlib.util
 import sys
 from pathlib import Path
 
@@ -17,13 +16,11 @@ from ouroboros.data.render import (
     depict,
     extract_stereo_keypoints,
 )
-from ouroboros.decode.rerank_3d import rerank_beams_3d
 from ouroboros.decode.tokenizer import SmilesTokenizer
 from ouroboros.encoder.pure_torch import ExportedSteerableEncoder, OrbitStatsPool
 from ouroboros.encoder.stereo_head import STEREO_CHANNELS, SpatialStereoHead
-from ouroboros.model import build_model, count_params, initialize_finetune
+from ouroboros.model import build_model, count_params
 from ouroboros.train.config import load_config
-from ouroboros.ui.compliance import audit_3d_physical_compliance
 
 ROOT = Path(__file__).resolve().parents[1]
 SMILES = [
@@ -196,107 +193,6 @@ def test_stereo_keypoint_heatmaps_and_auxiliary_head_training():
         opt.step()
         last_loss = float(loss.item())
     assert last_loss < first_loss
-
-
-def test_long_decoder_position_extension_and_prepare_finetune(tmp_path):
-    tok_short = SmilesTokenizer.build(SMILES)
-    cfg_short = {
-        "data": {"image_size": 64},
-        "model": {
-            "encoder": {
-                "type": "baseline",
-                "widths": [8, 16, 16, 32],
-                "blocks": [1, 1, 1, 1],
-                "mixer_layers": 1,
-                "mixer_heads": 2,
-                "mixer_ff": 32,
-            },
-            "decoder": {"d_model": 32, "n_layers": 1, "n_heads": 2, "d_ff": 64, "max_len": 24},
-        },
-    }
-    base_model = build_model(cfg_short, tok_short).eval()
-    x = torch.rand(1, 1, 64, 64)
-    short_ids = torch.tensor([tok_short.encode("CCO")[:-1]], dtype=torch.long)
-    with torch.no_grad():
-        logits_before = base_model.decoder(short_ids, base_model.encoder(x).tokens)
-
-    # Extend in-place and verify prefix logits are bit-identical
-    ckpt = {
-        "model": {k: v.clone() for k, v in base_model.state_dict().items()},
-        "config": cfg_short,
-        "vocab": list(tok_short.itos),
-        "step": 10,
-    }
-    base_model.decoder.extend_max_len(96)
-    assert base_model.decoder.c.max_len == 96
-    with torch.no_grad():
-        logits_extended = base_model.decoder(short_ids, base_model.encoder(x).tokens)
-    assert torch.equal(logits_before, logits_extended)
-
-    # initialize_finetune grows vocab + max_len + attaches fresh stereo_head cleanly
-    tok_long = SmilesTokenizer(list(tok_short.itos))
-    tok_long.extend(["Br"])
-    cfg_long = {
-        "data": {"image_size": 64},
-        "model": {
-            "encoder": cfg_short["model"]["encoder"],
-            "decoder": cfg_short["model"]["decoder"] | {"max_len": 96},
-            "stereo_head": {"enabled": True, "hidden": 16},
-        },
-    }
-    ft_model = build_model(cfg_long, tok_long).eval()
-    initialize_finetune(ft_model, ckpt)
-    with torch.no_grad():
-        logits_ft = ft_model.decoder(short_ids, ft_model.encoder(x).tokens)[..., : len(tok_short)]
-    assert torch.allclose(logits_before, logits_ft, atol=1e-6)
-    long_seq = torch.zeros((1, 80), dtype=torch.long)
-    with torch.no_grad():
-        assert ft_model.decoder(long_seq, ft_model.encoder(x).tokens).shape == (
-            1,
-            80,
-            len(tok_long),
-        )
-
-    # Verify prepare_real_finetune CLI accepts --max-len
-    spec = importlib.util.spec_from_file_location(
-        "prepare_real_finetune", ROOT / "scripts" / "prepare_real_finetune.py"
-    )
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    assert hasattr(mod, "main")
-
-
-def test_rerank_beams_3d_penalizes_strained_diastereomer_and_flags_enantiomer_tie():
-    # (E)-cyclooctene is ~10+ kcal/mol more strained than (Z)-cyclooctene in 3D!
-    res_diast = rerank_beams_3d(
-        [
-            ("C1CC/C=C/CCC1", -0.10),  # strained trans-cyclooctene (slightly better visual score)
-            ("C1CC/C=C\\CCC1", -0.15),  # relaxed cis-cyclooctene
-        ],
-        strain_weight=0.05,
-    )
-    assert res_diast["enantiomer_ambiguity"] is False
-    # Low-energy (Z)-cyclooctene overtakes strained (E)-cyclooctene after 3D strain penalty
-    assert res_diast["best_smiles"] == Chem.MolToSmiles(Chem.MolFromSmiles("C1CC/C=C\\CCC1"))
-
-    # Mirror enantiomers have ΔE = 0, so a close visual tie triggers enantiomer_ambiguity
-    res_enant = rerank_beams_3d(
-        [
-            ("N[C@@H](C)C(=O)O", -0.08),
-            ("N[C@H](C)C(=O)O", -0.12),
-        ],
-        enantiomer_margin=0.25,
-    )
-    assert res_enant["enantiomer_ambiguity"] is True
-    assert res_enant["needs_chiral_review"] is True
-    assert len(res_enant["enantiomer_twins"]) == 1
-
-    # Compliance audit explicitly reports enantiomer parity degeneracy for chiral molecules
-    chiral_audit = audit_3d_physical_compliance("N[C@@H](C)C(=O)O", n_conf=1, do_relax=False)
-    assert chiral_audit["enantiomer_blind_spot_note"] is not None
-    assert "ΔE = 0" in chiral_audit["enantiomer_blind_spot_note"]
-    achiral_audit = audit_3d_physical_compliance("O=C1OCCO1", n_conf=1, do_relax=False)
-    assert achiral_audit["enantiomer_blind_spot_note"] is None
 
 
 def test_spatial_stereo_head_is_exact_c4_equivariant_before_and_after_optimizer_step():

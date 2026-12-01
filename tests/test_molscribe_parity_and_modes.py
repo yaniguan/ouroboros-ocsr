@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from lab import edge_plan as ep
 from ouroboros.eval import harness
 from ouroboros.eval.metrics import score_pair
 from ouroboros.eval.molscribe_parity import (
@@ -79,29 +78,6 @@ def test_harness_protocol_both_and_frozen_test_v2_parity_receipt(tmp_path):
     )
     committed_ms_all = next(g for g in committed["molscribe_groups"] if g["subset"] == "ALL")
     assert round(committed_ms_all["exact"], 4) == round(ms_all["exact"], 4)
-
-
-def test_edge_plan_emit_shell_and_run_step(tmp_path, monkeypatch):
-    sh_path = tmp_path / "distill.sh"
-    assert ep.main(["--emit-shell", str(sh_path)]) == 0
-    script = sh_path.read_text(encoding="utf-8")
-    assert script.startswith("#!/usr/bin/env bash")
-    assert "set -euo pipefail" in script
-    assert "scripts/predict_real.py" in script
-
-    ran = []
-
-    class _DummyProc:
-        returncode = 0
-
-    def _fake_run(cmd, *, shell, check):
-        ran.append((cmd, shell))
-        return _DummyProc()
-
-    monkeypatch.setattr(ep.subprocess, "run", _fake_run)
-    assert ep.main(["--run-step", "4"]) == 0
-    assert len(ran) == 1 and "check_leakage.py" in ran[0][0]
-    assert ep.main(["--run-step", "99"]) == 1
 
 
 def test_committed_operating_modes_and_rotated_real_receipts():

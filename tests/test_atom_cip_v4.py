@@ -588,12 +588,3 @@ def test_vectorized_o2_bipartite_registration_exact_parity_with_scalar():
         assert out_vec == out_sca
 
 
-def test_bench_r04_kvcache_and_o2_smoke(tmp_path):
-    from scripts.bench_r04_kvcache_and_o2 import _assert_not_frozen_test
-    from scripts.bench_r04_kvcache_and_o2 import main as r04_main
-
-    with pytest.raises(ValueError, match="STRICT BENCHMARK RULE"):
-        _assert_not_frozen_test("benchmarks/frozen-test-v2/manifest.csv")
-    out_json = tmp_path / "r04_smoke.json"
-    rc = r04_main(["--smoke", "--threads", "2", "--out", str(out_json)])
-    assert rc == 0 and out_json.is_file()

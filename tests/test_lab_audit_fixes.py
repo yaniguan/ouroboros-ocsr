@@ -2,22 +2,18 @@
 
 from __future__ import annotations
 
-import copy
 import io
 import json
 import tarfile
 
 import pytest
-import torch
 from PIL import Image
 
-from lab import edge_plan as ep
 from lab import grpo_verifier as gv
 from lab import molecule_context as mc
-from lab import quantize as lq
 from ouroboros.data.real import ingest
-from ouroboros.infer import InputError, OCSRPredictor, load_checkpoint, open_image
-from ouroboros.ui.backend import _build_small_probe_model
+from ouroboros.infer import InputError, OCSRPredictor, open_image
+from ouroboros.probe import _build_small_probe_model
 
 
 def _png_bytes(w: int = 48, h: int = 48, fill: int = 240) -> bytes:
@@ -26,30 +22,6 @@ def _png_bytes(w: int = 48, h: int = 48, fill: int = 240) -> bytes:
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
-
-
-@pytest.mark.parametrize("method", ["none", "int8-dynamic", "fp16"])
-def test_steerable_quantize_saved_checkpoint_reloads_cleanly(tmp_path, method):
-    pytest.importorskip("escnn")
-    model, cfg = _build_small_probe_model("steerable", size=32, order=4)
-    src_ckpt = tmp_path / "steerable-src.pt"
-    torch.save(
-        {"config": cfg, "vocab": model.tokenizer.itos, "model": model.state_dict()}, src_ckpt
-    )
-    out_ckpt = tmp_path / f"steerable-{method}.pt"
-    info = lq.save_checkpoint_variant(src_ckpt, out_ckpt, method=method)
-    assert info["method"] == method
-
-    # Exported checkpoints contain only plain config/vocab and tensors (weights_only=True safe).
-    reloaded, out_cfg = load_checkpoint(out_ckpt, allow_unsafe_pickle=False)
-    assert out_cfg["model"]["encoder"]["type"] == "exported_steerable"
-    pred = OCSRPredictor(
-        model=reloaded,
-        image_size=out_cfg["data"]["image_size"],
-        int8=(method == "int8-dynamic"),
-    )
-    res = pred.predict(_png_bytes(32, 32))
-    assert "smiles" in res and 0.0 <= res["confidence"] <= 1.0
 
 
 def test_infer_pil_pixel_limit_no_inplace_mutation_and_http_413(monkeypatch):
@@ -130,19 +102,3 @@ def test_pseudo_label_manifest_from_unlabeled_shards_ingests_end_to_end(tmp_path
     assert stats["written"] == {"train": 1}
 
 
-def test_edge_plan_validation_allows_pytest_parent_and_rejects_bool_or_missing_keys():
-    cfg = copy.deepcopy(ep.load_config(ep.DEFAULT_CONFIG))
-    cfg["selection"]["shards"] = "/tmp/pytest-of-runner/latest/pmc"
-    cfg["selection"]["split"] = "val"
-    assert ep.validate(cfg) is cfg
-
-    for mut in (
-        lambda c: c["teacher"].__setitem__("beam", True),
-        lambda c: c["pseudo_labels"].__setitem__("min_margin", False),
-        lambda c: c["student"].pop("config"),
-        lambda c: c["selection"].pop("shards"),
-    ):
-        bad = copy.deepcopy(cfg)
-        mut(bad)
-        with pytest.raises(ep.PlanError):
-            ep.validate(bad)
