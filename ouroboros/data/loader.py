@@ -337,7 +337,13 @@ def rotate_images(images: torch.Tensor, angles_deg: torch.Tensor) -> torch.Tenso
         a = float(angles_deg[k]) % 360.0
         q = a / 90.0
         if abs(q - round(q)) < 1e-9:
-            out[k] = torch.rot90(images[k], int(round(q)) % 4, dims=(-2, -1))
+            turns = int(round(q)) % 4
+            if turns % 2 == 1 and images.shape[-2] != images.shape[-1]:
+                raise ValueError(
+                    f"a {turns * 90} deg turn of a non-square batch {tuple(images.shape[-2:])} "
+                    "would change its shape; pad the images to a square first"
+                )
+            out[k] = torch.rot90(images[k], turns, dims=(-2, -1))
             continue
         t = math.radians(a)
         c, s = math.cos(t), math.sin(t)
