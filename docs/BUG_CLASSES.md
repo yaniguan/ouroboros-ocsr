@@ -57,7 +57,14 @@ Each failure message names the rule, the case index and the seed, so it can be r
 1. Fixed: `rotate_images` crashed with an opaque tensor-size RuntimeError on an odd quarter
    turn (90 or 270 deg) of a non-square batch. It now raises a clear ValueError. Square
    batches, which are all real inputs, are unchanged.
-2. Documented, not changed: for P/S acids with a mobile H, such as `CCO[P@](C)(=O)O` and
-   `CCO[P@@](C)(=O)O`, RDKit keeps different stereo tags, so exact match says "different",
-   but the InChIKeys are the same because InChI treats the H as mobile. The test allows only
-   this case. Exact match and InChIKey match can therefore disagree on these molecules.
+2. Documented, not changed: for P/S acids with a mobile H, RDKit keeps different stereo
+   tags, so exact match says "different", but the InChIKeys are the same because InChI
+   treats the H as mobile. Example pair:
+
+   ```text
+   CCO[P@](C)(=O)O
+   CCO[P@@](C)(=O)O
+   ```
+
+   The test allows only this case. Exact match and InChIKey match can therefore disagree on
+   these molecules.
