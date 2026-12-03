@@ -122,3 +122,61 @@ def test_aggregate_and_bootstrap():
     assert mean == 0.5 and 0.0 <= lo < 0.5 < hi <= 1.0
     assert all(math.isnan(v) for v in bootstrap_ci([]))
     assert bootstrap_ci([1.0] * 10) == (1.0, 1.0, 1.0)
+
+
+def test_hallucinated_stereo_precision_and_recall():
+    s = score_pair("C[C@H](O)CC", "CC(O)CC")
+    assert s.exact_flat and not s.exact
+    assert (s.stereo_total, s.stereo_correct, s.stereo_pred_total) == (0, 0, 1)
+    agg = aggregate([s])
+    assert agg["stereo_elem_precision"] == 0.0
+    assert math.isnan(agg["stereo_elem_acc_strict"]) and math.isnan(agg["stereo_elem_f1"])
+    assert agg["n_stereo_hallucinated"] == 1 and math.isnan(agg["enantiomer_rate"])
+
+
+def test_dropped_stereo_precision_and_recall():
+    s = score_pair("CC(O)CC", "C[C@H](O)CC")
+    assert (s.stereo_total, s.stereo_correct, s.stereo_pred_total) == (1, 0, 0)
+    agg = aggregate([s])
+    assert math.isnan(agg["stereo_elem_precision"]) and agg["stereo_elem_acc_strict"] == 0.0
+    assert math.isnan(agg["stereo_elem_f1"]) and agg["n_stereo_hallucinated"] == 0
+    assert agg["enantiomer_rate"] == 0.0 and not s.mirror_error
+
+
+def test_mirror_error_flag():
+    s = score_pair("C[C@@H](O)CC", "C[C@H](O)CC")
+    assert s.mirror_error and not s.exact and s.exact_flat
+    assert aggregate([s])["enantiomer_rate"] == 1.0
+    assert not score_pair("C[C@H](O)CC", "C[C@H](O)CC").mirror_error  # exact
+    assert not score_pair("C[C@@H](O)CCC", "C[C@H](O)CC").mirror_error  # constitution differs
+    # meso 2,3-butanediol is its own mirror image: the inverted SMILES is an exact match,
+    # and the chiral diastereomer is not an enantiomer error
+    meso = "C[C@@H](O)[C@H](C)O"
+    assert score_pair(_enantiomer(meso), meso).exact
+    dia = score_pair("C[C@@H](O)[C@@H](C)O", meso)
+    assert not dia.exact and dia.exact_flat and not dia.mirror_error
+    # two centres, only one inverted: a diastereomer, not the mirror image
+    assert not score_pair("C[C@H](O)[C@@H](C)Cl", "C[C@@H](O)[C@@H](C)Cl").mirror_error
+
+
+def test_tetrahedral_and_ez_split():
+    ref = "C/C=C/[C@@H](C)O"
+    s = score_pair("C/C=C\\[C@@H](C)O", ref)  # E/Z bond flipped, centre kept
+    assert (s.stereo_tet_total, s.stereo_tet_correct) == (1, 1)
+    assert (s.stereo_ez_total, s.stereo_ez_correct) == (1, 0)
+    assert (s.stereo_total, s.stereo_correct, s.stereo_pred_total) == (2, 1, 2)
+    assert not s.mirror_error
+    agg = aggregate([s])
+    assert agg["stereo_tet_acc"] == 1.0 and agg["stereo_ez_acc"] == 0.0
+    assert agg["stereo_elem_precision"] == 0.5 and agg["stereo_elem_f1"] == 0.5
+
+
+def test_summarize_accepts_rows_without_new_fields():
+    from ouroboros.eval.evaluate import summarize
+
+    legacy = {"set": "s", "kind": "rendered", "angle": 0.0, "valid": True, "exact": False,
+              "exact_flat": True, "inchikey": False, "tanimoto": 1.0,
+              "stereo_total": 1, "stereo_correct": 0}
+    (entry,) = summarize([legacy], n_boot=10)["entries"]
+    assert entry["exact"] == 0.0 and entry["stereo_elem_acc_strict"] == 0.0
+    assert entry["enantiomer_rate"] == 0.0 and math.isnan(entry["stereo_elem_precision"])

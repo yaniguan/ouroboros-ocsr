@@ -194,7 +194,8 @@ def summarize(rows: list[dict], n_boot: int = 1000) -> dict:
     fields = PairScore.__dataclass_fields__
     entries = []
     for (name, kind, angle), rs in sorted(groups.items()):
-        scores = [PairScore(**{k: r[k] for k in fields}) for r in rs]
+        # rows written before newer PairScore fields existed fall back to their defaults
+        scores = [PairScore(**{k: r[k] for k in fields if k in r}) for r in rs]
         agg = aggregate(scores)
         mean, lo, hi = bootstrap_ci([s.exact for s in scores], n_resamples=n_boot)
         entries.append(

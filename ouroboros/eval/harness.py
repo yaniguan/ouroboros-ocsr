@@ -62,6 +62,13 @@ METRICS = {
     "valid": "prediction parses and standardizes in RDKit (blank = invalid)",
     "tanimoto": "mean Morgan r=2 2048-bit Tanimoto, chirality ignored, 0 for invalid",
     "tanimoto_1": "fraction with Tanimoto 1.0 (an enantiomer or stereo error still counts)",
+    "stereo_elem_acc_strict": "stereo recall: reference stereo elements reproduced / all",
+    "stereo_elem_precision": "correct stereo elements / stereo elements in the predictions",
+    "stereo_elem_f1": "harmonic mean of stereo_elem_precision and stereo_elem_acc_strict",
+    "stereo_tet_acc": "stereo_elem_acc_strict over tetrahedral centres only",
+    "stereo_ez_acc": "stereo_elem_acc_strict over E/Z double bonds only",
+    "n_stereo_hallucinated": "predictions with stereo whose reference has none",
+    "enantiomer_rate": "fraction of stereo references predicted as their exact mirror image",
 }
 
 
