@@ -159,7 +159,7 @@ def fetch(entry: dict, directory: Path) -> Path:
         temporary.unlink(missing_ok=True)
 
 
-PRESETS = ("param-matched", "real-v2", "handdrawn", "stereo-v3", "edge")
+PRESETS = ("param-matched", "real-v2", "handdrawn", "stereo-v3", "stereo-v4", "edge")
 
 
 def load_manifest() -> dict:

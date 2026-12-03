@@ -2,7 +2,7 @@
   "version": "0.1.0-alpha",
   "training_domain": "synthetic-pilot-200k (ZINC250k + MOSES RDKit renderings, no real journal/patent figures)",
   "license": "MIT",
-  "real_benchmark_note": "Default --arm A/B/C fetches MIT-licensed v0.1.0-alpha synthetic weights. Use --preset param-matched for MIT v0.2.0-mit (~18M matched encoders A/B/C/C+/D), or --preset {handdrawn,real-v2,stereo-v3,edge} for CC-BY-NC-4.0 real-document / hand-drawn / edge weights (v0.2.0).",
+  "real_benchmark_note": "Default --arm A/B/C fetches MIT-licensed v0.1.0-alpha synthetic weights. Use --preset param-matched for MIT v0.2.0-mit (~18M matched encoders A/B/C/C+/D), or --preset {handdrawn,real-v2,stereo-v3,stereo-v4,edge} for CC-BY-NC-4.0 real-document / hand-drawn / stereo / edge weights (v0.2.0).",
   "weights": {
     "A": {
       "filename": "ouroboros-A.pt",
@@ -155,6 +155,30 @@
           "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/ouroboros-v3-stereo-C-pure.pt",
           "bytes": 163973369,
           "sha256": "aad4f5e8b2ee9130c37d88d958948c5e58cbdb55dd3b5a9517dd152f5ff29c95",
+          "requires_escnn": false
+        }
+      ]
+    },
+    "stereo-v4": {
+      "version": "v0.2.0",
+      "license": "CC-BY-NC-4.0",
+      "training_domain": "mirror-paired synthetic + VERDICT-PMC (CC-BY-NC-4.0) with SpatialStereoHead + TokenAtomCIPHead & bipartite O(2) stereo alignment",
+      "note": "Non-commercial (CC-BY-NC-4.0). Wave 8 v4 atom-level CIP checkpoints: Arm A (51.0% subset100, 40.2% PMC val) & Arm C-pure (28.2% 0°/90° mirror consistency, 33.3% zero-net-CIP, 38.6% subset100).",
+      "files": [
+        {
+          "arm": "A",
+          "filename": "ouroboros-v4-stereo-A.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/ouroboros-v4-stereo-A.pt",
+          "bytes": 178601287,
+          "sha256": "59c014a9f670bccd6a438f18cf40d163cb99e4d20cfb0477ed9b3d749fddea14",
+          "requires_escnn": false
+        },
+        {
+          "arm": "C",
+          "filename": "ouroboros-v4-stereo-C-pure.pt",
+          "url": "https://github.com/yaniguan/ouroboros-ocsr/releases/download/v0.2.0/ouroboros-v4-stereo-C-pure.pt",
+          "bytes": 166175579,
+          "sha256": "5bb23365d4969cd5d9871a8425e553c234bc2eb3954a44c916d62d94d3be213a",
           "requires_escnn": false
         }
       ]
