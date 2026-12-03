@@ -9,6 +9,11 @@ Per-sample metrics (``score_pair``):
   tanimoto          Morgan r=2, 2048-bit Tanimoto (0 for invalid predictions)
   stereo_total      # defined stereo elements (tetrahedral + E/Z) in the reference
   stereo_correct    # of them reproduced by the prediction (0 if constitution wrong)
+  stereo_tet_total / stereo_tet_correct   the same, tetrahedral centres only
+  stereo_ez_total / stereo_ez_correct     the same, E/Z double bonds only
+  stereo_pred_total # defined stereo elements in the prediction (0 if invalid)
+  mirror_error      constitution correct, not exact, and the prediction is the exact mirror
+                    image of a chiral reference (every tetrahedral centre inverted)
 
 Aggregate (``aggregate``): means of the above plus
   invalid_rate                 = 1 - mean(valid)
@@ -16,6 +21,15 @@ Aggregate (``aggregate``): means of the above plus
                                  ignores chirality, so an enantiomer still counts)
   stereo_elem_acc_strict       = sum(stereo_correct) / sum(stereo_total)
   stereo_elem_acc_given_flat   = same, restricted to constitution-correct predictions
+  stereo_elem_precision        = sum(stereo_correct) / sum(stereo_pred_total); penalizes
+                                 stereo drawn in the prediction but absent from the reference
+  stereo_elem_f1               = harmonic mean of the precision and stereo_elem_acc_strict
+                                 (the recall)
+  stereo_tet_acc / stereo_ez_acc = stereo_elem_acc_strict per element type
+  n_stereo_hallucinated        = # predictions with stereo elements whose reference has none
+  enantiomer_rate              = mean(mirror_error) over references with stereo
+                                 (the n_with_stereo subset)
+Ratios with a zero denominator are NaN.
 """
 
 from __future__ import annotations
@@ -29,6 +43,7 @@ from rdkit import Chem, DataStructs
 from rdkit.Chem import rdCIPLabeler, rdFingerprintGenerator
 
 from ouroboros.eval.standardize import Std, flat_smiles, standard_inchikey, standardize
+from ouroboros.geometry.propagation import mirror_smiles
 
 _MORGAN = rdFingerprintGenerator.GetMorganGenerator(radius=2, fpSize=2048)
 
@@ -42,6 +57,12 @@ class PairScore:
     tanimoto: float
     stereo_total: int
     stereo_correct: int
+    stereo_tet_total: int = 0
+    stereo_tet_correct: int = 0
+    stereo_ez_total: int = 0
+    stereo_ez_correct: int = 0
+    stereo_pred_total: int = 0
+    mirror_error: bool = False
 
 
 def _stereo_elements(mol: Chem.Mol) -> tuple[list[int], list[int]]:
@@ -136,22 +157,31 @@ def stereo_element_counts(ref: Std, pred: Std) -> tuple[int, int]:
     and the best one is used. If the constitution is wrong (or pred invalid), no element counts
     as reproduced.
     """
+    tet_total, tet_correct, ez_total, ez_correct = _stereo_counts_detailed(ref, pred)
+    return tet_total + ez_total, tet_correct + ez_correct
+
+
+def _stereo_counts_detailed(ref: Std, pred: Std) -> tuple[int, int, int, int]:
+    """(tet total, tet correct, E/Z total, E/Z correct) from the best match of
+    ``stereo_element_counts`` (best = most elements reproduced in total)."""
     if not ref.valid:
-        return 0, 0
+        return 0, 0, 0, 0
     ref_atoms, ref_bonds = _stereo_elements(ref.mol)
-    total = len(ref_atoms) + len(ref_bonds)
+    n_tet, n_ez = len(ref_atoms), len(ref_bonds)
+    total = n_tet + n_ez
     if total == 0 or not pred.valid or flat_smiles(ref) != flat_smiles(pred):
-        return total, 0
+        return n_tet, 0, n_ez, 0
     r, p = _cip(ref.mol), _cip(pred.mol)
     matches = p.GetSubstructMatches(r, uniquify=False, useChirality=False, maxMatches=1000)
-    best = 0
+    best = (0, 0)
     for match in matches:  # match[i] = index in p of atom i of r
-        n = sum(_tet_same(r, p, a, match) for a in ref_atoms)
-        n += sum(_db_same(r, p, b, match) for b in ref_bonds)
-        best = max(best, n)
-        if best == total:
+        tet = sum(_tet_same(r, p, a, match) for a in ref_atoms)
+        ez = sum(_db_same(r, p, b, match) for b in ref_bonds)
+        if tet + ez > sum(best):
+            best = (tet, ez)
+        if sum(best) == total:
             break
-    return total, best
+    return n_tet, best[0], n_ez, best[1]
 
 
 def tanimoto(a: Std, b: Std) -> float:
@@ -165,16 +195,32 @@ def score_pair(pred: str | None, ref: str) -> PairScore:
     p, r = standardize(pred), standardize(ref)
     if not r.valid:
         raise ValueError(f"reference does not standardize ({r.reason}): {ref!r}")
-    total, correct = stereo_element_counts(r, p)
+    tet_total, tet_correct, ez_total, ez_correct = _stereo_counts_detailed(r, p)
+    exact = p.valid and p.smiles == r.smiles
+    exact_flat = p.valid and flat_smiles(p) == flat_smiles(r)
+    mirror_error = False
+    if exact_flat and not exact:
+        mirror = mirror_smiles(r.smiles)
+        mirror_error = mirror != r.smiles and p.smiles == mirror
     return PairScore(
         valid=p.valid,
-        exact=p.valid and p.smiles == r.smiles,
-        exact_flat=p.valid and flat_smiles(p) == flat_smiles(r),
+        exact=exact,
+        exact_flat=exact_flat,
         inchikey=bool(standard_inchikey(p)) and standard_inchikey(p) == standard_inchikey(r),
         tanimoto=tanimoto(p, r),
-        stereo_total=total,
-        stereo_correct=correct,
+        stereo_total=tet_total + ez_total,
+        stereo_correct=tet_correct + ez_correct,
+        stereo_tet_total=tet_total,
+        stereo_tet_correct=tet_correct,
+        stereo_ez_total=ez_total,
+        stereo_ez_correct=ez_correct,
+        stereo_pred_total=sum(map(len, _stereo_elements(p.mol))) if p.valid else 0,
+        mirror_error=mirror_error,
     )
+
+
+def _ratio(num: float, den: float) -> float:
+    return float(num / den) if den else float("nan")
 
 
 def aggregate(scores: Sequence[PairScore]) -> dict:
@@ -183,6 +229,9 @@ def aggregate(scores: Sequence[PairScore]) -> dict:
         return {"n": 0}
     arr = {k: np.array([getattr(s, k) for s in scores], dtype=float) for k in asdict(scores[0])}
     tot, cor, flat = arr["stereo_total"], arr["stereo_correct"], arr["exact_flat"].astype(bool)
+    pred_tot = arr["stereo_pred_total"]
+    precision, recall = _ratio(cor.sum(), pred_tot.sum()), _ratio(cor.sum(), tot.sum())
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
     return {
         "n": n,
         "exact": arr["exact"].mean(),
@@ -200,6 +249,14 @@ def aggregate(scores: Sequence[PairScore]) -> dict:
         "n_with_stereo": int((tot > 0).sum()),
         "exact_on_stereo_subset": (
             float(arr["exact"][tot > 0].mean()) if (tot > 0).any() else float("nan")
+        ),
+        "stereo_elem_precision": precision,
+        "stereo_elem_f1": f1,
+        "stereo_tet_acc": _ratio(arr["stereo_tet_correct"].sum(), arr["stereo_tet_total"].sum()),
+        "stereo_ez_acc": _ratio(arr["stereo_ez_correct"].sum(), arr["stereo_ez_total"].sum()),
+        "n_stereo_hallucinated": int(((tot == 0) & (pred_tot > 0)).sum()),
+        "enantiomer_rate": (
+            float(arr["mirror_error"][tot > 0].mean()) if (tot > 0).any() else float("nan")
         ),
     }
 
