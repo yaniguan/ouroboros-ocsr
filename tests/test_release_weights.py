@@ -73,10 +73,11 @@ def test_release_manifest_complete():
         "handdrawn",
         "real-v2",
         "stereo-v3",
+        "stereo-v4",
         "edge",
     }
     assert manifest["presets"]["param-matched"]["license"] == "MIT"
-    for nc_preset in ("handdrawn", "real-v2", "stereo-v3", "edge"):
+    for nc_preset in ("handdrawn", "real-v2", "stereo-v3", "stereo-v4", "edge"):
         assert manifest["presets"][nc_preset]["license"] == "CC-BY-NC-4.0"
     for pdata in manifest["presets"].values():
         assert len(pdata["files"]) >= 2

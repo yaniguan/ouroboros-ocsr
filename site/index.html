@@ -395,9 +395,10 @@
                 <select id="core-view-select" aria-label="Select OCSR benchmark view">
                   <option value="param_matched_24">Parameter-matched 3-seed ablation · 5 arms A–D (~18M enc, 24 angles)</option>
                   <option value="edge_rot_uob">Distilled edge students on rotated real UOB · C-pure (75.5%) vs A / A+rot4</option>
+                  <option value="stereo_mirror_v4">Enantiomer mirror-pair &amp; v4 3-seed TokenAtomCIPHead · chiral_200 (0° &amp; 90°)</option>
+                  <option value="frozen_vs_dev">Real &amp; hand-drawn · frozen-test-v2, subset100 &amp; DECIMER Hand-drawn (4.5% → 20.5%)</option>
                   <option value="rot_real_uob">Rotated real UOB figures (v0.1.0-alpha) · 8 angles (0°–315°)</option>
                   <option value="rot_exact">24-angle synthetic rotation (v0.1.0-alpha) · Exact match (with stereo)</option>
-                  <option value="frozen_vs_dev">Real &amp; hand-drawn · frozen-test-v2, subset100 &amp; DECIMER Hand-drawn (4.5% → 20.5%)</option>
                   <option value="real_subsets">Real dev-test breakdown · ALL, UOB, ACS, USPTO</option>
                   <option value="rot_stereo">24-angle rotation · Stereo-only subset</option>
                   <option value="rot_tanimoto">24-angle rotation · Mean Tanimoto similarity</option>
@@ -520,10 +521,10 @@ python3.11 -m venv .venv &amp;&amp; source .venv/bin/activate
 pip install -r requirements-inference.txt
 python scripts/prepare_inference.py &amp;&amp; pip install --no-deps -e .
 
-# Download verified weights, run fast int8 CPU API, or open 3D UI
-python -m ouroboros.weights fetch --arm A
-python -m ouroboros.infer figure.png
-python -m ouroboros.ui --port 8787</pre>
+# Download verified weights, run fast int8 CPU API, or open 2D rotation demo
+python -m ouroboros.weights fetch --preset handdrawn
+python -m ouroboros.infer figure.png --checkpoint checkpoints/ouroboros-hd-C-pure.pt
+python -m ouroboros.demo --checkpoint checkpoints/ouroboros-hd-C-pure.pt</pre>
           </div>
 
           <div class="gates-panel">
