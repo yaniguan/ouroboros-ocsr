@@ -96,7 +96,7 @@ Want a UI?
 | **Same predictions, tautomer-insensitive `InChIKey` (stereo kept)** | **49.7%** (CI 44.0–55.3) | **30.0%** | **92.0%** | **27.0%** | **1.8%** | **60.9%** | [`benchmarks/frozen-test-v2/AC-ensemble-beam5-ttapad-report.md`](benchmarks/frozen-test-v2/AC-ensemble-beam5-ttapad-report.md) |
 | **Same predictions under MolScribe parity (`arXiv:2205.14311`)** | **48.0%** (CI 42.0–53.3) | **33.0%** | **86.0%** | **25.0%** | **8.8%** | **57.2%** | [`benchmarks/frozen-test-v2/molscribe_parity_report.json`](benchmarks/frozen-test-v2/molscribe_parity_report.json) |
 
-Nine predictions match on standard `InChIKey` (stereo layers preserved) while differing in mobile-H tautomer SMILES under strict canonicalization: 7 on `UOB` (`85.0% -> 92.0%`) and 2 on `USPTO` (`25.0% -> 27.0%`), raising `ALL` from `46.7%` to `49.7%`.
+Nine predictions match on standard `InChIKey` (stereo layers preserved) while differing in mobile-H tautomer SMILES under strict canonicalization: 7 on `UOB` (`maybridge-0503-638912597`, `maybridge-0022-602054893`, `maybridge-0340-211040256`, `maybridge-0132-696194183`, `maybridge-0364-1039394463`, `maybridge-0072-893374828`, `maybridge-0158-975276220`; `85.0% -> 92.0%`) and 2 on `USPTO` (`US07317032-20080108-C00214`, `US07317032-20080108-C00211`; `25.0% -> 27.0%`), raising `ALL` from `46.7%` to `49.7%`.
 
 **Dev-test set (`subset100`):** 298 figures (ACS 100, UOB 100, USPTO 98). Public **MolScribe** was run on the same 298 images ([`benchmarks/external-molscribe/`](benchmarks/external-molscribe/)). This set was inspected across development rounds, so it is a dev-test set, not a clean holdout.
 
