@@ -299,6 +299,59 @@
       host.replaceChildren(svg);
     }
 
+    function renderStereoMirrorV4() {
+      const pal = palette();
+      if (ciWrap) ciWrap.style.display = 'none';
+      if (tip) tip.hidden = true;
+      const sm = data.stereo_mirror_v4;
+      if (!sm) return renderRealSubsets();
+      const series = [
+        { key: 'v4_3seed', name: 'v4 TokenAtomCIPHead (3-seed Hoffman2 L40S mean)', color: '#10b981' },
+        { key: 'bipartite', name: 'v4 Part A bipartite O(2) registration (v3 weights)', color: pal.cArmC },
+        { key: 'net_count', name: 'v3/v4 SpatialStereoHead net_count', color: pal.cArmB },
+        { key: 'v0', name: 'v0.1.0-alpha greedy (none)', color: pal.cArmA },
+      ];
+      renderLegend(series.map(s => ({ name: s.name, color: s.color, width: 5, dash: [] })));
+      caption.textContent =
+        'Enantiomer mirror-pair consistency across 200 molecule-disjoint chiral test molecules (dashed line = 38.1% uniform stereoisomer chance baseline). Bipartite 2D registration + 3-seed TokenAtomCIPHead training lifts Arm A mirror consistency from 7.6% to 37.6%–41.2% (24.3%–30.2% on multi-center K>=2) and lifts pure-PyTorch C-pure identically at 0° and 90° from 9.7% to 28.2%.';
+
+      const svg = el('svg', { viewBox: '0 0 1000 450', role: 'img', 'aria-label': 'Enantiomer mirror-pair consistency across stereo alignment modes' });
+      svg.append(el('rect', { width: 1000, height: 450, rx: 10, fill: pal.bg }));
+      const plot = { x: 244, y: 22, w: 712, h: 374 };
+      svg.append(el('rect', { x: plot.x, y: plot.y, width: plot.w, height: plot.h, rx: 6, fill: pal.plot }));
+
+      const sx = val => plot.x + (val / 50) * plot.w;
+      for (const xv of [0, 10, 20, 30, 40, 50]) {
+        const xx = sx(xv);
+        svg.append(el('line', { x1: xx, y1: plot.y, x2: xx, y2: plot.y + plot.h, stroke: pal.grid }));
+        svg.append(el('text', { x: xx, y: plot.y + plot.h + 24, fill: pal.muted, 'font-size': 14.5, 'text-anchor': 'middle' }, `${xv}%`));
+      }
+      const xChance = sx(sm.chance_mirror_consistency);
+      svg.append(el('line', { x1: xChance, y1: plot.y, x2: xChance, y2: plot.y + plot.h, stroke: pal.axis, 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }));
+
+      const groups = sm.groups;
+      const groupH = plot.h / groups.length;
+      groups.forEach((g, gi) => {
+        const gy = plot.y + gi * groupH;
+        if (gi > 0) svg.append(el('line', { x1: plot.x, y1: gy, x2: plot.x + plot.w, y2: gy, stroke: pal.grid }));
+        svg.append(el('text', { x: plot.x - 14, y: gy + groupH / 2, fill: pal.text, 'font-size': 14, 'font-weight': 600, 'text-anchor': 'end', 'dominant-baseline': 'middle' }, g.label));
+        const barH = 14;
+        const gap = 4.5;
+        const totalH = series.length * barH + (series.length - 1) * gap;
+        const y0 = gy + (groupH - totalH) / 2;
+        series.forEach((s, si) => {
+          const val = g[s.key] || 0;
+          const by = y0 + si * (barH + gap);
+          const bw = Math.max(2, sx(val) - plot.x);
+          svg.append(el('rect', { x: plot.x, y: by, width: bw, height: barH, rx: 3, fill: s.color }));
+          svg.append(el('text', { x: sx(val) + 8, y: by + barH - 2, fill: pal.muted, 'font-size': 12.5, 'font-weight': 600 }, `${val.toFixed(1)}%`));
+        });
+      });
+
+      svg.append(el('text', { x: plot.x + plot.w / 2, y: 438, fill: pal.muted, 'font-size': 14.5, 'text-anchor': 'middle' }, 'Enantiomer mirror consistency given right connectivity (%)'));
+      host.replaceChildren(svg);
+    }
+
     function render() {
       const v = select.value;
       if (v === 'param_matched_24' && data.param_matched_24) {
@@ -338,6 +391,8 @@
         );
       } else if (v === 'frozen_vs_dev') {
         renderFrozenVsDev();
+      } else if (v === 'stereo_mirror_v4' && data.stereo_mirror_v4) {
+        renderStereoMirrorV4();
       } else if (v === 'rot_stereo') {
         renderRotationSweep(
           'stereo',

@@ -273,6 +273,132 @@ def build_data() -> dict:
             ],
         }
 
+    v0_mir = json.loads(
+        (ROOT / "benchmarks/stereo-mirror/summary.json").read_text(encoding="utf-8")
+    )["arms"]
+    v4_part_a = json.loads(
+        (ROOT / "benchmarks/stereo-mirror/v4_part_a_bipartite_eval.json").read_text(
+            encoding="utf-8"
+        )
+    )["arms"]
+    v4_3seed = json.loads(
+        (ROOT / "benchmarks/stereo-mirror/v4_atom_cip_3seed_summary.json").read_text(
+            encoding="utf-8"
+        )
+    )["v4_arms"]
+    a_v4_agg = v4_3seed["A"]["aggregate_3seed"]
+    c_v4_agg = v4_3seed["C"]["aggregate_3seed"]
+
+    stereo_mirror_v4 = {
+        "chance_mirror_consistency": 38.1,
+        "groups": [
+            {
+                "label": "Arm A · 0° Mirror consistency",
+                "v0": round(v0_mir["A"]["by_angle"]["0"]["rates"]["mirror_consistency"] * 100, 2),
+                "net_count": round(
+                    a_v4_agg["net_count"]["chiral_200_by_angle"]["0"]["all_200_mirror_consistency"][
+                        "mean"
+                    ]
+                    * 100,
+                    2,
+                ),
+                "bipartite": round(
+                    v4_part_a["A"]["modes"]["bipartite"]["chiral_mirror"]["all_200"]["by_angle"][
+                        "0"
+                    ]["rates"]["mirror_consistency"]
+                    * 100,
+                    2,
+                ),
+                "v4_3seed": round(
+                    a_v4_agg["token_cip_fusion"]["chiral_200_by_angle"]["0"][
+                        "all_200_mirror_consistency"
+                    ]["mean"]
+                    * 100,
+                    2,
+                ),
+            },
+            {
+                "label": "Arm A · Multi-center (K>=2)",
+                "v0": 0.0,
+                "net_count": round(
+                    a_v4_agg["net_count"]["chiral_200_by_angle"]["0"][
+                        "multi_center_mirror_consistency"
+                    ]["mean"]
+                    * 100,
+                    2,
+                ),
+                "bipartite": round(
+                    v4_part_a["A"]["modes"]["bipartite"]["chiral_mirror"]["multi_center"][
+                        "by_angle"
+                    ]["0"]["rates"]["mirror_consistency"]
+                    * 100,
+                    2,
+                ),
+                "v4_3seed": round(
+                    a_v4_agg["token_cip_fusion"]["chiral_200_by_angle"]["0"][
+                        "multi_center_mirror_consistency"
+                    ]["mean"]
+                    * 100,
+                    2,
+                ),
+            },
+            {
+                "label": "Arm C-pure · 0° Mirror cons.",
+                "v0": round(
+                    v0_mir["C_pure"]["by_angle"]["0"]["rates"]["mirror_consistency"] * 100, 2
+                ),
+                "net_count": round(
+                    c_v4_agg["net_count"]["chiral_200_by_angle"]["0"]["all_200_mirror_consistency"][
+                        "mean"
+                    ]
+                    * 100,
+                    2,
+                ),
+                "bipartite": round(
+                    v4_part_a["C-pure"]["modes"]["bipartite"]["chiral_mirror"]["all_200"][
+                        "by_angle"
+                    ]["0"]["rates"]["mirror_consistency"]
+                    * 100,
+                    2,
+                ),
+                "v4_3seed": round(
+                    c_v4_agg["token_cip_fusion"]["chiral_200_by_angle"]["0"][
+                        "all_200_mirror_consistency"
+                    ]["mean"]
+                    * 100,
+                    2,
+                ),
+            },
+            {
+                "label": "Arm C-pure · 90° Mirror cons.",
+                "v0": round(
+                    v0_mir["C_pure"]["by_angle"]["90"]["rates"]["mirror_consistency"] * 100, 2
+                ),
+                "net_count": round(
+                    c_v4_agg["net_count"]["chiral_200_by_angle"]["90"][
+                        "all_200_mirror_consistency"
+                    ]["mean"]
+                    * 100,
+                    2,
+                ),
+                "bipartite": round(
+                    v4_part_a["C-pure"]["modes"]["bipartite"]["chiral_mirror"]["all_200"][
+                        "by_angle"
+                    ]["90"]["rates"]["mirror_consistency"]
+                    * 100,
+                    2,
+                ),
+                "v4_3seed": round(
+                    c_v4_agg["token_cip_fusion"]["chiral_200_by_angle"]["90"][
+                        "all_200_mirror_consistency"
+                    ]["mean"]
+                    * 100,
+                    2,
+                ),
+            },
+        ],
+    }
+
     return {
         "rotation_sweep": {
             "angles": arm_c["angles"],
@@ -538,6 +664,7 @@ def build_data() -> dict:
                 },
             ],
         },
+        "stereo_mirror_v4": stereo_mirror_v4,
     }
 
 
