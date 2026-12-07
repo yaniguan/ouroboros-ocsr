@@ -27,7 +27,7 @@ from PIL import Image
 
 from lab.molecule_context import from_prediction
 from ouroboros.data.real import fit_to_canvas
-from ouroboros.eval.standardize import standardize
+from ouroboros.eval.standardize import standard_inchikey, standardize
 from ouroboros.infer import DEFAULT_CKPT, DEFAULT_THRESHOLD, InputError, load_checkpoint, open_image
 
 
@@ -216,14 +216,27 @@ class OCSRVerifier:
         images: Sequence[str | bytes | bytearray | Path | Image.Image],
         proposed_smiles: Sequence[str],
     ) -> list[dict]:
-        """Code-checked GRPO reward: 1.0 on exact stereo match if ok; flagged rows abstain."""
+        """Agreement with this verifier's own decode: 1.0 on exact stereo match; flagged abstain.
+
+        This is a model pseudo-label (self-agreement with the OCSR model), not ground truth: a
+        policy that learns to copy the verifier's mistakes scores 1.0. Use it as a monitor or for
+        distillation. For a training reward against references use ``gold_reward_batch``.
+        """
         if len(images) != len(proposed_smiles):
             raise ValueError("images and proposed_smiles must have the same length")
         verified = self.verify_batch(images)
         out: list[dict] = []
         for row, prop in zip(verified, proposed_smiles, strict=True):
             if row["flagged"] or not row["smiles"]:
-                out.append({**row, "reward": 0.0, "abstained": True, "matched": False})
+                out.append(
+                    {
+                        **row,
+                        "reward": 0.0,
+                        "abstained": True,
+                        "matched": False,
+                        "label_source": "model_pseudo_label",
+                    }
+                )
                 continue
             prop_std = standardize(prop)
             matched = bool(prop_std.valid and prop_std.smiles == row["smiles"])
@@ -233,9 +246,51 @@ class OCSRVerifier:
                     "reward": 1.0 if matched else 0.0,
                     "abstained": False,
                     "matched": matched,
+                    "label_source": "model_pseudo_label",
                 }
             )
         return out
+
+
+def gold_reward_batch(
+    proposed_smiles: Sequence[str | None],
+    gold_smiles: Sequence[str],
+    *,
+    connectivity_credit: float = 0.5,
+) -> list[dict]:
+    """Ground-truth reward for structure reading, computed against reference SMILES.
+
+    reward = 1.0 when the standard InChIKeys are equal (stereo layers kept),
+    ``connectivity_credit`` when only the first InChIKey block (connectivity) matches,
+    0.0 otherwise. An unparseable proposal is a gate failure (0.0, ``valid=False``).
+    References must come from a training split; never pass evaluation-only references here.
+    """
+    if len(proposed_smiles) != len(gold_smiles):
+        raise ValueError("proposed_smiles and gold_smiles must have the same length")
+    out: list[dict] = []
+    for prop, gold in zip(proposed_smiles, gold_smiles, strict=True):
+        g_std = standardize(gold)
+        g_key = standard_inchikey(g_std) if g_std.valid else None
+        if g_key is None:
+            raise ValueError(f"reference SMILES does not parse: {gold!r}")
+        p_std = standardize(prop)
+        p_key = standard_inchikey(p_std) if p_std.valid else None
+        if p_key is None:
+            out.append({"reward": 0.0, "valid": False, "inchikey": False, "connectivity": False})
+            continue
+        full = p_key == g_key
+        conn = p_key.split("-")[0] == g_key.split("-")[0]
+        reward = 1.0 if full else (connectivity_credit if conn else 0.0)
+        out.append(
+            {
+                "reward": reward,
+                "valid": True,
+                "inchikey": full,
+                "connectivity": conn,
+                "label_source": "reference",
+            }
+        )
+    return out
 
 
 def make_verifier(

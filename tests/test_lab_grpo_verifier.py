@@ -135,3 +135,18 @@ def test_committed_edge_and_grpo_benchmark_receipts():
     )
     assert [r["batch_size"] for r in shared] == [1, 4, 8, 16, 32, 64]
     assert all(r["img_per_s"] > 0 and r["verifier_cuda_mb"] < 1024 for r in shared)
+
+
+def test_gold_reward_batch_scores_against_reference_not_self_agreement():
+    rows = gv.gold_reward_batch(
+        [
+            "C[C@H](N)C(=O)O",  # exact, stereo kept
+            "C[C@@H](N)C(=O)O",  # enantiomer: connectivity only
+            "CCO",  # wrong molecule
+            "not a smiles",  # gate failure
+        ],
+        ["C[C@H](N)C(=O)O"] * 4,
+    )
+    assert [r["reward"] for r in rows] == [1.0, 0.5, 0.0, 0.0]
+    assert rows[3]["valid"] is False
+    assert all(r.get("label_source", "reference") == "reference" for r in rows)
