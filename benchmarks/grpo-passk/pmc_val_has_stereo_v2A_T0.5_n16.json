@@ -1,0 +1,61 @@
+{
+  "ckpt": "checkpoints/ouroboros-v2-A.pt",
+  "shards": "real/pmc_val",
+  "split": "val",
+  "subset": "has_stereo",
+  "half": null,
+  "limit": null,
+  "n_images": 259,
+  "num_samples": 16,
+  "temperature": 0.5,
+  "top_k": null,
+  "top_p": null,
+  "seed": 0,
+  "device": "cpu",
+  "torch_threads": 1,
+  "seconds": 408.7,
+  "greedy": {
+    "n_images": 259,
+    "samples_per_image": [
+      1
+    ],
+    "reward_weights": {
+      "flat": 1.0,
+      "stereo_f1": 1.0,
+      "exact": 0.0,
+      "inchikey": 0.0,
+      "valid": 0.1
+    },
+    "mean_reward": 0.4379021879021879,
+    "best_of_n_reward": 0.4379021879021879,
+    "zero_variance_group_rate": 1.0,
+    "exact_pass@1": 0.11196911196911197,
+    "flat_pass@1": 0.21235521235521235,
+    "stereo_f1_1_pass@1": 0.11583011583011583
+  },
+  "sampled": {
+    "n_images": 259,
+    "samples_per_image": [
+      16
+    ],
+    "reward_weights": {
+      "flat": 1.0,
+      "stereo_f1": 1.0,
+      "exact": 0.0,
+      "inchikey": 0.0,
+      "valid": 0.1
+    },
+    "mean_reward": 0.4319440614083471,
+    "best_of_n_reward": 0.6468100753815039,
+    "zero_variance_group_rate": 0.42084942084942084,
+    "exact_pass@1": 0.11003861003861004,
+    "exact_pass@8": 0.18787518787518787,
+    "exact_pass@16": 0.21235521235521235,
+    "flat_pass@1": 0.21187258687258687,
+    "flat_pass@8": 0.2827844827844828,
+    "flat_pass@16": 0.305019305019305,
+    "stereo_f1_1_pass@1": 0.1138996138996139,
+    "stereo_f1_1_pass@8": 0.19173619173619172,
+    "stereo_f1_1_pass@16": 0.21621621621621623
+  }
+}

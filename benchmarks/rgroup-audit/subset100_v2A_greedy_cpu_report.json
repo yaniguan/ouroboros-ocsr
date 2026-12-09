@@ -1,0 +1,268 @@
+{
+ "input": "benchmarks/rgroup-audit/subset100_v2A_greedy_cpu_preds.csv",
+ "columns": {
+  "id": "id",
+  "gold": "gold",
+  "pred": "pred",
+  "subset": "subset",
+  "kind": null
+ },
+ "where": [],
+ "unlabeled": {
+  "n": 0,
+  "ids": []
+ },
+ "n_rows": 298,
+ "n_scored": 298,
+ "gold_invalid": {
+  "n": 0,
+  "ids": []
+ },
+ "tautomer_only": {
+  "n": 11,
+  "ids": [
+   "US07317032-20080108-C00213",
+   "US07317032-20080108-C00090",
+   "maybridge-0097-450704955",
+   "maybridge-0449-681683849",
+   "maybridge-0088-992206211",
+   "maybridge-0276-924777586",
+   "maybridge-0505-659937803",
+   "maybridge-0122-116493633",
+   "maybridge-0502-664586939",
+   "maybridge-0418-486085112",
+   "maybridge-0525-140389524"
+  ]
+ },
+ "groups": [
+  {
+   "subset": "ALL",
+   "kind": null,
+   "n": 298,
+   "exact": 0.5067114093959731,
+   "exact_flat": 0.5234899328859061,
+   "inchikey": 0.5436241610738255,
+   "tanimoto": 0.7363873502158281,
+   "tanimoto_1": 0.5335570469798657,
+   "valid": 0.9530201342281879,
+   "invalid_rate": 0.046979865771812124,
+   "n_stereo_elements": 96,
+   "stereo_elem_acc_strict": 0.125,
+   "stereo_elem_acc_given_flat": 0.8,
+   "n_with_stereo": 49,
+   "exact_on_stereo_subset": 0.16326530612244897,
+   "exact_ci95": [
+    0.44966442953020136,
+    0.5637583892617449
+   ],
+   "inchikey_ci95": [
+    0.4865771812080537,
+    0.6040268456375839
+   ],
+   "n_tautomer_only": 11,
+   "tautomer_only_ids": [
+    "US07317032-20080108-C00213",
+    "US07317032-20080108-C00090",
+    "maybridge-0097-450704955",
+    "maybridge-0449-681683849",
+    "maybridge-0088-992206211",
+    "maybridge-0276-924777586",
+    "maybridge-0505-659937803",
+    "maybridge-0122-116493633",
+    "maybridge-0502-664586939",
+    "maybridge-0418-486085112",
+    "maybridge-0525-140389524"
+   ],
+   "n_rows": 298,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "ACS",
+   "kind": null,
+   "n": 100,
+   "exact": 0.37,
+   "exact_flat": 0.4,
+   "inchikey": 0.37,
+   "tanimoto": 0.6133871278393219,
+   "tanimoto_1": 0.41,
+   "valid": 0.96,
+   "invalid_rate": 0.040000000000000036,
+   "n_stereo_elements": 50,
+   "stereo_elem_acc_strict": 0.16,
+   "stereo_elem_acc_given_flat": 0.7272727272727273,
+   "n_with_stereo": 26,
+   "exact_on_stereo_subset": 0.15384615384615385,
+   "exact_ci95": [
+    0.29,
+    0.47
+   ],
+   "inchikey_ci95": [
+    0.29,
+    0.47
+   ],
+   "n_tautomer_only": 0,
+   "tautomer_only_ids": [],
+   "n_rows": 100,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "UOB",
+   "kind": null,
+   "n": 100,
+   "exact": 0.84,
+   "exact_flat": 0.84,
+   "inchikey": 0.93,
+   "tanimoto": 0.9200430475346374,
+   "tanimoto_1": 0.84,
+   "valid": 1.0,
+   "invalid_rate": 0.0,
+   "n_stereo_elements": 0,
+   "stereo_elem_acc_strict": NaN,
+   "stereo_elem_acc_given_flat": NaN,
+   "n_with_stereo": 0,
+   "exact_on_stereo_subset": NaN,
+   "exact_ci95": [
+    0.76,
+    0.91
+   ],
+   "inchikey_ci95": [
+    0.88,
+    0.97
+   ],
+   "n_tautomer_only": 9,
+   "tautomer_only_ids": [
+    "maybridge-0097-450704955",
+    "maybridge-0449-681683849",
+    "maybridge-0088-992206211",
+    "maybridge-0276-924777586",
+    "maybridge-0505-659937803",
+    "maybridge-0122-116493633",
+    "maybridge-0502-664586939",
+    "maybridge-0418-486085112",
+    "maybridge-0525-140389524"
+   ],
+   "n_rows": 100,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "USPTO",
+   "kind": null,
+   "n": 98,
+   "exact": 0.30612244897959184,
+   "exact_flat": 0.32653061224489793,
+   "inchikey": 0.32653061224489793,
+   "tanimoto": 0.6744940084379681,
+   "tanimoto_1": 0.3469387755102041,
+   "valid": 0.8979591836734694,
+   "invalid_rate": 0.10204081632653061,
+   "n_stereo_elements": 46,
+   "stereo_elem_acc_strict": 0.08695652173913043,
+   "stereo_elem_acc_given_flat": 1.0,
+   "n_with_stereo": 23,
+   "exact_on_stereo_subset": 0.17391304347826086,
+   "exact_ci95": [
+    0.21428571428571427,
+    0.3979591836734694
+   ],
+   "inchikey_ci95": [
+    0.23469387755102042,
+    0.41836734693877553
+   ],
+   "n_tautomer_only": 2,
+   "tautomer_only_ids": [
+    "US07317032-20080108-C00213",
+    "US07317032-20080108-C00090"
+   ],
+   "n_rows": 98,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "has_stereo",
+   "kind": null,
+   "n": 49,
+   "exact": 0.16326530612244897,
+   "exact_flat": 0.22448979591836735,
+   "inchikey": 0.16326530612244897,
+   "tanimoto": 0.5055100805713333,
+   "tanimoto_1": 0.22448979591836735,
+   "valid": 0.8979591836734694,
+   "invalid_rate": 0.10204081632653061,
+   "n_stereo_elements": 96,
+   "stereo_elem_acc_strict": 0.125,
+   "stereo_elem_acc_given_flat": 0.8,
+   "n_with_stereo": 49,
+   "exact_on_stereo_subset": 0.16326530612244897,
+   "exact_ci95": [
+    0.061224489795918366,
+    0.2653061224489796
+   ],
+   "inchikey_ci95": [
+    0.061224489795918366,
+    0.2653061224489796
+   ],
+   "n_tautomer_only": 0,
+   "tautomer_only_ids": [],
+   "n_rows": 49,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  },
+  {
+   "subset": "no_stereo",
+   "kind": null,
+   "n": 249,
+   "exact": 0.5742971887550201,
+   "exact_flat": 0.5823293172690763,
+   "inchikey": 0.6184738955823293,
+   "tanimoto": 0.7818210297844236,
+   "tanimoto_1": 0.5943775100401606,
+   "valid": 0.963855421686747,
+   "invalid_rate": 0.03614457831325302,
+   "n_stereo_elements": 0,
+   "stereo_elem_acc_strict": NaN,
+   "stereo_elem_acc_given_flat": NaN,
+   "n_with_stereo": 0,
+   "exact_on_stereo_subset": NaN,
+   "exact_ci95": [
+    0.5100401606425703,
+    0.6346385542168674
+   ],
+   "inchikey_ci95": [
+    0.5582329317269076,
+    0.6788152610441767
+   ],
+   "n_tautomer_only": 11,
+   "tautomer_only_ids": [
+    "US07317032-20080108-C00213",
+    "US07317032-20080108-C00090",
+    "maybridge-0097-450704955",
+    "maybridge-0449-681683849",
+    "maybridge-0088-992206211",
+    "maybridge-0276-924777586",
+    "maybridge-0505-659937803",
+    "maybridge-0122-116493633",
+    "maybridge-0502-664586939",
+    "maybridge-0418-486085112",
+    "maybridge-0525-140389524"
+   ],
+   "n_rows": 249,
+   "n_pred_blank": 0,
+   "n_gold_invalid": 0
+  }
+ ],
+ "metrics": {
+  "exact": "canonical SMILES equal after standardization, full stereochemistry",
+  "exact_flat": "canonical SMILES equal with all stereo removed (stereo-agnostic)",
+  "inchikey": "standard InChIKeys equal (stereo layers kept; tautomers may match)",
+  "valid": "prediction parses and standardizes in RDKit (blank = invalid)",
+  "tanimoto": "mean Morgan r=2 2048-bit Tanimoto, chirality ignored, 0 for invalid",
+  "tanimoto_1": "fraction with Tanimoto 1.0 (an enantiomer or stereo error still counts)"
+ },
+ "n_boot": 1000,
+ "pooled_across_kinds": false,
+ "parity_verified": false,
+ "footnote": "Scoring parity with arXiv:2608.09100 is unverified."
+}

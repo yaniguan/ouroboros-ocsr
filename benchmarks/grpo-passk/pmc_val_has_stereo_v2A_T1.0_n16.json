@@ -1,0 +1,99 @@
+{
+  "ckpt": "checkpoints/ouroboros-v2-A.pt",
+  "shards": "real/pmc_val",
+  "split": "val",
+  "subset": "has_stereo",
+  "half": null,
+  "limit": null,
+  "n_images": 259,
+  "num_samples": 16,
+  "temperature": 1.0,
+  "top_k": null,
+  "top_p": null,
+  "seed": 0,
+  "device": "cpu",
+  "torch_threads": 1,
+  "seconds": 564.2,
+  "greedy": {
+    "n_images": 259,
+    "samples_per_image": [
+      1
+    ],
+    "reward_weights": {
+      "flat": 1.0,
+      "stereo_f1": 1.0,
+      "exact": 0.0,
+      "inchikey": 0.0,
+      "valid": 0.1
+    },
+    "mean_reward": 0.4379021879021879,
+    "best_of_n_reward": 0.4379021879021879,
+    "zero_variance_group_rate": 1.0,
+    "exact_pass@1": 0.11196911196911197,
+    "flat_pass@1": 0.21235521235521235,
+    "stereo_f1_1_pass@1": 0.11583011583011583
+  },
+  "sampled": {
+    "n_images": 259,
+    "samples_per_image": [
+      16
+    ],
+    "reward_weights": {
+      "flat": 1.0,
+      "stereo_f1": 1.0,
+      "exact": 0.0,
+      "inchikey": 0.0,
+      "valid": 0.1
+    },
+    "mean_reward": 0.12513930326430328,
+    "best_of_n_reward": 0.5444658944658944,
+    "zero_variance_group_rate": 0.06177606177606178,
+    "exact_pass@1": 0.02364864864864865,
+    "exact_pass@8": 0.10986130986130987,
+    "exact_pass@16": 0.15444015444015444,
+    "flat_pass@1": 0.05164092664092664,
+    "flat_pass@8": 0.20051390051390053,
+    "flat_pass@16": 0.2548262548262548,
+    "stereo_f1_1_pass@1": 0.02413127413127413,
+    "stereo_f1_1_pass@8": 0.11282141282141284,
+    "stereo_f1_1_pass@16": 0.1583011583011583
+  },
+  "beam5_top1": {
+    "n_images": 259,
+    "samples_per_image": [
+      1
+    ],
+    "reward_weights": {
+      "flat": 1.0,
+      "stereo_f1": 1.0,
+      "exact": 0.0,
+      "inchikey": 0.0,
+      "valid": 0.1
+    },
+    "mean_reward": 0.47113439970582827,
+    "best_of_n_reward": 0.47113439970582827,
+    "zero_variance_group_rate": 1.0,
+    "exact_pass@1": 0.11583011583011583,
+    "flat_pass@1": 0.23166023166023167,
+    "stereo_f1_1_pass@1": 0.11969111969111969
+  },
+  "beam5_oracle": {
+    "n_images": 259,
+    "samples_per_image": [
+      5
+    ],
+    "reward_weights": {
+      "flat": 1.0,
+      "stereo_f1": 1.0,
+      "exact": 0.0,
+      "inchikey": 0.0,
+      "valid": 0.1
+    },
+    "mean_reward": 0.32571202285488,
+    "best_of_n_reward": 0.6024453024453024,
+    "zero_variance_group_rate": 0.525096525096525,
+    "exact_pass@5": 0.21235521235521235,
+    "flat_pass@5": 0.27413127413127414,
+    "stereo_f1_1_pass@5": 0.21621621621621623
+  }
+}
