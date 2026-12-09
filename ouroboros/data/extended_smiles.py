@@ -168,9 +168,17 @@ def markush_match(pred: str | ExtendedSmiles, gold: str) -> bool:
         return Chem.MolToSmiles(mol) == Chem.MolToSmiles(g)
     ring_atoms: set[int] = set()
     if es.ring_attachments:
-        rings = Chem.MolFromSmiles(es.core).GetRingInfo().AtomRings()
+        core_mol = Chem.MolFromSmiles(es.core)
+        if core_mol is None:
+            return False
+        Chem.GetSSSR(core_mol)  # initialise ring info explicitly (AtomRings on an
+        # uninitialised RingInfo can read a garbage length and raise MemoryError)
+        rings = core_mol.GetRingInfo().AtomRings()
         for k, _ in es.ring_attachments:
-            ring_atoms |= set(min((r for r in rings if k in r), key=len))
+            containing = [r for r in rings if k in r]
+            if not containing:
+                return False
+            ring_atoms |= set(min(containing, key=len))
     query = _wildcard_query(mol)
     n_ring = len(es.ring_attachments)
     for match in g.GetSubstructMatches(query, uniquify=False, useChirality=False,
