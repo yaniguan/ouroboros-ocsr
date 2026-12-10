@@ -1,0 +1,837 @@
+{
+  "tsv": "benchmarks/stereo-mirror/chiral_200.tsv",
+  "angle_deg": 0,
+  "n_molecules": 200,
+  "seconds": 7.7,
+  "all": {
+    "n_drawings": 400,
+    "n_centers": 622,
+    "drawn": {
+      "center_recovery": 1.0,
+      "all_centers_recovered": 1.0,
+      "full_stereo_smiles_equal": 1.0,
+      "registration_failed": 0
+    },
+    "registered": {
+      "center_recovery": 0.7765273311897106,
+      "all_centers_recovered": 0.7575,
+      "full_stereo_smiles_equal": 0.7575,
+      "registration_failed": 0
+    },
+    "registered_reflection_rate": 0.2075
+  },
+  "normal": {
+    "n_drawings": 200,
+    "n_centers": 311,
+    "drawn": {
+      "center_recovery": 1.0,
+      "all_centers_recovered": 1.0,
+      "full_stereo_smiles_equal": 1.0,
+      "registration_failed": 0
+    },
+    "registered": {
+      "center_recovery": 0.7781350482315113,
+      "all_centers_recovered": 0.76,
+      "full_stereo_smiles_equal": 0.76,
+      "registration_failed": 0
+    },
+    "registered_reflection_rate": 0.205
+  },
+  "mirror": {
+    "n_drawings": 200,
+    "n_centers": 311,
+    "drawn": {
+      "center_recovery": 1.0,
+      "all_centers_recovered": 1.0,
+      "full_stereo_smiles_equal": 1.0,
+      "registration_failed": 0
+    },
+    "registered": {
+      "center_recovery": 0.77491961414791,
+      "all_centers_recovered": 0.755,
+      "full_stereo_smiles_equal": 0.755,
+      "registration_failed": 0
+    },
+    "registered_reflection_rate": 0.21
+  },
+  "kill_threshold_center_recovery": 0.9,
+  "registered_passes_threshold": false,
+  "failures_registered": [
+    {
+      "id": "zinc_test_000",
+      "failed": false,
+      "centers_ok": 1,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_004",
+      "failed": false,
+      "centers_ok": 1,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_010",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_018",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_027",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_032",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_033",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_034",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_035",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_040",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_043",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_045",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_050",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_053",
+      "failed": false,
+      "centers_ok": 2,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_060",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_067",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_068",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_073",
+      "failed": false,
+      "centers_ok": 1,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_077",
+      "failed": false,
+      "centers_ok": 2,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_082",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_095",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_097",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_099",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_109",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_112",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_114",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_115",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_118",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_119",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_125",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_126",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_127",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_130",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_147",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_151",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_153",
+      "failed": false,
+      "centers_ok": 1,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_154",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_160",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_168",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_172",
+      "failed": false,
+      "centers_ok": 2,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_173",
+      "failed": false,
+      "centers_ok": 1,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_181",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_183",
+      "failed": false,
+      "centers_ok": 3,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_184",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_185",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_191",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_195",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_198",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_000",
+      "failed": false,
+      "centers_ok": 1,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_004",
+      "failed": false,
+      "centers_ok": 1,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_010",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_018",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_027",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_032",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_033",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_034",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_035",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_040",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_043",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_045",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_050",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_053",
+      "failed": false,
+      "centers_ok": 2,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_060",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_067",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_068",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_073",
+      "failed": false,
+      "centers_ok": 1,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_077",
+      "failed": false,
+      "centers_ok": 2,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_082",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_095",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_097",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_099",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_109",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_112",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_114",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_115",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_118",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_119",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_125",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_126",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_127",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_130",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_147",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_151",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_153",
+      "failed": false,
+      "centers_ok": 1,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_154",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_160",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_168",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_172",
+      "failed": false,
+      "centers_ok": 2,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_173",
+      "failed": false,
+      "centers_ok": 1,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_174",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_181",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_183",
+      "failed": false,
+      "centers_ok": 3,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_184",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_185",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_191",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": true
+    },
+    {
+      "id": "zinc_test_195",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    },
+    {
+      "id": "zinc_test_198",
+      "failed": false,
+      "centers_ok": 0,
+      "all_ok": false,
+      "smiles_ok": false,
+      "reflected": false
+    }
+  ]
+}
