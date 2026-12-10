@@ -202,9 +202,15 @@ def test_stereo_subset_split(tmp_path):
     assert ns["exact"] == pytest.approx(0.5)
     assert ns["exact_flat"] == pytest.approx(0.5)
     assert len(ns["exact_ci95"]) == 2
+    # 2 tetrahedral (1 correct) + 2 E/Z (1 correct); every prediction states its stereo
+    assert hs["stereo_tet_acc"] == 0.5 and hs["stereo_ez_acc"] == 0.5
+    assert hs["stereo_elem_precision"] == 0.5 and hs["stereo_elem_f1"] == 0.5
+    assert hs["enantiomer_rate"] == pytest.approx(0.25)  # D-Ala for L-Ala
+    assert hs["n_stereo_hallucinated"] == 0
     md = out_md.read_text()
     assert "| has_stereo | 4 | 50.00% |" in md
     assert "| no_stereo | 2 | 50.00% |" in md
+    assert "- `enantiomer_rate`:" in md and "- `stereo_elem_precision`:" in md
 
 
 def test_all_gold_invalid_group_renders(tmp_path):
