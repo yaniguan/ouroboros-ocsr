@@ -20,6 +20,7 @@ from ouroboros.data.extended_smiles import (
     from_labelled,
     markush_match,
     parse_extended,
+    render_extended,
     to_labelled_mol,
     tokenize_extended,
 )
@@ -186,3 +187,23 @@ def test_attachment_examples_and_split():
     assert set(splits) == {"train", "val", "heldout"}
     assert attachment_split("CCO") == attachment_split("OCC")
     assert attachment_split("C[C@H](N)O") == attachment_split("CC(N)O")
+
+
+def test_ring_attachment_renders_centre_bond():
+    import numpy as np
+
+    from ouroboros.data.render import RenderStyle, render
+
+    es = ExtendedSmiles("OC(=O)c1ccncc1", ring_attachments=[(3, "R1")])
+    style = RenderStyle()
+    r1, t1 = render_extended(es, style, size=256, seed=0)
+    r2, t2 = render_extended(es, style, size=256, seed=0)
+    a1 = np.asarray(r1.image)
+    assert r1.image.size == (256, 256) and r1.image.mode == "L"
+    assert np.array_equal(a1, np.asarray(r2.image))
+    assert t1 == t2 and t1.ring_attachments and t1.ring_attachments[0][1] == "R1"
+    assert parse_extended(t1.format()) == t1
+    assert markush_match(t1, "OC(=O)c1ccnc(C)c1")
+    assert r1.label == r2.label == Chem.MolToSmiles(Chem.MolFromSmiles(es.core))
+    plain = np.asarray(render(to_labelled_mol(es), style, size=256, seed=0).image)
+    assert (a1 < 128).sum() > (plain < 128).sum()  # the centre bond and label add ink
