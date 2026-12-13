@@ -22,7 +22,8 @@ column; it never counts as strict exact.
 ``attachment_example`` builds supervised synthetic examples with attachment points from
 ``ouroboros.data.rgroups.substitute``; ``attachment_split`` assigns a molecule to a fixed
 ``train``/``val``/``heldout`` split by the hash of its stereo-free core, so the held-out
-attachment split never shares a core with training.
+attachment split never shares a core with training. ``render_extended`` draws an extended
+SMILES, including ``<r>`` attachments as a bond from the ring centre to the label.
 """
 
 from __future__ import annotations
@@ -283,6 +284,20 @@ def attachment_example(
     return out, from_labelled(out)
 
 
+def render_extended(es: ExtendedSmiles, style, size: int = 384, seed: int = 0):
+    """Draw ``es`` (``<r>`` attachments as ring-centre bonds) and re-derive its target.
+
+    Returns ``(Rendered, ExtendedSmiles)``; the target is rebuilt from the drawn MolBlock, so its
+    core and indices follow what was drawn.
+    """
+    from ouroboros.data.render import render
+
+    r = render(to_labelled_mol(es), style, size=size, seed=seed,
+               ring_attachments=es.ring_attachments)
+    drawn = Chem.RemoveHs(Chem.MolFromMolBlock(r.molblock, removeHs=False))
+    return r, from_labelled(drawn, es.ring_attachments)
+
+
 __all__ = [
     "EXT_TAGS",
     "ExtendedSmiles",
@@ -293,6 +308,7 @@ __all__ = [
     "from_labelled",
     "markush_match",
     "parse_extended",
+    "render_extended",
     "to_labelled_mol",
     "tokenize_extended",
 ]

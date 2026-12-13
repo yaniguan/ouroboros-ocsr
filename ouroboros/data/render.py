@@ -34,7 +34,7 @@ from PIL import Image, ImageFilter
 from rdkit import Chem
 from rdkit.Chem import rdDepictor
 from rdkit.Chem.Draw import rdMolDraw2D
-from rdkit.Geometry import Point3D
+from rdkit.Geometry import Point2D, Point3D
 
 from ouroboros.labels import labelled_smiles, set_draw_labels
 
@@ -149,7 +149,40 @@ def label_of(drawn: Chem.Mol) -> str:
     return labelled_smiles(Chem.RemoveHs(drawn))
 
 
-def _draw(drawn: Chem.Mol, style: RenderStyle, inner: int) -> Image.Image:
+def _ring_centre_bonds(drawn: Chem.Mol, ring_attachments) -> list[tuple]:
+    """``(start, end, label_pos, label)`` in molecule coordinates for each ``<r>K:LABEL</r>``.
+
+    The bond starts near the centroid of the smallest ring containing atom ``K`` and leaves the
+    ring through the midpoint of the ring bond whose outside is least crowded.
+    """
+    if not ring_attachments:
+        return []
+    Chem.GetSSSR(drawn)
+    rings = drawn.GetRingInfo().AtomRings()
+    xy = np.asarray(drawn.GetConformer().GetPositions())[:, :2]
+    out = []
+    for k, label in ring_attachments:
+        containing = [r for r in rings if k in r]
+        if not containing:
+            raise ValueError(f"ring attachment atom {k} is not in a ring")
+        ring = min(containing, key=len)
+        c = xy[list(ring)].mean(axis=0)
+        best = None
+        for a, b in zip(ring, ring[1:] + ring[:1], strict=True):
+            u = 0.5 * (xy[a] + xy[b]) - c
+            # prefer C-C ring bonds (no atom label next to the crossing), then the most room
+            carbon = all(drawn.GetAtomWithIdx(i).GetAtomicNum() == 6 for i in (a, b))
+            score = (carbon, round(float(np.linalg.norm(xy - (c + 2.3 * u), axis=1).min()), 6))
+            if best is None or score > best[0]:
+                best = (score, u)
+        u = best[1]
+        out.append((c + 0.25 * u, c + 1.9 * u, c + 2.3 * u, label))
+    return out
+
+
+def _draw(
+    drawn: Chem.Mol, style: RenderStyle, inner: int, ring_attachments=()
+) -> Image.Image:
     d = rdMolDraw2D.MolDraw2DCairo(inner, inner)
     o = d.drawOptions()
     o.prepareMolsBeforeDrawing = False
@@ -177,7 +210,17 @@ def _draw(drawn: Chem.Mol, style: RenderStyle, inner: int) -> Image.Image:
     }[style.palette]()
     mol = Chem.Mol(drawn)
     Chem.Kekulize(mol, clearAromaticFlags=True)
+    extra = _ring_centre_bonds(drawn, ring_attachments)
+    if extra:  # widen the scale so the ring-centre bonds and their labels stay on the canvas
+        pts = np.vstack([np.asarray(mol.GetConformer().GetPositions())[:, :2],
+                         *[e[2] for e in extra]])
+        lo, hi = pts.min(axis=0), pts.max(axis=0)
+        d.SetScale(inner, inner, Point2D(*lo), Point2D(*hi), mol)
     d.DrawMolecule(mol)
+    for start, end, pos, label in extra:
+        d.SetColour((0.0, 0.0, 0.0))
+        d.DrawLine(Point2D(*start), Point2D(*end))
+        d.DrawString(label, Point2D(*pos))
     d.FinishDrawing()
     return Image.open(io.BytesIO(d.GetDrawingText())).convert("L")
 
@@ -224,14 +267,20 @@ def render(
     mirror: bool = False,
     seed: int = 0,
     apply_postprocess: bool = True,
+    ring_attachments=(),
 ) -> Rendered:
-    """Render ``mol`` to a ``size x size`` grayscale image, inside the inscribed circle."""
+    """Render ``mol`` to a ``size x size`` grayscale image, inside the inscribed circle.
+
+    ``ring_attachments`` are ``(atom_index, label)`` pairs (``<r>K:LABEL</r>`` of
+    ``ouroboros.data.extended_smiles``); each is drawn as a bond from the ring centre to the label.
+    They are not part of ``label``, which stays the drawn core.
+    """
     drawn = depict(mol, style, mirror=mirror)
     inner = int(math.floor(size / math.sqrt(2)))
     inner -= inner % 2  # keep the paste offset integral and the layout symmetric
     canvas = Image.new("L", (size, size), 255)
     off = (size - inner) // 2
-    canvas.paste(_draw(drawn, style, inner), (off, off))
+    canvas.paste(_draw(drawn, style, inner, ring_attachments), (off, off))
     # With apply_postprocess=False the clean drawing is returned; applying
     # postprocess(img, style, np.random.default_rng(seed)) later gives a bit-identical result.
     # Shards store clean drawings (5x smaller) and the loader applies the degradation.
