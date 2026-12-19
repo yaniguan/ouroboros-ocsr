@@ -37,26 +37,48 @@ from ouroboros.decode.sampling import sample_ids
 @dataclass
 class GRPOConfig:
     group_size: int = 8
-    temperature: float = 1.0
+    temperature: float = 0.5
     top_k: int | None = None
     top_p: float | None = None
     max_len: int | None = None
     clip_eps: float = 0.2
     kl_coef: float = 0.04
     adv_eps: float = 1e-4
+    advantage_mode: str = "group_std_floor"
+    adv_std_floor: float = 0.5
     anchor_weight: float = 0.1
     label_smoothing: float = 0.0
     train_encoder: bool = False
     max_grad_norm: float = 1.0
 
 
-def group_advantages(rewards: torch.Tensor, eps: float = 1e-4) -> torch.Tensor:
-    """``[B, G]`` rewards -> group-normalized advantages (zero for constant groups)."""
+def group_advantages(
+    rewards: torch.Tensor,
+    eps: float = 1e-4,
+    *,
+    mode: str = "group_std",
+    std_floor: float = 0.5,
+) -> torch.Tensor:
+    """[B, G] rewards -> group-normalized advantages (zero for constant groups).
+
+    Modes:
+    - group_std: (r - mean) / (std + eps)
+    - group_mean: r - mean (Dr. GRPO, no std division)
+    - group_std_floor: (r - mean) / clamp(std, min=std_floor) so tiny validity-only
+      spreads are not amplified into unit-magnitude policy updates.
+    """
     if rewards.ndim != 2:
         raise ValueError("rewards must have shape [B, G]")
     mean = rewards.mean(dim=1, keepdim=True)
+    centered = rewards - mean
+    if mode == "group_mean":
+        return centered
     std = rewards.std(dim=1, keepdim=True, unbiased=False)
-    return (rewards - mean) / (std + eps)
+    if mode == "group_std_floor":
+        return centered / torch.clamp(std, min=float(std_floor))
+    if mode == "group_std":
+        return centered / (std + eps)
+    raise ValueError(f"unknown advantage_mode: {mode!r}")
 
 
 def completion_mask(ids: torch.Tensor, eos_id: int) -> torch.Tensor:
@@ -153,7 +175,7 @@ def grpo_step(
         dtype=torch.float32,
         device=ids.device,
     )
-    adv = group_advantages(rewards, cfg.adv_eps).reshape(-1)
+    adv = group_advantages(rewards, cfg.adv_eps, mode=cfg.advantage_mode, std_floor=cfg.adv_std_floor).reshape(-1)
     mask = completion_mask(ids, tok.eos_id)
 
     def _memory(model, train: bool):

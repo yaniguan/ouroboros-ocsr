@@ -101,7 +101,9 @@ def main(argv=None) -> int:
     ap.add_argument("--steps", type=int, default=2000)
     ap.add_argument("--batch-size", type=int, default=4)
     ap.add_argument("--group-size", type=int, default=8)
-    ap.add_argument("--temperature", type=float, default=1.0)
+    ap.add_argument("--temperature", type=float, default=0.5)
+    ap.add_argument("--advantage-mode", choices=("group_std", "group_mean", "group_std_floor"), default="group_std_floor")
+    ap.add_argument("--adv-std-floor", type=float, default=0.5)
     ap.add_argument("--lr", type=float, default=1e-6)
     ap.add_argument("--kl-coef", type=float, default=0.04)
     ap.add_argument("--clip-eps", type=float, default=0.2)
@@ -127,6 +129,8 @@ def main(argv=None) -> int:
     gcfg = GRPOConfig(
         group_size=a.group_size,
         temperature=a.temperature,
+        advantage_mode=a.advantage_mode,
+        adv_std_floor=a.adv_std_floor,
         clip_eps=a.clip_eps,
         kl_coef=a.kl_coef,
         anchor_weight=a.anchor_weight,
