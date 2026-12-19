@@ -175,7 +175,12 @@ def grpo_step(
         dtype=torch.float32,
         device=ids.device,
     )
-    adv = group_advantages(rewards, cfg.adv_eps, mode=cfg.advantage_mode, std_floor=cfg.adv_std_floor).reshape(-1)
+    adv = group_advantages(
+        rewards,
+        cfg.adv_eps,
+        mode=cfg.advantage_mode,
+        std_floor=cfg.adv_std_floor,
+    ).reshape(-1)
     mask = completion_mask(ids, tok.eos_id)
 
     def _memory(model, train: bool):
