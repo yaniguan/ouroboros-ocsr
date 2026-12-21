@@ -453,6 +453,17 @@ def _moments_2d_batch(
     return centers, rms, valid
 
 
+def _radial_rms(pts_0: np.ndarray) -> float:
+    """RMS distance of centred points ``[M, 2]`` from the origin.
+
+    This is the source-side counterpart of the radial RMS of ``_moments_2d`` /
+    ``_moments_2d_batch`` (``sqrt(E[dx^2 + dy^2])``), so their ratio is the layout scale. The
+    per-coordinate RMS ``sqrt(mean(pts_0**2))`` is smaller by ``sqrt(2)`` and would start every
+    registration ~41% too large, beyond what the +-10% scale search can undo.
+    """
+    return float(math.sqrt(float((pts_0**2).sum(axis=-1).mean()) + 1e-8))
+
+
 def _moments_2d(field: np.ndarray, floor: float) -> tuple[np.ndarray, float] | None:
     """O(2)-equivariant centroid ``(ux, uy)`` and RMS radius of ``clamp(field - floor, 0)``."""
     w = np.maximum(field - floor, 0.0).astype(np.float64)
@@ -894,7 +905,7 @@ def _register_mol_2d_scalar(
             mu = skel_xy.mean(axis=0, keepdims=True)
             skel_0 = skel_xy - mu
             atom_0 = atom_xy - mu
-            src_rms = float(math.sqrt(float((skel_0**2).mean()) + 1e-8))
+            src_rms = _radial_rms(skel_0)
         else:
             assert salience is not None
             sal_mom = _moments_2d(salience, floor=0.15)
@@ -905,7 +916,7 @@ def _register_mol_2d_scalar(
             mu = chiral_pts.mean(axis=0, keepdims=True)
             skel_0 = chiral_pts - mu
             atom_0 = atom_xy - mu
-            src_rms = float(math.sqrt(float((skel_0**2).mean()) + 1e-8))
+            src_rms = _radial_rms(skel_0)
             if src_rms < 1e-5:
                 return np.repeat(center_uv[None, :], k_centers, axis=0)
 
@@ -1044,7 +1055,7 @@ def register_mol_2d_to_image(
             mu = skel_xy.mean(axis=0, keepdims=True)
             skel_0 = skel_xy - mu
             atom_0 = atom_xy - mu
-            src_rms = float(math.sqrt(float((skel_0**2).mean()) + 1e-8))
+            src_rms = _radial_rms(skel_0)
             has_sal_bonus = sal_t is not None
         else:
             assert sal_moments is not None
@@ -1053,7 +1064,7 @@ def register_mol_2d_to_image(
             mu = chiral_pts.mean(axis=0, keepdims=True)
             skel_0 = chiral_pts - mu
             atom_0 = atom_xy - mu
-            src_rms = float(math.sqrt(float((skel_0**2).mean()) + 1e-8))
+            src_rms = _radial_rms(skel_0)
             if src_rms < 1e-5:
                 return np.repeat(center_uv[None, :], k_centers, axis=0)
             has_sal_bonus = False
@@ -1495,7 +1506,7 @@ def align_smiles_with_stereo_head(
                                 mu = skel_xy.mean(axis=0, keepdims=True)
                                 skel_0 = skel_xy - mu
                                 atom_0 = atom_xy - mu
-                                src_rms = float(math.sqrt(float((skel_0**2).mean()) + 1e-8))
+                                src_rms = _radial_rms(skel_0)
                                 has_sal_b = True
                             else:
                                 c_uv = sal_centers_np[l_pos]
@@ -1504,7 +1515,7 @@ def align_smiles_with_stereo_head(
                                 mu = ch_pts.mean(axis=0, keepdims=True)
                                 skel_0 = ch_pts - mu
                                 atom_0 = atom_xy - mu
-                                src_rms = float(math.sqrt(float((skel_0**2).mean()) + 1e-8))
+                                src_rms = _radial_rms(skel_0)
                                 if src_rms < 1e-5:
                                     direct_uv[l_pos] = np.repeat(c_uv[None, :], k_c, axis=0)
                                     break

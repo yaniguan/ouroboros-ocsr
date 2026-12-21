@@ -1,0 +1,48 @@
+# Phase 1 Extended SMILES fine-tuning config (#163).
+# Fine-tune v2-A on synthetic extended-attachment shards mixed with plain PMC train,
+# selecting on plain PMC val (must stay within CI of 40.08% strict exact).
+base: base.yaml
+seed: 42
+data:
+  synthetic_root: data/extended_phase1/shards
+  synthetic_max_samples: 50000
+  real_roots: [data/real/pmc]
+  real_fraction: 0.5
+  exclude_keys: data/eval_keys.txt
+  image_size: 384
+  vocab: configs/vocab.json
+  extended_smiles: true
+  num_workers: 7
+model:
+  encoder:
+    type: baseline
+  decoder:
+    d_model: 512
+    n_layers: 6
+    n_heads: 8
+    d_ff: 2048
+    dropout: 0.1
+    max_len: 160
+train:
+  init_checkpoint: checkpoints/ouroboros-v2-A.pt
+  batch_size: 16
+  steps: 4000
+  lr: 1.5e-5
+  warmup: 150
+  weight_decay: 0.05
+  grad_clip: 1.0
+  amp: bf16
+  rotation_aug: false
+  log_every: 25
+  ckpt_every: 250
+validation:
+  enabled: true
+  at_start: true
+  keep_only_best: true
+  root: data/real/pmc
+  split: val
+  samples: 400
+  batch_size: 64
+  every: 250
+  patience: 5
+  min_delta: 0.0025

@@ -284,6 +284,10 @@ def sample_key(split: str, idx: int) -> str:
     return f"{split}_{idx:08d}"
 
 
+def _attachment_split_for(split: str) -> str:
+    return {"train": "train", "val": "val", "test": "heldout"}.get(split, split)
+
+
 def render_row(
     row: dict,
     split: str,
@@ -293,6 +297,7 @@ def render_row(
     real_style: bool = False,
     max_tokens: int | None = None,
     handdrawn_probability: float = 0.0,
+    extended_attachments: float = 0.0,
 ) -> tuple[str, bytes, dict] | str:
     """Render one manifest row. Returns (key, png, meta) or a drop reason."""
     key = sample_key(split, int(row["idx"]))
@@ -305,13 +310,64 @@ def render_row(
         hd_rng = random.Random(_hash_int(key, f"handdrawn{seed}"))
         if hd_rng.random() < handdrawn_probability:
             style.handdrawn = True
+    post_seed = _hash_int(key, f"noise{seed}") % 2**32
+    if extended_attachments > 0.0:
+        from collections import Counter
+
+        from ouroboros.data.extended_smiles import (
+            attachment_example,
+            attachment_split,
+            markush_match,
+            parse_extended,
+            render_extended,
+            tokenize_extended,
+        )
+
+        ext_rng = random.Random(_hash_int(key, f"ext{seed}"))
+        if ext_rng.random() < extended_attachments:
+            example = attachment_example(row["smiles"], ext_rng)
+            if example is not None:
+                _, es0 = example
+                try:
+                    r_ext, es = render_extended(
+                        es0, style, size=size, seed=post_seed, apply_postprocess=False
+                    )
+                except Exception as e:
+                    raise RuntimeError(
+                        f"rendering extended {key} ({row['smiles']}) failed: {e!r}"
+                    ) from e
+                got_split = attachment_split(es.core)
+                want_split = _attachment_split_for(split)
+                if got_split == want_split:
+                    label = es.format()
+                    try:
+                        parsed = parse_extended(label)
+                    except ValueError:
+                        return "ext_parse_failed"
+                    if Counter(parsed.atom_labels.values()) != Counter(es0.atom_labels.values()):
+                        return "ext_label_mismatch"
+                    if not markush_match(parsed, row["smiles"]):
+                        return "ext_markush_mismatch"
+                    if max_tokens is not None and len(tokenize_extended(label)) + 1 > max_tokens:
+                        return "label_too_long"
+                    meta = {
+                        "smiles": label,
+                        "gold_smiles": row["smiles"],
+                        "extended": True,
+                        "attachment_split": got_split,
+                        "key14": row["key14"],
+                        "stereo": int(row["stereo"]),
+                        "style": style.to_dict(),
+                        "molblock": r_ext.molblock,
+                        "post": {"deferred": True, "seed": post_seed},
+                    }
+                    return key, encode_png(r_ext.image), meta
     if rgroup_probability:
         from ouroboros.data.rgroups import substitute
         rng = random.Random(_hash_int(key, f"rgroup{seed}"))
         if rng.random() < rgroup_probability:
             mol = substitute(mol, rng)
     try:
-        post_seed = _hash_int(key, f"noise{seed}") % 2**32
         r = render(mol, style, size=size, seed=post_seed, apply_postprocess=False)
     except Exception as e:
         # Never drop silently: an environment problem (e.g. a broken matplotlib/font setup) would
@@ -393,11 +449,14 @@ def _render_shard(args) -> dict:
         max_tokens,
         mirror_pairs,
         handdrawn_probability,
+        extended_attachments,
     ) = args
     t0 = time.time()
     drops: Counter = Counter()
     n = 0
     n_mirrored = 0
+    n_extended = 0
+    want_att_split = _attachment_split_for(split)
     shard_path = Path(shard_path)
     with tempfile.NamedTemporaryFile(dir=shard_path.parent, suffix=".part", delete=False) as f:
         tmp = Path(f.name)
@@ -413,11 +472,19 @@ def _render_shard(args) -> dict:
                     real_style,
                     max_tokens,
                     handdrawn_probability=handdrawn_probability,
+                    extended_attachments=extended_attachments,
                 )
                 if isinstance(res, str):
                     drops[res] += 1
                     continue
                 key, png, meta = res
+                if meta.get("extended"):
+                    if meta.get("attachment_split") != want_att_split:
+                        raise RuntimeError(
+                            f"refusing to write attachment_split={meta.get('attachment_split')!r} "
+                            f"into split {split!r}"
+                        )
+                    n_extended += 1
                 _add(tar, f"{key}.png", png)
                 _add(tar, f"{key}.json", json.dumps(meta).encode())
                 n += 1
@@ -432,6 +499,8 @@ def _render_shard(args) -> dict:
         receipt = {"sha256": file_sha256(tmp), "n": n, "drops": dict(drops)}
         if mirror_pairs:
             receipt["n_mirrored"] = n_mirrored
+        if extended_attachments > 0.0:
+            receipt["n_extended"] = n_extended
         atomic_json(shard_path.with_suffix(".receipt.json"), receipt)
         os.replace(tmp, shard_path)
         shard_path.with_suffix(".idx.json").unlink(missing_ok=True)
@@ -460,6 +529,7 @@ def render_shards(
     max_tokens: int | None = None,
     mirror_pairs: bool = False,
     handdrawn_probability: float = 0.0,
+    extended_attachments: float = 0.0,
 ) -> dict:
     """Resume only matching input/settings and checksum-verified completed shards.
 
@@ -472,6 +542,12 @@ def render_shards(
         raise ValueError("rgroup_probability must be in [0, 1]")
     if not 0 <= handdrawn_probability <= 1:
         raise ValueError("handdrawn_probability must be in [0, 1]")
+    if not 0 <= extended_attachments <= 1:
+        raise ValueError("extended_attachments must be in [0, 1]")
+    if extended_attachments > 0.0 and rgroup_probability > 0.0:
+        raise ValueError("extended_attachments and rgroup_probability cannot both be > 0")
+    if extended_attachments > 0.0 and mirror_pairs:
+        raise ValueError("extended_attachments cannot be combined with mirror_pairs")
     if shard_size < 1 or workers < 1:
         raise ValueError("shard_size and workers must be positive")
     out_dir = Path(out_dir)
@@ -508,6 +584,11 @@ def render_shards(
         identity["mirror_pairs"] = True
     if handdrawn_probability > 0.0:
         identity["handdrawn_probability"] = handdrawn_probability
+    if extended_attachments > 0.0:
+        from ouroboros.data import extended_smiles as ext_module
+
+        identity["extended_attachments"] = extended_attachments
+        identity["extended_code"] = json_sha256([inspect.getsource(ext_module)])
     metadata = out_dir / f"{split}.generation.json"
     existing = set(out_dir.glob(f"{split}-*.tar"))
     if metadata.exists():
@@ -544,6 +625,7 @@ def render_shards(
                 max_tokens,
                 mirror_pairs,
                 handdrawn_probability,
+                extended_attachments,
             )
         )
     t0 = time.time()

@@ -65,7 +65,24 @@ class SmilesTokenizer:
         return len(self.itos)
 
     def encode(self, smiles: str, add_special: bool = True) -> list[int]:
-        ids = [self.stoi.get(t, self.unk_id) for t in tokenize(smiles)]
+        from ouroboros.data.extended_smiles import SEP, tokenize_extended
+
+        if SEP in smiles:
+            if SEP not in self.stoi:
+                raise ValueError(
+                    "vocab lacks extended tokens; call tok.extend(extended_vocab_tokens())"
+                )
+            toks = tokenize_extended(smiles)
+            sep_idx = toks.index(SEP)
+            for t in toks[sep_idx:]:
+                if t not in self.stoi:
+                    raise ValueError(
+                        f"extended token {t!r} not in vocab; "
+                        "call tok.extend(extended_vocab_tokens())"
+                    )
+            ids = [self.stoi.get(t, self.unk_id) for t in toks]
+        else:
+            ids = [self.stoi.get(t, self.unk_id) for t in tokenize(smiles)]
         return [self.bos_id, *ids, self.eos_id] if add_special else ids
 
     def decode(self, ids: Iterable[int]) -> str:
