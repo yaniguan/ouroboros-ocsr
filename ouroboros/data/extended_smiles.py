@@ -242,11 +242,15 @@ def tokenize_extended(text: str) -> list[str]:
     if not sep:
         return toks
     toks.append(SEP)
+    suffix: list[str] = []
     for m in _ITEM.finditer(ext):
         if m[4] is not None:
-            toks += ["<c>", *m[4], "</c>"]
+            suffix += ["<c>", *m[4], "</c>"]
         else:
-            toks += [f"<{m[1]}>", *m[2], ":", m[3], f"</{m[1]}>"]
+            suffix += [f"<{m[1]}>", *m[2], ":", m[3], f"</{m[1]}>"]
+    if "".join(suffix) != ext:
+        raise ValueError(f"extended suffix not fully tokenized: {ext!r}")
+    toks.extend(suffix)
     return toks
 
 
@@ -284,7 +288,14 @@ def attachment_example(
     return out, from_labelled(out)
 
 
-def render_extended(es: ExtendedSmiles, style, size: int = 384, seed: int = 0):
+def render_extended(
+    es: ExtendedSmiles,
+    style,
+    size: int = 384,
+    seed: int = 0,
+    *,
+    apply_postprocess: bool = True,
+):
     """Draw ``es`` (``<r>`` attachments as ring-centre bonds) and re-derive its target.
 
     Returns ``(Rendered, ExtendedSmiles)``; the target is rebuilt from the drawn MolBlock, so its
@@ -292,8 +303,14 @@ def render_extended(es: ExtendedSmiles, style, size: int = 384, seed: int = 0):
     """
     from ouroboros.data.render import render
 
-    r = render(to_labelled_mol(es), style, size=size, seed=seed,
-               ring_attachments=es.ring_attachments)
+    r = render(
+        to_labelled_mol(es),
+        style,
+        size=size,
+        seed=seed,
+        apply_postprocess=apply_postprocess,
+        ring_attachments=es.ring_attachments,
+    )
     drawn = Chem.RemoveHs(Chem.MolFromMolBlock(r.molblock, removeHs=False))
     return r, from_labelled(drawn, es.ring_attachments)
 

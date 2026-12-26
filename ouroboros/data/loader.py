@@ -109,6 +109,7 @@ class ShardDataset(Dataset):
             )
         if cip_targets and tokenizer is None:
             raise ValueError("cip_targets=True requires a tokenizer")
+        self.split = split
         self.labeled = labeled
         self.stereo_targets = bool(stereo_targets)
         self.stereo_grid_size = stereo_grid_size
@@ -209,6 +210,14 @@ class ShardDataset(Dataset):
         img = Image.open(io.BytesIO(self._read(shard, s["png"]))).convert("L")
         raw_size = img.size[0]
         meta = json.loads(self._read(shard, s["json"]))
+        if (
+            self.split == "train"
+            and meta.get("extended")
+            and meta.get("attachment_split") != "train"
+        ):
+            raise ValueError(
+                f"refusing to load attachment_split={meta.get('attachment_split')!r} into train"
+            )
         post = meta.get("post")
         if post and post.get("deferred"):  # synthetic: apply the sample's stored degradation
             img = postprocess(
@@ -222,11 +231,16 @@ class ShardDataset(Dataset):
         if self.tokenizer is not None:
             out["ids"] = torch.tensor(self.tokenizer.encode(meta["smiles"]), dtype=torch.long)
             if getattr(self, "cip_targets", False):
+                from ouroboros.data.extended_smiles import SEP
                 from ouroboros.decode.stereo_align import token_cip_labels
 
-                _, cip_seq = token_cip_labels(meta["smiles"])
-                # Align with out["ids"][1:] = [*tokens, <eos>]
-                out["cip_targets"] = torch.tensor([*cip_seq, 0], dtype=torch.long)
+                core_smiles = meta["smiles"].partition(SEP)[0]
+                _, cip_seq = token_cip_labels(core_smiles)
+                # Align with out["ids"][1:] = [*core_tokens, *suffix_tokens, <eos>]
+                pad_len = len(out["ids"]) - 1 - len(cip_seq)
+                out["cip_targets"] = torch.tensor(
+                    [*cip_seq, *([0] * max(0, pad_len))], dtype=torch.long
+                )
         if getattr(self, "stereo_targets", False):
             eff_size = self.image_size if self.image_size is not None else raw_size
             g_size = self.stereo_grid_size or max(1, eff_size // 32)

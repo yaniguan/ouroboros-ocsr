@@ -359,6 +359,10 @@ class Trainer:
         torch.manual_seed(self.seed)
 
         self.tok = SmilesTokenizer.load(cfg["data"]["vocab"])
+        if cfg["data"].get("extended_smiles", False):
+            from ouroboros.data.extended_smiles import extended_vocab_tokens
+
+            self.tok.extend(extended_vocab_tokens())
         if previous is not None and previous["vocab"] != self.tok.itos:
             raise ValueError("Checkpoint vocabulary mismatch")
         self.model: OCSRModel = build_model(cfg, self.tok).to(self.dev)
@@ -426,8 +430,16 @@ class Trainer:
             if len(self.validation) != v["samples"]:
                 raise ValueError("Insufficient fixed validation samples")
             self.validation_truths = []
+            from ouroboros.data.extended_smiles import SEP
+
             for i in range(len(self.validation)):
-                truth = standardize(self.validation.meta(i)["smiles"])
+                raw_label = self.validation.meta(i)["smiles"]
+                if SEP in raw_label:
+                    raise ValueError(
+                        "Early stopping requires plain validation labels (e.g. PMC val); "
+                        "score extended attachment splits with eval_predictions.py --markush"
+                    )
+                truth = standardize(raw_label)
                 if not truth.valid:
                     raise ValueError(f"Invalid validation label at index {i}")
                 self.validation_truths.append(truth.smiles)

@@ -64,6 +64,13 @@ def main(argv=None) -> None:
     )
     ap.add_argument("--stages", nargs="+", default=["pool", "compose", "render"])
     ap.add_argument("--rgroup-probability", type=float, default=0.0)
+    ap.add_argument(
+        "--extended-attachments",
+        type=float,
+        default=0.0,
+        metavar="P",
+        help="probability of replacing a sample with an extended-SMILES attachment example",
+    )
     ap.add_argument("--real-style", action="store_true")
     ap.add_argument(
         "--mirror-pairs",
@@ -79,6 +86,12 @@ def main(argv=None) -> None:
     ap.add_argument("--max-tokens", type=int, default=None,
                     help="drop labels whose decoder input exceeds this length (counted)")
     args = ap.parse_args(argv)
+    if not 0.0 <= args.extended_attachments <= 1.0:
+        ap.error("--extended-attachments must be in [0, 1]")
+    if args.extended_attachments > 0.0 and args.rgroup_probability > 0.0:
+        ap.error("--extended-attachments cannot be combined with --rgroup-probability")
+    if args.extended_attachments > 0.0 and args.mirror_pairs:
+        ap.error("--extended-attachments cannot be combined with --mirror-pairs")
 
     out = Path(args.out)
     train_size = PRESETS[args.preset] if args.preset else args.train_size
@@ -127,6 +140,7 @@ def main(argv=None) -> None:
                 max_tokens=args.max_tokens,
                 mirror_pairs=args.mirror_pairs,
                 handdrawn_probability=args.handdrawn_probability,
+                extended_attachments=args.extended_attachments,
             )
             print("render:", json.dumps(st))
     print(f"total wall time {time.time() - t_all:.1f}s")

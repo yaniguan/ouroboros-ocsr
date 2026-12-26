@@ -156,3 +156,124 @@ def test_oracle_script_runs_on_two_molecules(tmp_path):
     rep = json.loads(out.read_text())
     assert rep["all"]["n_drawings"] == 4
     assert rep["all"]["drawn"]["center_recovery"] == 1.0
+
+
+def test_reflection_hypotheses_geometry():
+    from ouroboros.decode.bond_direction import reflection_hypotheses
+
+    pts = np.array([[0.2, 0.3], [0.5, 0.35], [0.7, 0.6], [0.3, 0.75]], dtype=np.float64)
+    hyps = reflection_hypotheses(pts)
+    assert len(hyps) == 2
+    d0 = np.linalg.norm(pts[:, None] - pts[None], axis=-1)
+    for h in hyps:
+        assert is_reflection(pts, h)
+        assert np.allclose(h.mean(axis=0), pts.mean(axis=0), atol=1e-12)
+        d1 = np.linalg.norm(h[:, None] - h[None], axis=-1)
+        assert np.allclose(d0, d1, atol=1e-9)
+    assert reflection_hypotheses(pts[:2]) == []
+
+
+def test_render_registered_places_atoms_accurately():
+    from ouroboros.data.render import RenderStyle, render
+    from ouroboros.decode.bond_direction import render_registered
+
+    style = RenderStyle()
+    mol = Chem.MolFromSmiles("C[C@H](N)C(=O)O")
+    r = render(mol, style, size=256, seed=0, apply_postprocess=False)
+    heavy = Chem.RemoveHs(Chem.MolFromMolBlock(r.molblock))
+    # Build normalized uv from known 2D conformer centred in the canvas
+    xy = heavy.GetConformer().GetPositions()[:, :2]
+    xy0 = xy - xy.mean(axis=0)
+    scale = 0.25 / max(float(np.abs(xy0).max()), 1e-6)
+    uv = np.stack([0.5 + xy0[:, 0] * scale, 0.5 - xy0[:, 1] * scale], axis=1)
+    ink = render_registered(heavy, uv, (256, 256), style=style)
+    assert ink.shape == (256, 256)
+    assert ink.dtype == np.float32
+    assert float(ink.max()) > 0.5
+    ys, xs = np.nonzero(ink > 0.2)
+    ink_center = np.array([xs.mean() / 256.0, ys.mean() / 256.0])
+    assert float(np.linalg.norm(ink_center - uv.mean(axis=0))) < 0.08
+
+
+@pytest.mark.parametrize("mirror", [False, True])
+def test_resolve_registration_reflection_catches_reflected_and_keeps_correct(mirror):
+    from ouroboros.data.render import RenderStyle, depict, extract_stereo_keypoints, render
+    from ouroboros.decode.bond_direction import (
+        reflection_hypotheses,
+        resolve_registration_reflection,
+    )
+    from ouroboros.decode.stereo_align import atom_cip_map
+
+    style = RenderStyle()
+    smiles = "CC[C@H](N)C(=O)OCC1=CC=C(Cl)C=C1"
+    mol = Chem.MolFromSmiles(smiles)
+    drawn = depict(mol, style, mirror=mirror)
+    r = render(mol, style, size=256, mirror=mirror, seed=0, apply_postprocess=False)
+    heavy = Chem.RemoveHs(drawn)
+    gold_cip = atom_cip_map(heavy)
+    labels = drawn_bond_labels(drawn)
+    ink = 1.0 - np.asarray(r.image, dtype=np.float32) / 255.0
+    drawn_xy = heavy.GetConformer().GetPositions()[:, :2]
+
+    # Exact canvas uv of every heavy atom via RDKit's own drawer coordinates
+    kps = extract_stereo_keypoints(drawn, style, size=256)
+    assert kps is not None
+    # Reconstruct exact uv for all heavy atoms by rendering with SetScale via _draw_at
+    # or using registered_coordinates on the clean image
+    from ouroboros.decode.stereo_align import register_mol_2d_to_image
+
+    uv_good = register_mol_2d_to_image(heavy, list(range(heavy.GetNumAtoms())), image=ink)
+    assert uv_good is not None
+    good_xy = np.stack([uv_good[:, 0], -uv_good[:, 1]], axis=1)
+    assert not is_reflection(drawn_xy, good_xy)
+
+    # 1. Correct uv (plus small +-2 px jitter) must NOT flip
+    rng = np.random.default_rng(0)
+    uv_jitter = uv_good + rng.uniform(-2.0 / 256.0, 2.0 / 256.0, size=uv_good.shape)
+    out_good, flipped_good = resolve_registration_reflection(heavy, ink, uv_jitter, style=style)
+    assert not flipped_good
+    assert not is_reflection(drawn_xy, np.stack([out_good[:, 0], -out_good[:, 1]], axis=1))
+
+    # 2. Synthetically reflected uv MUST be caught and flipped back with 100% CIP recovery
+    uv_bad = reflection_hypotheses(uv_good)[0]
+    assert is_reflection(drawn_xy, np.stack([uv_bad[:, 0], -uv_bad[:, 1]], axis=1))
+    out_fixed, flipped_bad = resolve_registration_reflection(heavy, ink, uv_bad, style=style)
+    assert flipped_bad
+    fixed_xy = np.stack([out_fixed[:, 0], -out_fixed[:, 1]], axis=1)
+    assert not is_reflection(drawn_xy, fixed_xy)
+    rebuilt = apply_bond_labels(heavy, fixed_xy, labels, keep_existing=False, ez_from_coords=True)
+    assert atom_cip_map(rebuilt) == gold_cip
+
+
+def test_resolve_registration_reflection_degenerate_inputs():
+    from ouroboros.decode.bond_direction import resolve_registration_reflection
+
+    mol2 = Chem.MolFromSmiles("CO")
+    blank = np.zeros((64, 64), dtype=np.float32)
+    uv2 = np.array([[0.3, 0.5], [0.7, 0.5]], dtype=np.float64)
+    out_none, fl_none = resolve_registration_reflection(mol2, blank, None)
+    assert out_none is None and fl_none is False
+    out2, fl2 = resolve_registration_reflection(mol2, blank, uv2)
+    assert fl2 is False and np.allclose(out2, uv2)
+
+    mol4 = Chem.MolFromSmiles("CC(N)O")
+    uv4 = np.array([[0.3, 0.5], [0.5, 0.5], [0.5, 0.3], [0.7, 0.5]], dtype=np.float64)
+    out_blank, fl_blank = resolve_registration_reflection(mol4, blank, uv4)
+    assert fl_blank is False and np.allclose(out_blank, uv4)
+
+
+def test_oracle_script_reports_registered_rc_and_diagnosis(tmp_path):
+    import json
+
+    spec = importlib.util.spec_from_file_location("oracle", ROOT / "scripts/oracle_bond_dirs.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    out = tmp_path / "o_rc.json"
+    assert mod.main(["--n", "3", "--out", str(out)]) == 0
+    rep = json.loads(out.read_text())
+    s = rep["all"]
+    assert "registered_rc" in s
+    assert "registered_rc_reflection_rate" in s
+    assert "rc_fixed" in s and "rc_broke" in s and "rc_flip_rate" in s
+    assert "nonreflected_failure_diagnosis" in s
+    assert s["registered_rc"]["center_recovery"] >= s["registered"]["center_recovery"]

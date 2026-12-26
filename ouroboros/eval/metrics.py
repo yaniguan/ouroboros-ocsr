@@ -283,3 +283,28 @@ __all__ = [
     "stereo_element_counts",
     "tanimoto",
 ]
+
+
+def markush_score(pred: str | None, gold: str, exact: bool = False) -> bool:
+    """True when plain ``gold`` is an instance of the Markush/extended ``pred``.
+
+    Always >= strict ``exact``; never counts as strict exact. Handles both extended-SMILES
+    predictions (containing ``<sep>``) and plain labelled predictions (e.g. ``[R1]``).
+    """
+    if exact:
+        return True
+    text = (pred or "").strip()
+    if not text:
+        return False
+    from ouroboros.data.extended_smiles import SEP, from_labelled, markush_match
+    from ouroboros.labels import parse_labelled
+
+    try:
+        if SEP in text:
+            return markush_match(text, gold)
+        mol = parse_labelled(text)
+        if mol is None or not any(a.GetAtomicNum() == 0 for a in mol.GetAtoms()):
+            return False
+        return markush_match(from_labelled(mol), gold)
+    except Exception:  # noqa: BLE001 - malformed extended/labelled prediction
+        return False

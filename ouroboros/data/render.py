@@ -180,28 +180,33 @@ def _ring_centre_bonds(drawn: Chem.Mol, ring_attachments) -> list[tuple]:
     return out
 
 
+def apply_draw_style(opts, style: RenderStyle) -> None:
+    """Set the ``MolDrawOptions`` that ``render`` derives from ``style`` (in place)."""
+    opts.prepareMolsBeforeDrawing = False
+    opts.useMolBlockWedging = True
+    opts.bondLineWidth = style.bond_line_width
+    opts.scaleBondWidth = False
+    opts.fixedBondLength = style.bond_length
+    opts.baseFontSize = style.font_scale
+    opts.explicitMethyl = style.explicit_methyl
+    opts.comicMode = style.comic
+    opts.multipleBondOffset = style.multiple_bond_offset
+    opts.additionalAtomLabelPadding = style.label_padding
+    opts.padding = 0.03
+    opts.addStereoAnnotation = False  # never leak CIP labels into the image
+    opts.includeChiralFlagLabel = False
+    if style.font:
+        fdir = _font_dir()
+        if fdir is not None and (fdir / style.font).is_file():
+            opts.fontFile = str(fdir / style.font)
+
+
 def _draw(
     drawn: Chem.Mol, style: RenderStyle, inner: int, ring_attachments=()
 ) -> Image.Image:
     d = rdMolDraw2D.MolDraw2DCairo(inner, inner)
     o = d.drawOptions()
-    o.prepareMolsBeforeDrawing = False
-    o.useMolBlockWedging = True
-    o.bondLineWidth = style.bond_line_width
-    o.scaleBondWidth = False
-    o.fixedBondLength = style.bond_length
-    o.baseFontSize = style.font_scale
-    o.explicitMethyl = style.explicit_methyl
-    o.comicMode = style.comic
-    o.multipleBondOffset = style.multiple_bond_offset
-    o.additionalAtomLabelPadding = style.label_padding
-    o.padding = 0.03
-    o.addStereoAnnotation = False  # never leak CIP labels into the image
-    o.includeChiralFlagLabel = False
-    if style.font:
-        fdir = _font_dir()
-        if fdir is not None and (fdir / style.font).is_file():
-            o.fontFile = str(fdir / style.font)
+    apply_draw_style(o, style)
     {
         "bw": o.useBWAtomPalette,
         "default": o.useDefaultAtomPalette,
@@ -313,24 +318,7 @@ def extract_stereo_keypoints(
     off = (size - inner) // 2
 
     d = rdMolDraw2D.MolDraw2DCairo(inner, inner)
-    o = d.drawOptions()
-    o.prepareMolsBeforeDrawing = False
-    o.useMolBlockWedging = True
-    o.bondLineWidth = style.bond_line_width
-    o.scaleBondWidth = False
-    o.fixedBondLength = style.bond_length
-    o.baseFontSize = style.font_scale
-    o.explicitMethyl = style.explicit_methyl
-    o.comicMode = style.comic
-    o.multipleBondOffset = style.multiple_bond_offset
-    o.additionalAtomLabelPadding = style.label_padding
-    o.padding = 0.03
-    o.addStereoAnnotation = False
-    o.includeChiralFlagLabel = False
-    if style.font:
-        fdir = _font_dir()
-        if fdir is not None and (fdir / style.font).is_file():
-            o.fontFile = str(fdir / style.font)
+    apply_draw_style(d.drawOptions(), style)
     mol_draw = Chem.Mol(drawn)
     Chem.Kekulize(mol_draw, clearAromaticFlags=True)
     d.DrawMolecule(mol_draw)

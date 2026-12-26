@@ -286,6 +286,227 @@ def registered_coordinates(mol: Chem.Mol, image) -> np.ndarray | None:
     return np.stack([uv[:, 0], -uv[:, 1]], axis=1)
 
 
+def reflection_hypotheses(uv: np.ndarray) -> list[np.ndarray]:
+    """Mirror images of ``uv [N, 2]`` about its two principal axes (through the centroid).
+
+    The ink-only registration fits the overall shape of the drawing, so when it picks the wrong
+    hand the right layout is (close to) a reflection that keeps that shape: one about the major
+    or the minor axis of the registered atoms. Both are returned, major axis first; each has the
+    same centroid and pairwise distances as ``uv``. Fewer than 3 atoms give ``[]`` (a reflection
+    of a collinear layout is a rotation, so there is nothing to resolve).
+    """
+    pts = np.asarray(uv, dtype=np.float64)
+    if pts.ndim != 2 or pts.shape[1] != 2 or pts.shape[0] < 3:
+        return []
+    mu = pts.mean(axis=0)
+    centred = pts - mu
+    _, vecs = np.linalg.eigh(centred.T @ centred)  # ascending eigenvalues: minor, major
+    out = []
+    for axis in (vecs[:, 1], vecs[:, 0]):
+        a = axis / float(np.linalg.norm(axis))
+        refl = 2.0 * np.outer(a, a) - np.eye(2)  # reflection about the line spanned by ``a``
+        out.append(mu + centred @ refl.T)
+    return out
+
+
+def _plain_drawing_mol(mol: Chem.Mol) -> Chem.Mol:
+    """Heavy-atom copy of ``mol`` without wedges, chiral tags or double-bond stereo, kekulized."""
+    rw = Chem.RWMol(Chem.RemoveHs(Chem.Mol(mol), sanitize=False))
+    for bond in rw.GetBonds():
+        bond.SetBondDir(Chem.BondDir.NONE)
+        bond.SetStereo(Chem.BondStereo.STEREONONE)
+        if bond.HasProp("_MolFileBondStereo"):
+            bond.ClearProp("_MolFileBondStereo")
+    for atom in rw.GetAtoms():
+        atom.SetChiralTag(Chem.ChiralType.CHI_UNSPECIFIED)
+    out = rw.GetMol()
+    out.UpdatePropertyCache(strict=False)
+    try:
+        Chem.Kekulize(out, clearAromaticFlags=True)
+    except Chem.KekulizeException:
+        pass  # draw the aromatic form
+    return out
+
+
+def _draw_at(mol: Chem.Mol, px: np.ndarray, size_hw: tuple[int, int], style, per_unit: float):
+    """Draw ``mol`` with atom ``i`` aimed at pixel ``px[i]``; return the drawer."""
+    from rdkit.Chem.Draw import rdMolDraw2D
+    from rdkit.Geometry import Point2D
+
+    from ouroboros.data.render import apply_draw_style
+
+    h, w = size_hw
+    m = Chem.Mol(mol)
+    conf = Chem.Conformer(m.GetNumAtoms())
+    for i, (x, y) in enumerate(px):
+        conf.SetAtomPosition(i, Point3D(float(x) / per_unit, -float(y) / per_unit, 0.0))
+    conf.Set3D(False)
+    m.RemoveAllConformers()
+    m.AddConformer(conf, assignId=True)
+    d = rdMolDraw2D.MolDraw2DCairo(w, h)
+    o = d.drawOptions()
+    apply_draw_style(o, style)
+    o.padding = 0.0
+    o.useBWAtomPalette()
+    # the canvas spans exactly [0, w] x [0, h] pixels, i.e. molecule units divided by per_unit
+    d.SetScale(w, h, Point2D(0.0, -h / per_unit), Point2D(w / per_unit, 0.0), m)
+    d.DrawMolecule(m)
+    d.FinishDrawing()
+    return d
+
+
+def render_registered(
+    mol: Chem.Mol, uv: np.ndarray, size_hw: tuple[int, int], style=None
+) -> np.ndarray:
+    """Draw the heavy atoms of ``mol`` at normalized canvas positions ``uv [N, 2]``.
+
+    ``uv`` uses the ``register_mol_2d_to_image`` convention (x right, y down, ``[0, 1]`` over the
+    whole ``size_hw = (H, W)`` canvas). The molecule is drawn in molecule units with the median
+    bond at the RDKit depiction length (1.5), so atom labels, line widths and double-bond offsets
+    come out at the size ``render`` gives them for a bond of that many pixels. No wedges or
+    stereo are drawn. Returns float32 ink ``[H, W]`` in ``[0, 1]`` (1 = black). If RDKit does not
+    place an atom within 1 px of its target, the measured offset is corrected and it redraws.
+    """
+    import io
+
+    from PIL import Image
+
+    from ouroboros.data.render import RenderStyle
+
+    style = style or RenderStyle()
+    h, w = int(size_hw[0]), int(size_hw[1])
+    m = _plain_drawing_mol(mol)
+    n = m.GetNumAtoms()
+    pts = np.asarray(uv, dtype=np.float64)
+    if pts.shape != (n, 2):
+        raise ValueError(f"uv must have shape ({n}, 2), got {pts.shape}")
+    target = pts * np.array([w, h], dtype=np.float64)
+    lens = [float(np.linalg.norm(target[b.GetBeginAtomIdx()] - target[b.GetEndAtomIdx()]))
+            for b in m.GetBonds()]
+    med = float(np.median(lens)) if lens else 0.0
+    per_unit = med / 1.5 if med > 1e-3 else float(style.bond_length)
+    px = target
+    d = _draw_at(m, px, (h, w), style, per_unit)
+    got = np.array([[d.GetDrawCoords(i).x, d.GetDrawCoords(i).y] for i in range(n)])
+    if n and float(np.abs(got - target).max()) > 1.0:
+        # SetScale is axis-aligned, so fit got = a * px + b per axis and pre-distort the input
+        px = target.copy()
+        for ax in range(2):
+            if np.ptp(target[:, ax]) > 1e-6:
+                a, b = np.polyfit(target[:, ax], got[:, ax], 1)
+            else:
+                a, b = 1.0, float(np.mean(got[:, ax] - target[:, ax]))
+            px[:, ax] = (target[:, ax] - b) / a
+        d = _draw_at(m, px, (h, w), style, per_unit)
+    gray = np.asarray(Image.open(io.BytesIO(d.GetDrawingText())).convert("L"), np.float32)
+    return 1.0 - gray / 255.0
+
+
+def _gaussian_blur(a: np.ndarray, sigma: float) -> np.ndarray:
+    """Separable Gaussian blur with zero padding."""
+    if sigma <= 0:
+        return a
+    r = max(1, int(round(3.0 * sigma)))
+    x = np.arange(-r, r + 1, dtype=np.float64)
+    k = np.exp(-0.5 * (x / sigma) ** 2)
+    k /= k.sum()
+    out = a
+    for ax in (0, 1):
+        pad = [(0, 0), (0, 0)]
+        pad[ax] = (r, r)
+        p = np.pad(out, pad)
+        n = out.shape[ax]
+        out = sum(float(k[j]) * np.take(p, np.arange(j, j + n), axis=ax) for j in range(2 * r + 1))
+    return out
+
+
+def _shifted_ncc(ref: np.ndarray, hyp: np.ndarray, max_shift: int) -> float:
+    """Max over integer shifts of the zero-mean normalized cross-correlation of two fields."""
+    a = ref - ref.mean()
+    b = hyp - hyp.mean()
+    na, nb = float(np.linalg.norm(a)), float(np.linalg.norm(b))
+    if na < 1e-9 or nb < 1e-9:
+        return float("nan")
+    h, w = a.shape
+    best = -np.inf
+    for dy in range(-max_shift, max_shift + 1):
+        for dx in range(-max_shift, max_shift + 1):
+            ya, yb = slice(max(dy, 0), h + min(dy, 0)), slice(max(-dy, 0), h + min(-dy, 0))
+            xa, xb = slice(max(dx, 0), w + min(dx, 0)), slice(max(-dx, 0), w + min(-dx, 0))
+            best = max(best, float((a[ya, xa] * b[yb, xb]).sum()))
+    return best / (na * nb)
+
+
+def _ink_array(image) -> np.ndarray | None:
+    """``image`` (tensor / array, ``[H, W]`` or ``[1, H, W]``, ink = 1) as float64 ``[H, W]``."""
+    if image is None:
+        return None
+    if hasattr(image, "detach"):
+        image = image.detach().cpu().numpy()
+    a = np.asarray(image, dtype=np.float64)
+    if a.ndim == 3 and a.shape[0] == 1:
+        a = a[0]
+    return a if a.ndim == 2 and a.size else None
+
+
+def resolve_registration_reflection(
+    mol: Chem.Mol,
+    image,
+    uv: np.ndarray | None,
+    *,
+    style=None,
+    margin: float = 0.0,
+    max_shift_px: int = 4,
+) -> tuple[np.ndarray | None, bool]:
+    """Pick the registered layout or its mirror by render-and-compare (#164).
+
+    ``image`` is the ink ``[H, W]`` (or ``[1, H, W]``, 1 = black) the layout ``uv [N, 2]`` was
+    registered onto. The layout and both ``reflection_hypotheses`` are drawn with
+    ``render_registered``; each drawing and the image are Gaussian-smoothed and scored by
+    zero-mean normalized cross-correlation, maximized over integer shifts within
+    ``max_shift_px``. A mirror replaces ``uv`` only if it beats the layout by more than
+    ``margin``. Returns ``(uv, flipped)``; the input comes back unchanged (``flipped=False``)
+    for ``uv=None``, fewer than 3 atoms, a blank image or a failed drawing.
+    """
+    if uv is None:
+        return None, False
+    pts = np.asarray(uv, dtype=np.float64)
+    ink = _ink_array(image)
+    hyps = reflection_hypotheses(pts)
+    if ink is None or not hyps or float(ink.std()) < 1e-6:
+        return pts, False
+    sigma = 1.5
+    ref = _gaussian_blur(ink, sigma)
+    scores = []
+    for cand in (pts, *hyps):
+        try:
+            drawn = render_registered(mol, cand, ink.shape, style)
+        except Exception:  # noqa: BLE001 - RDKit raises assorted errors on odd graphs
+            return pts, False
+        scores.append(_shifted_ncc(ref, _gaussian_blur(drawn.astype(np.float64), sigma),
+                                   max_shift_px))
+    alt = np.asarray(scores[1:], dtype=np.float64)
+    if not np.isfinite(scores[0]) or not np.isfinite(alt).any():
+        return pts, False
+    k = 1 + int(np.nanargmax(alt))
+    if scores[k] > scores[0] + margin:
+        return hyps[k - 1], True
+    return pts, False
+
+
+def registered_coordinates_rc(mol: Chem.Mol, image, *, style=None) -> np.ndarray | None:
+    """``registered_coordinates`` with the reflection resolved by render-and-compare (y up)."""
+    from ouroboros.decode.stereo_align import register_mol_2d_to_image
+
+    base = Chem.RemoveHs(Chem.Mol(mol))
+    uv = register_mol_2d_to_image(base, list(range(base.GetNumAtoms())), image=image)
+    uv, _ = resolve_registration_reflection(base, image, uv, style=style)
+    if uv is None:
+        return None
+    uv = np.asarray(uv, dtype=np.float64)
+    return np.stack([uv[:, 0], -uv[:, 1]], axis=1)
+
+
 def is_reflection(src_xy: np.ndarray, dst_xy: np.ndarray) -> bool:
     """True when the best orthogonal Procrustes map from ``src`` to ``dst`` is a reflection."""
     a = np.asarray(src_xy, dtype=np.float64)
@@ -305,6 +526,10 @@ __all__ = [
     "bond_direction_targets",
     "drawn_bond_labels",
     "is_reflection",
+    "reflection_hypotheses",
     "registered_coordinates",
+    "registered_coordinates_rc",
+    "render_registered",
+    "resolve_registration_reflection",
     "smiles_bond_pairs",
 ]
